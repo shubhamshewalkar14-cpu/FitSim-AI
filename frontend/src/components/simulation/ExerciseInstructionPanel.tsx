@@ -15,7 +15,7 @@ export function ExerciseInstructionPanel({
       <Card elevated>
         <CardHeader>
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-[#B5F23D]">
+            <p className="text-xs font-medium uppercase tracking-wider text-accent">
               Active Movement Phase
             </p>
             <CardTitle className="mt-0.5 text-lg">
@@ -24,10 +24,10 @@ export function ExerciseInstructionPanel({
           </div>
           <Badge variant="accent">Synced</Badge>
         </CardHeader>
-        <p className="text-sm text-[#F8FAFC]">{activePhase?.instruction}</p>
+        <p className="text-sm text-ink">{activePhase?.instruction}</p>
         {activePhase?.cue ? (
-          <div className="mt-3 flex items-start gap-2 rounded-xl bg-[#0B0F14]/80 p-3 text-xs text-[#94A3B8]">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#B5F23D]" />
+          <div className="mt-3 flex items-start gap-2 rounded-xl bg-canvas/80 p-3 text-xs text-muted">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
             <span>{activePhase.cue}</span>
           </div>
         ) : null}
@@ -35,13 +35,13 @@ export function ExerciseInstructionPanel({
 
       <Card>
         <CardTitle className="mb-3">Step-by-Step Execution</CardTitle>
-        <ol className="space-y-2.5 text-sm text-[#94A3B8]">
+        <ol className="space-y-2.5 text-sm text-muted">
           {exercise.instructions.map((step, i) => (
             <li key={i} className="flex items-start gap-2.5">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1D2630] text-xs font-semibold text-[#B5F23D]">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-raised text-xs font-semibold text-accent">
                 {i + 1}
               </span>
-              <span className="text-[#F8FAFC]/90">{step}</span>
+              <span className="text-ink/90">{step}</span>
             </li>
           ))}
         </ol>
@@ -52,7 +52,7 @@ export function ExerciseInstructionPanel({
           <AlertTriangle className="h-4 w-4 text-amber-400" />
           Common Mistakes & Safety
         </CardTitle>
-        <ul className="space-y-1.5 text-xs text-[#94A3B8]">
+        <ul className="space-y-1.5 text-xs text-muted">
           {exercise.commonMistakes.map((m, idx) => (
             <li key={idx} className="flex items-start gap-2">
               <span className="text-amber-400">•</span>
@@ -60,12 +60,12 @@ export function ExerciseInstructionPanel({
             </li>
           ))}
         </ul>
-        <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#94A3B8]/15 bg-[#0B0F14]/70 p-3 text-xs text-[#94A3B8]">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#B5F23D]" />
+        <div className="mt-3 flex items-start gap-2 rounded-xl border border-line bg-canvas/70 p-3 text-xs text-muted">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
           <div>
-            <p className="font-medium text-[#F8FAFC]">Breathing & Safety</p>
+            <p className="font-medium text-ink">Breathing & Safety</p>
             <p className="mt-0.5">{exercise.breathingGuidance}</p>
-            <p className="mt-1 text-[#94A3B8]">{exercise.safetyConsiderations}</p>
+            <p className="mt-1 text-muted">{exercise.safetyConsiderations}</p>
           </div>
         </div>
       </Card>

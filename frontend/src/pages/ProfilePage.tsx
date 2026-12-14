@@ -61,40 +61,42 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <h1 className="font-heading text-2xl font-bold">Athlete Profile</h1>
-        <p className="text-sm text-[#94A3B8]">
+        <p className="text-sm text-muted">
           Update your training profile, equipment access, and optional movement considerations.
         </p>
       </div>
 
-      <Card>
-        <form onSubmit={handleSave} className="space-y-4">
+      <div className="grid items-start gap-6 md:grid-cols-[220px_minmax(0,1fr)]">
+        <aside className="rounded-2xl border border-line bg-panel p-6"><div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10 font-heading text-2xl text-accent">{profile?.fullName?.charAt(0) || 'A'}</div><h2 className="text-lg font-semibold">{profile?.fullName}</h2><p className="mt-1 break-all text-xs text-muted">{profile?.email}</p><div className="mt-6 border-t border-line pt-4"><p className="eyebrow">Training focus</p><p className="mt-2 text-sm capitalize">{profile?.fitnessGoal.replaceAll('_', ' ')}</p></div></aside>
+        <Card>
+        <form onSubmit={handleSave} className="form-section">
           <CardTitle>Personal & Training Details</CardTitle>
           <div>
-            <label className="mb-1.5 block text-xs text-[#94A3B8]">Full Name</label>
-            <Input value={fullName} onChange={(e) => setFullName(e.target.value)} />
+            <label className="mb-1.5 block text-xs text-muted">Full Name</label>
+            <Input minLength={2} required aria-label="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block text-xs text-[#94A3B8]">Age</label>
-              <Input type="number" value={age} onChange={(e) => setAge(Number(e.target.value))} />
+              <label className="mb-1.5 block text-xs text-muted">Age</label>
+              <Input type="number" min={14} max={95} required aria-label="Age" value={age} onChange={(e) => setAge(Number(e.target.value))} />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs text-[#94A3B8]">Height (cm)</label>
+              <label className="mb-1.5 block text-xs text-muted">Height (cm)</label>
               <Input
                 type="number"
-                value={heightCm}
+                min={120} max={240} required aria-label="Height in centimetres" value={heightCm}
                 onChange={(e) => setHeightCm(Number(e.target.value))}
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs text-[#94A3B8]">Weight (kg)</label>
+              <label className="mb-1.5 block text-xs text-muted">Weight (kg)</label>
               <Input
                 type="number"
                 step="0.5"
-                value={weightKg}
+                min={30} max={250} required aria-label="Weight in kilograms" value={weightKg}
                 onChange={(e) => setWeightKg(Number(e.target.value))}
               />
             </div>
@@ -102,9 +104,9 @@ export function ProfilePage() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs text-[#94A3B8]">Fitness Goal</label>
+              <label className="mb-1.5 block text-xs text-muted">Fitness Goal</label>
               <Select
-                value={fitnessGoal}
+                aria-label="Fitness goal" value={fitnessGoal}
                 onChange={(e) => setFitnessGoal(e.target.value as FitnessGoal)}
               >
                 <option value="muscle_gain">Muscle Gain</option>
@@ -115,9 +117,9 @@ export function ProfilePage() {
               </Select>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs text-[#94A3B8]">Experience Level</label>
+              <label className="mb-1.5 block text-xs text-muted">Experience Level</label>
               <Select
-                value={experienceLevel}
+                aria-label="Experience level" value={experienceLevel}
                 onChange={(e) => setExperienceLevel(e.target.value as TrainingLevel)}
               >
                 <option value="beginner">Beginner</option>
@@ -128,7 +130,7 @@ export function ProfilePage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-xs text-[#94A3B8]">Available Equipment</label>
+            <label className="mb-2 block text-xs text-muted">Available Equipment</label>
             <div className="flex flex-wrap gap-2">
               {EQUIPMENT_LIST.map((eq) => (
                 <button
@@ -137,8 +139,8 @@ export function ProfilePage() {
                   onClick={() => toggleEq(eq)}
                   className={`rounded-xl border px-3 py-1.5 text-xs font-medium capitalize ${
                     equipment.includes(eq)
-                      ? 'border-[#B5F23D] bg-[#B5F23D]/15 text-[#B5F23D]'
-                      : 'border-[#94A3B8]/20 text-[#94A3B8]'
+                      ? 'border-accent bg-accent/15 text-accent'
+                      : 'border-line text-muted'
                   }`}
                 >
                   {eq.replace('_', ' ')}
@@ -148,11 +150,11 @@ export function ProfilePage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs text-[#94A3B8]">
+            <label className="mb-1.5 block text-xs text-muted">
               Physical Limitations (Optional)
             </label>
             <Input
-              value={limitations}
+              aria-label="Movement considerations" value={limitations}
               onChange={(e) => setLimitations(e.target.value)}
               placeholder="Optional joint or movement notes..."
             />
@@ -161,7 +163,7 @@ export function ProfilePage() {
           <div className="flex items-center gap-3 pt-2">
             <Button type="submit">Save Profile</Button>
             {saved ? (
-              <span className="inline-flex items-center gap-1.5 text-xs text-[#B5F23D]">
+              <span className="inline-flex items-center gap-1.5 text-xs text-accent">
                 <CheckCircle2 className="h-4 w-4" />
                 Saved
               </span>
@@ -169,6 +171,7 @@ export function ProfilePage() {
           </div>
         </form>
       </Card>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Check,
   Play,
@@ -29,6 +29,7 @@ export function WorkoutPlannerPage() {
 
   const [splitType, setSplitType] = useState<SplitType>('upper_lower');
   const [customName, setCustomName] = useState('');
+  const [selectedDay, setSelectedDay] = useState(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date().getDay()]);
   const [selectedCustomIds, setSelectedCustomIds] = useState<string[]>([
     'barbell-squat',
     'push-up',
@@ -102,27 +103,29 @@ export function WorkoutPlannerPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-heading text-2xl font-bold">Workout Planner</h1>
-          <p className="text-sm text-[#94A3B8]">
-            Deterministic, explainable programming tailored to your profile, equipment, and recovery.
+          <p className="text-sm text-muted">
+            A clear view of your week. Adjust your sessions and make room for recovery.
           </p>
         </div>
       </div>
 
       {/* Generator Controls */}
-      <Card elevated className="space-y-4">
+      <details className="rounded-2xl border border-line bg-panel p-5" open={!activePlan || undefined}>
+        <summary className="cursor-pointer text-sm font-semibold">Build a new plan</summary>
+        <div className="mt-5 space-y-4">
         <CardHeader>
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-[#B5F23D]" />
+            <SlidersHorizontal className="h-4 w-4 text-accent" />
             <CardTitle>Generate or Customize Workout Plan</CardTitle>
           </div>
-          <Badge variant="accent">Rule-Based Engine</Badge>
+          <Link to="/programs" className="section-link">Browse programs</Link>
         </CardHeader>
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label className="mb-1.5 block text-xs text-[#94A3B8]">Split Structure</label>
+            <label className="mb-1.5 block text-xs text-muted">Split Structure</label>
             <Select
-              value={splitType}
+              aria-label="Split structure" value={splitType}
               onChange={(e) => setSplitType(e.target.value as SplitType)}
             >
               <option value="full_body">Full-Body Workout</option>
@@ -133,9 +136,9 @@ export function WorkoutPlannerPage() {
             </Select>
           </div>
           <div>
-            <label className="mb-1.5 block text-xs text-[#94A3B8]">Plan Name (Optional)</label>
+            <label className="mb-1.5 block text-xs text-muted">Plan Name (Optional)</label>
             <Input
-              value={customName}
+              aria-label="Plan name" value={customName}
               onChange={(e) => setCustomName(e.target.value)}
               placeholder="e.g. Spring Strength Block"
             />
@@ -149,8 +152,8 @@ export function WorkoutPlannerPage() {
         </div>
 
         {splitType === 'custom' ? (
-          <div className="rounded-xl border border-[#94A3B8]/15 bg-[#0B0F14]/70 p-3">
-            <p className="mb-2 text-xs font-medium text-[#94A3B8]">
+          <div className="rounded-xl border border-line bg-canvas/70 p-3">
+            <p className="mb-2 text-xs font-medium text-muted">
               Pick exercises for your custom template ({selectedCustomIds.length} selected):
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -163,8 +166,8 @@ export function WorkoutPlannerPage() {
                     onClick={() => toggleCustomExercise(ex.id)}
                     className={`rounded-lg border px-2.5 py-1 text-xs transition-colors ${
                       picked
-                        ? 'border-[#B5F23D] bg-[#B5F23D]/15 text-[#B5F23D]'
-                        : 'border-[#94A3B8]/20 text-[#94A3B8]'
+                        ? 'border-accent bg-accent/15 text-accent'
+                        : 'border-line text-muted'
                     }`}
                   >
                     {ex.name}
@@ -174,7 +177,8 @@ export function WorkoutPlannerPage() {
             </div>
           </div>
         ) : null}
-      </Card>
+        </div>
+      </details>
 
       {/* Saved Plans Switcher */}
       {workoutPlans.length > 0 ? (
@@ -184,8 +188,8 @@ export function WorkoutPlannerPage() {
               key={plan.id}
               className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
                 plan.id === activePlan?.id
-                  ? 'border-[#B5F23D]/50 bg-[#B5F23D]/10 text-[#F8FAFC]'
-                  : 'border-[#94A3B8]/15 bg-[#151B23] text-[#94A3B8]'
+                  ? 'border-accent/50 bg-accent/10 text-ink'
+                  : 'border-line bg-panel text-muted'
               }`}
             >
               <button
@@ -194,14 +198,14 @@ export function WorkoutPlannerPage() {
                 className="flex items-center gap-1.5 font-medium"
               >
                 {plan.id === activePlan?.id ? (
-                  <Check className="h-3.5 w-3.5 text-[#B5F23D]" />
+                  <Check className="h-3.5 w-3.5 text-accent" />
                 ) : null}
                 <span>{plan.name}</span>
               </button>
               <button
                 type="button"
                 onClick={() => deletePlan(plan.id)}
-                className="text-[#94A3B8] hover:text-[#EF4444]"
+                className="text-muted hover:text-[#EF4444]"
                 aria-label={`Delete ${plan.name}`}
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -225,22 +229,23 @@ export function WorkoutPlannerPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-heading text-lg font-bold">{activePlan.name}</h2>
-                <p className="mt-1 text-sm text-[#94A3B8]">{activePlan.rationale}</p>
+                <p className="mt-1 text-sm text-muted">{activePlan.rationale}</p>
               </div>
               <Badge variant="accent">{activePlan.daysPerWeek} days / week</Badge>
             </div>
-            <p className="mt-3 rounded-xl bg-[#0B0F14]/70 p-3 text-xs text-[#94A3B8]">
-              <strong className="text-[#F8FAFC]">Progression Guidance:</strong>{' '}
+            <p className="mt-3 rounded-xl bg-canvas/70 p-3 text-xs text-muted">
+              <strong className="text-ink">Progression Guidance:</strong>{' '}
               {activePlan.progressionRule}
             </p>
           </Card>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            {activePlan.days.map((day) => (
-              <Card key={day.id} className="space-y-3">
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-7" role="group" aria-label="Choose a training day">{activePlan.days.map((day) => <button type="button" key={day.id} aria-pressed={selectedDay === day.dayName} onClick={() => setSelectedDay(day.dayName)} className={'min-h-20 rounded-xl border p-3 text-left ' + (selectedDay === day.dayName ? 'border-accent bg-accent/10' : 'border-line bg-panel')}><span className="block text-sm font-semibold">{day.dayName}</span><span className="mt-1 block text-xs text-muted">{day.isRestDay ? 'Recovery' : day.exercises.length + ' exercises'}</span></button>)}</div>
+          <div>
+            {activePlan.days.filter((day) => day.dayName === selectedDay).map((day) => (
+              <Card key={day.id} className="space-y-5">
                 <CardHeader>
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#B5F23D]">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-accent">
                       {day.dayName}
                     </p>
                     <CardTitle>{day.title}</CardTitle>
@@ -261,47 +266,47 @@ export function WorkoutPlannerPage() {
                   )}
                 </CardHeader>
 
-                <p className="text-xs text-[#94A3B8]">
-                  <strong className="text-[#F8FAFC]">Warm-up:</strong> {day.warmupGuidance}
+                <p className="text-xs text-muted">
+                  <strong className="text-ink">Warm-up:</strong> {day.warmupGuidance}
                 </p>
 
                 {!day.isRestDay ? (
-                  <div className="space-y-2.5">
+                  <div className="space-y-1">
                     {day.exercises.map((planned, idx) => {
                       const ex = EXERCISE_MAP[planned.exerciseId];
                       return (
                         <div
                           key={planned.id}
-                          className="rounded-xl border border-[#94A3B8]/15 bg-[#0B0F14]/75 p-3 space-y-2"
+                          className="border-b border-line py-5 space-y-3 last:border-0"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                              <p className="text-sm font-semibold text-[#F8FAFC]">
+                              <p className="text-sm font-semibold text-ink">
                                 {idx + 1}. {ex?.name ?? planned.exerciseId}
                               </p>
-                              <p className="text-xs text-[#94A3B8]">
+                              <p className="text-xs text-muted">
                                 {planned.sets} sets × {planned.repRange} • Rest {planned.restSeconds}s •{' '}
                                 {planned.intensityGuidance}
                               </p>
                             </div>
                             <div className="flex items-center gap-1.5">
-                              <div className="flex items-center rounded-lg border border-[#94A3B8]/20 bg-[#151B23] text-xs">
+                              <div className="flex items-center rounded-lg border border-line bg-panel text-xs">
                                 <button
                                   type="button"
                                   aria-label={`Decrease sets for ${ex?.name}`}
                                   onClick={() => handleAdjustSets(day.id, idx, -1)}
-                                  className="px-2 py-1 text-[#94A3B8] hover:text-[#F8FAFC]"
+                                  className="px-2 py-1 text-muted hover:text-ink"
                                 >
                                   -
                                 </button>
-                                <span className="px-1.5 font-mono text-[11px] text-[#F8FAFC]">
+                                <span className="px-1.5 font-mono text-xs text-ink">
                                   {planned.sets}s
                                 </span>
                                 <button
                                   type="button"
                                   aria-label={`Increase sets for ${ex?.name}`}
                                   onClick={() => handleAdjustSets(day.id, idx, 1)}
-                                  className="px-2 py-1 text-[#94A3B8] hover:text-[#F8FAFC]"
+                                  className="px-2 py-1 text-muted hover:text-ink"
                                 >
                                   +
                                 </button>
@@ -330,7 +335,7 @@ export function WorkoutPlannerPage() {
                               </Select>
                             </div>
                           </div>
-                          <p className="text-[11px] text-[#94A3B8]">{planned.progressionNote}</p>
+                          <p className="text-xs text-muted">{planned.progressionNote}</p>
                         </div>
                       );
                     })}

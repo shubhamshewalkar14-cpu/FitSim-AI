@@ -363,8 +363,8 @@ export function LiveTrainerPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-heading text-2xl font-bold">AI Live Trainer</h1>
-          <p className="text-sm text-[#94A3B8]">
-            Real-time joint-angle analysis and hysteresis rep counting processed locally in your browser.
+          <p className="text-sm text-muted">
+            Find your position. Move with control. Get live rep feedback on supported exercises.
           </p>
         </div>
 
@@ -409,11 +409,11 @@ export function LiveTrainerPage() {
       </div>
 
       {/* Privacy & Non-Medical Disclaimer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#94A3B8]/20 bg-[#151B23] px-4 py-3 text-xs text-[#94A3B8]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-4 py-3 text-xs text-muted">
         <span className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-[#B5F23D]" />
+          <ShieldCheck className="h-4 w-4 shrink-0 text-accent" />
           <span>
-            <strong className="text-[#F8FAFC]">Local Processing Only:</strong> Webcam frames are never uploaded or stored.
+            <strong className="text-ink">Local Processing Only:</strong> Webcam frames are never uploaded or stored.
           </span>
         </span>
         <span className="flex items-center gap-2">
@@ -427,7 +427,7 @@ export function LiveTrainerPage() {
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Camera + Canvas Overlay */}
         <Card className="lg:col-span-8 p-3">
-          <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-[#0B0F14]">
+          <div className="studio-surface relative aspect-[4/3] sm:aspect-video w-full overflow-hidden rounded-xl bg-canvas">
             <video
               ref={videoRef}
               playsInline
@@ -443,11 +443,11 @@ export function LiveTrainerPage() {
 
             {cameraStatus === 'idle' || cameraStatus === 'denied' ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-                <Camera className="mb-3 h-10 w-10 text-[#B5F23D]" />
+                <Camera className="mb-3 h-10 w-10 text-accent" />
                 <p className="font-heading text-base font-semibold">
                   {cameraStatus === 'denied' ? 'Camera Unavailable' : 'Camera Ready When You Are'}
                 </p>
-                <p className="mt-1 max-w-md text-xs text-[#94A3B8]">
+                <p className="mt-1 max-w-md text-xs text-muted">
                   {cameraError ??
                     `Recommended placement: ${exercise.poseConfig.recommendedCameraView} view so all primary joints stay visible.`}
                 </p>
@@ -486,7 +486,7 @@ export function LiveTrainerPage() {
                   workerRef.current?.postMessage({ type: 'reset' });
                   setEvalResult((prev) => ({ ...prev, repCount: 0, phase: 'idle' }));
                 }}
-                className="inline-flex items-center gap-1 text-xs text-[#94A3B8] hover:text-[#F8FAFC]"
+                className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reset
@@ -494,22 +494,22 @@ export function LiveTrainerPage() {
             </CardHeader>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-[#0B0F14] p-3">
-                <p className="text-xs text-[#94A3B8]">Counted Reps</p>
-                <p className="mt-1 font-heading text-3xl font-bold text-[#B5F23D]">
+              <div className="rounded-xl bg-canvas p-3">
+                <p className="text-xs text-muted">Counted Reps</p>
+                <p className="mt-1 font-heading text-3xl font-bold text-accent">
                   {evalResult.repCount}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#0B0F14] p-3">
-                <p className="text-xs text-[#94A3B8]">{exercise.poseConfig.primaryJointLabel}</p>
-                <p className="mt-1 font-heading text-2xl font-bold text-[#F8FAFC]">
+              <div className="rounded-xl bg-canvas p-3">
+                <p className="text-xs text-muted">{exercise.poseConfig.primaryJointLabel}</p>
+                <p className="mt-1 font-heading text-2xl font-bold text-ink">
                   {evalResult.smoothedAngleDeg !== null ? `${Math.round(evalResult.smoothedAngleDeg)}°` : '—'}
                 </p>
               </div>
             </div>
 
-            <div className="mt-3 flex items-center justify-between rounded-xl bg-[#0B0F14]/75 px-3 py-2 text-xs">
-              <span className="text-[#94A3B8]">Detected Phase</span>
+            <div className="mt-3 flex items-center justify-between rounded-xl bg-canvas/75 px-3 py-2 text-xs">
+              <span className="text-muted">Detected Phase</span>
               <Badge variant="accent">{evalResult.phase}</Badge>
             </div>
 
@@ -518,8 +518,8 @@ export function LiveTrainerPage() {
                 evalResult.severity === 'warning'
                   ? 'border-amber-400/30 bg-amber-500/10 text-amber-200'
                   : evalResult.severity === 'good'
-                    ? 'border-[#B5F23D]/30 bg-[#B5F23D]/10 text-[#B5F23D]'
-                    : 'border-[#94A3B8]/20 bg-[#0B0F14]/70 text-[#F8FAFC]'
+                    ? 'border-accent/30 bg-accent/10 text-accent'
+                    : 'border-line bg-canvas/70 text-ink'
               }`}
             >
               {evalResult.feedback}
@@ -557,21 +557,21 @@ export function LiveTrainerPage() {
               </Button>
             ) : null}
             {sessionSavedMsg ? (
-              <p className="mt-2 text-xs text-[#B5F23D]">{sessionSavedMsg}</p>
+              <p className="mt-2 text-xs text-accent">{sessionSavedMsg}</p>
             ) : null}
           </Card>
 
           <Card>
             <CardTitle className="mb-2 flex items-center gap-2 text-sm">
-              <Activity className="h-4 w-4 text-[#B5F23D]" />
+              <Activity className="h-4 w-4 text-accent" />
               Setup & Thresholds
             </CardTitle>
-            <p className="text-xs text-[#94A3B8]">
-              Recommended view: <strong className="text-[#F8FAFC]">{exercise.poseConfig.recommendedCameraView}</strong> •
+            <p className="text-xs text-muted">
+              Recommended view: <strong className="text-ink">{exercise.poseConfig.recommendedCameraView}</strong> •
               Min confidence: {Math.round(exercise.poseConfig.confidenceThreshold * 100)}%
             </p>
             {feedbackLog.length > 0 ? (
-              <ul className="mt-3 space-y-1.5 border-t border-[#94A3B8]/15 pt-2.5 text-xs text-[#94A3B8]">
+              <ul className="mt-3 space-y-1.5 border-t border-line pt-2.5 text-xs text-muted">
                 {feedbackLog.map((msg, i) => (
                   <li key={i}>• {msg}</li>
                 ))}

@@ -167,15 +167,15 @@ export function SimulationCanvas({
       : exercise.animationAsset.durationSeconds;
 
   const webglFallback = (
-    <div className="flex h-full min-h-[260px] flex-col items-center justify-center rounded-2xl border border-[#94A3B8]/20 bg-[#0B0F14] p-6 text-center">
-      <Box className="mb-3 h-10 w-10 text-[#B5F23D]" />
-      <h4 className="font-heading text-base font-semibold text-[#F8FAFC]">
+    <div className="flex h-full min-h-[260px] flex-col items-center justify-center rounded-2xl border border-line bg-canvas p-6 text-center">
+      <Box className="mb-3 h-10 w-10 text-accent" />
+      <h4 className="font-heading text-base font-semibold text-ink">
         3D Viewport Fallback
       </h4>
-      <p className="mt-1 max-w-md text-xs text-[#94A3B8]">
+      <p className="mt-1 max-w-md text-xs text-muted">
         WebGL rendering is unavailable on this device/browser context. Review the synchronized movement phases and step-by-step instructions alongside.
       </p>
-      <div className="mt-3 rounded-xl bg-[#151B23] px-4 py-2 text-xs text-[#B5F23D]">
+      <div className="mt-3 rounded-xl bg-panel px-4 py-2 text-xs text-accent">
         Current Phase: {activePhase?.label ?? 'Starting Position'}
       </div>
     </div>
@@ -186,7 +186,7 @@ export function SimulationCanvas({
       {/* 3D Viewport */}
       <div
         className={cn(
-          'relative w-full overflow-hidden rounded-2xl border border-[#94A3B8]/20 bg-[#0D1219]',
+          'relative w-full overflow-hidden rounded-2xl border border-line bg-[#0D1219]',
           compact ? 'h-64' : 'h-[420px] sm:h-[480px]'
         )}
       >
@@ -209,7 +209,7 @@ export function SimulationCanvas({
                 : 'Fallback Procedural Mannequin'}
           </Badge>
           {activePhase ? (
-            <span className="glass-panel rounded-lg px-2.5 py-1 text-[11px] font-medium text-[#F8FAFC]">
+            <span className="glass-panel rounded-lg px-2.5 py-1 text-xs font-medium text-ink">
               {activePhase.label}
             </span>
           ) : null}
@@ -217,9 +217,9 @@ export function SimulationCanvas({
 
         {/* Loading Overlay */}
         {loadedAsset.status === 'loading' ? (
-          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#0B0F14]/60 backdrop-blur-sm">
-            <div className="flex items-center gap-2.5 rounded-xl border border-[#94A3B8]/20 bg-[#151B23] px-4 py-2.5 text-xs text-[#F8FAFC]">
-              <Loader2 className="h-4 w-4 animate-spin text-[#B5F23D]" />
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-canvas/60 backdrop-blur-sm">
+            <div className="flex items-center gap-2.5 rounded-xl border border-line bg-panel px-4 py-2.5 text-xs text-ink">
+              <Loader2 className="h-4 w-4 animate-spin text-accent" />
               Loading rigged avatar &amp; animation ({loadedAsset.progressPercent}%)...
             </div>
           </div>
@@ -236,10 +236,10 @@ export function SimulationCanvas({
                     type="button"
                     onClick={() => setCameraPreset(preset)}
                     className={cn(
-                      'rounded-lg px-2.5 py-1 text-[11px] font-medium capitalize transition-colors',
+                      'rounded-lg px-2.5 py-1 text-xs font-medium capitalize transition-colors',
                       cameraPreset === preset
-                        ? 'bg-[#B5F23D] text-[#0B0F14]'
-                        : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                        ? 'bg-accent text-canvas'
+                        : 'text-muted hover:text-ink'
                     )}
                   >
                     {preset}
@@ -248,17 +248,17 @@ export function SimulationCanvas({
               </div>
 
               <div className="glass-panel flex items-center gap-1 rounded-xl p-1" role="group" aria-label="Avatar model selector">
-                <User className="ml-1.5 h-3 w-3 text-[#94A3B8]" />
+                <User className="ml-1.5 h-3 w-3 text-muted" />
                 {(['male', 'female'] as AvatarGender[]).map((g) => (
                   <button
                     key={g}
                     type="button"
                     onClick={() => handleGenderChange(g)}
                     className={cn(
-                      'rounded-lg px-2 py-1 text-[11px] font-medium capitalize transition-colors',
+                      'rounded-lg px-2 py-1 text-xs font-medium capitalize transition-colors',
                       avatarGender === g
-                        ? 'bg-[#B5F23D]/20 text-[#B5F23D]'
-                        : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                        ? 'bg-accent/20 text-accent'
+                        : 'text-muted hover:text-ink'
                     )}
                   >
                     {g}
@@ -272,8 +272,8 @@ export function SimulationCanvas({
                 type="button"
                 onClick={() => setShowMuscles((v) => !v)}
                 className={cn(
-                  'flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors',
-                  showMuscles ? 'bg-[#B5F23D]/20 text-[#B5F23D]' : 'text-[#94A3B8]'
+                  'flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
+                  showMuscles ? 'bg-accent/20 text-accent' : 'text-muted'
                 )}
               >
                 <Layers className="h-3 w-3" />
@@ -283,8 +283,8 @@ export function SimulationCanvas({
                 type="button"
                 onClick={() => setShowSkeleton((v) => !v)}
                 className={cn(
-                  'flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors',
-                  showSkeleton ? 'bg-[#B5F23D]/20 text-[#B5F23D]' : 'text-[#94A3B8]'
+                  'flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
+                  showSkeleton ? 'bg-accent/20 text-accent' : 'text-muted'
                 )}
               >
                 <Eye className="h-3 w-3" />
@@ -294,8 +294,8 @@ export function SimulationCanvas({
                 type="button"
                 onClick={() => setShowAngles((v) => !v)}
                 className={cn(
-                  'rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors',
-                  showAngles ? 'bg-[#B5F23D]/20 text-[#B5F23D]' : 'text-[#94A3B8]'
+                  'rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
+                  showAngles ? 'bg-accent/20 text-accent' : 'text-muted'
                 )}
               >
                 Angles
@@ -379,9 +379,9 @@ export function SimulationCanvas({
           />
         ) : null}
         {showMuscles ? (
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#94A3B8]">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#B5F23D]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-accent" />
               Primary: {exercise.primaryMuscles.join(', ')}
             </span>
             {exercise.secondaryMuscles.length > 0 ? (
@@ -398,19 +398,19 @@ export function SimulationCanvas({
             className={cn(
               'rounded-xl border p-3 text-xs',
               isGlbSkeletal
-                ? 'border-[#B5F23D]/30 bg-[#B5F23D]/5 text-[#F8FAFC]'
-                : 'border-amber-400/25 bg-amber-500/5 text-[#94A3B8]'
+                ? 'border-accent/30 bg-accent/5 text-ink'
+                : 'border-amber-400/25 bg-amber-500/5 text-muted'
             )}
           >
             <div className="flex items-start gap-2">
               {isGlbSkeletal ? (
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#B5F23D]" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
               ) : (
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
               )}
               <div className="space-y-1">
                 {isGlbSkeletal ? (
-                  <p className="font-medium text-[#B5F23D]">
+                  <p className="font-medium text-accent">
                     Rigged GLB Validated: {loadedAsset.validation.stats.skinnedMeshCount} SkinnedMesh •{' '}
                     {loadedAsset.validation.stats.boneCount} bones •{' '}
                     {loadedAsset.validation.stats.matchedTracks}/{loadedAsset.validation.stats.totalTracks} tracks bound ({loadedAsset.validation.stats.heightMeters}m)
@@ -421,11 +421,11 @@ export function SimulationCanvas({
                       Fallback Procedural Mannequin Active (No Rigged GLB Loaded)
                     </p>
                     <p>{loadedAsset.validation.issues[0]}</p>
-                    <p className="text-[11px] text-[#94A3B8]/90">
-                      Drop rigged <code className="text-[#F8FAFC]">male_athlete.glb</code> /{' '}
-                      <code className="text-[#F8FAFC]">female_athlete.glb</code> into{' '}
-                      <code className="text-[#F8FAFC]">public/models/avatars/</code> and clips into{' '}
-                      <code className="text-[#F8FAFC]">public/models/animations/</code>, or test local `.glb` files below.
+                    <p className="text-xs text-muted/90">
+                      Drop rigged <code className="text-ink">male_athlete.glb</code> /{' '}
+                      <code className="text-ink">female_athlete.glb</code> into{' '}
+                      <code className="text-ink">public/models/avatars/</code> and clips into{' '}
+                      <code className="text-ink">public/models/animations/</code>, or test local `.glb` files below.
                     </p>
                   </>
                 )}
@@ -433,7 +433,7 @@ export function SimulationCanvas({
             </div>
           </div>
         ) : (
-          <p className="text-[11px] text-[#94A3B8]">
+          <p className="text-xs text-muted">
             {exercise.animationAsset.anatomicalValidationNote}
           </p>
         )}

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Box, Camera, Search } from 'lucide-react';
+import { ExerciseCard } from '@/components/ui/ExerciseCard';
+import { Search } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -10,7 +10,6 @@ import { MUSCLE_GROUPS } from '@/data/muscles';
 import type { EquipmentType, MuscleGroupId, TrainingLevel } from '@/types/fitness';
 
 export function ExerciseLibraryPage() {
-  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState<MuscleGroupId | 'all'>('all');
   const [equipmentFilter, setEquipmentFilter] = useState<EquipmentType | 'all'>('all');
@@ -49,21 +48,21 @@ export function ExerciseLibraryPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-heading text-2xl font-bold">Exercise Library</h1>
-          <p className="text-sm text-[#94A3B8]">
-            {EXERCISES.length} biomechanically structured movements with 3D previews and form guides.
+          <p className="text-sm text-muted">
+            Find your next movement. Explore technique, target muscles, and alternatives.
           </p>
         </div>
         <Badge variant="accent">{filtered.length} shown</Badge>
       </div>
 
       {/* Filters */}
-      <Card className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <Card className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#94A3B8]" />
+          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search exercises..."
+            placeholder="Search exercises..." aria-label="Search exercises"
             className="pl-9"
           />
         </div>
@@ -125,55 +124,8 @@ export function ExerciseLibraryPage() {
           }
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((ex) => (
-            <Card
-              key={ex.id}
-              className="flex flex-col justify-between space-y-4 hover:border-[#B5F23D]/40"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <h2 className="font-heading text-base font-semibold text-[#F8FAFC]">
-                    {ex.name}
-                  </h2>
-                  <Badge variant="outline">{ex.difficulty}</Badge>
-                </div>
-                <p className="line-clamp-2 text-xs text-[#94A3B8]">{ex.description}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {ex.primaryMuscles.map((m) => (
-                    <Badge key={m} variant="accent">
-                      {m}
-                    </Badge>
-                  ))}
-                  {ex.poseConfig.supported ? (
-                    <Badge variant="default">
-                      <Camera className="h-3 w-3 text-[#B5F23D]" />
-                      Live Pose
-                    </Badge>
-                  ) : null}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 pt-2 border-t border-[#94A3B8]/10">
-                <Button
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => navigate(`/simulation/${ex.id}`)}
-                >
-                  <Box className="h-3.5 w-3.5" />
-                  3D Sim
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="flex-1"
-                  onClick={() => navigate(`/exercise/${ex.id}`)}
-                >
-                  Details
-                </Button>
-              </div>
-            </Card>
-          ))}
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((ex) => <ExerciseCard key={ex.id} exercise={ex} />)}
         </div>
       )}
     </div>

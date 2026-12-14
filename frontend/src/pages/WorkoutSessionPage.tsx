@@ -129,7 +129,7 @@ export function WorkoutSessionPage() {
               {activeWorkout.isPaused ? 'Paused' : 'In Progress'}
             </Badge>
           </div>
-          <p className="text-xs text-[#94A3B8]">
+          <p className="text-xs text-muted">
             Progress persists automatically across browser refreshes • {activeWorkout.loggedSets.length} sets logged
           </p>
         </div>
@@ -174,8 +174,8 @@ export function WorkoutSessionPage() {
               onClick={() => setActiveExerciseIndex(idx)}
               className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
                 idx === activeWorkout.currentExerciseIndex
-                  ? 'border-[#B5F23D] bg-[#B5F23D]/15 text-[#B5F23D]'
-                  : 'border-[#94A3B8]/20 bg-[#151B23] text-[#94A3B8]'
+                  ? 'border-accent bg-accent/15 text-accent'
+                  : 'border-line bg-panel text-muted'
               }`}
             >
               {idx + 1}. {ex?.name} ({doneCount}/{item.targetSets})
@@ -187,10 +187,10 @@ export function WorkoutSessionPage() {
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Active Exercise Controls & Set Logger */}
         <div className="lg:col-span-7 space-y-4">
-          <Card elevated className="space-y-4">
+          <Card className="space-y-6">
             <CardHeader>
               <div>
-                <p className="text-xs text-[#B5F23D] font-semibold uppercase tracking-wider">
+                <p className="text-xs text-accent font-semibold uppercase tracking-wider">
                   Exercise {activeWorkout.currentExerciseIndex + 1} of{' '}
                   {activeWorkout.exerciseQueue.length}
                 </p>
@@ -203,8 +203,8 @@ export function WorkoutSessionPage() {
 
             {/* Rest Timer Banner */}
             {activeWorkout.restRemainingSeconds > 0 ? (
-              <div className="flex items-center justify-between rounded-xl border border-[#B5F23D]/35 bg-[#B5F23D]/10 px-4 py-2.5 text-sm">
-                <span className="flex items-center gap-2 font-medium text-[#B5F23D]">
+              <div className="flex items-center justify-between rounded-xl border border-accent/35 bg-accent/10 px-4 py-2.5 text-sm">
+                <span className="flex items-center gap-2 font-medium text-accent">
                   <Timer className="h-4 w-4" />
                   Rest Timer: {formatDuration(activeWorkout.restRemainingSeconds)}
                 </span>
@@ -214,34 +214,34 @@ export function WorkoutSessionPage() {
               </div>
             ) : null}
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs text-[#94A3B8]">
-                  Manual Repetitions (Target: {currentItem.targetReps})
+                <label className="mb-1.5 block text-xs text-muted">
+                  Repetitions (target: {currentItem.targetReps})
                 </label>
                 <Input
                   type="number"
                   min={1}
-                  value={repsInput}
+                  aria-label="Repetitions" className="h-16 text-2xl font-heading tabular-nums" value={repsInput}
                   onChange={(e) => setRepsInput(Number(e.target.value))}
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs text-[#94A3B8]">
+                <label className="mb-1.5 block text-xs text-muted">
                   External Load (kg){currentExercise.isBodyweight ? ' (0 for bodyweight)' : ''}
                 </label>
                 <Input
                   type="number"
                   min={0}
                   step="0.5"
-                  value={weightInput}
+                  aria-label="External load in kilograms" className="h-16 text-2xl font-heading tabular-nums" value={weightInput}
                   onChange={(e) => setWeightInput(Number(e.target.value))}
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Button onClick={handleCompleteSet} disabled={activeWorkout.isPaused}>
+              <Button onClick={handleCompleteSet} disabled={activeWorkout.isPaused || !Number.isFinite(repsInput) || repsInput < 1 || !Number.isInteger(repsInput) || !Number.isFinite(weightInput) || weightInput < 0}>
                 <CheckCircle2 className="h-4 w-4" />
                 Complete Set
               </Button>
@@ -254,7 +254,7 @@ export function WorkoutSessionPage() {
                   variant="outline"
                   onClick={() => navigate(`/live-trainer?exercise=${currentExercise.id}`)}
                 >
-                  <Camera className="h-4 w-4 text-[#B5F23D]" />
+                  <Camera className="h-4 w-4 text-accent" />
                   Live Pose Reps
                 </Button>
               ) : null}
@@ -276,8 +276,8 @@ export function WorkoutSessionPage() {
             </div>
 
             {previousSetsForExercise.length > 0 ? (
-              <div className="rounded-xl bg-[#0B0F14]/75 p-3 text-xs text-[#94A3B8]">
-                <p className="font-medium text-[#F8FAFC] mb-1">Previous Performance</p>
+              <div className="rounded-xl bg-canvas/75 p-3 text-xs text-muted">
+                <p className="font-medium text-ink mb-1">Previous Performance</p>
                 <div className="flex flex-wrap gap-2">
                   {previousSetsForExercise.map((s) => (
                     <Badge key={s.id} variant="outline">
@@ -289,8 +289,8 @@ export function WorkoutSessionPage() {
             ) : null}
 
             {setsDoneForCurrent.length > 0 ? (
-              <div className="space-y-1.5 border-t border-[#94A3B8]/15 pt-3">
-                <p className="text-xs font-medium text-[#94A3B8]">Logged This Session</p>
+              <div className="space-y-1.5 border-t border-line pt-3">
+                <p className="text-xs font-medium text-muted">Logged This Session</p>
                 <div className="flex flex-wrap gap-2">
                   {setsDoneForCurrent.map((s) => (
                     <Badge key={s.id} variant="accent">
@@ -306,11 +306,11 @@ export function WorkoutSessionPage() {
             <CardTitle>Finish Workout</CardTitle>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs text-[#94A3B8]">
-                  Session Difficulty (drives conservative progression)
+                <label className="mb-1.5 block text-xs text-muted">
+                  How did this session feel?
                 </label>
                 <Select
-                  value={difficulty}
+                  aria-label="Session difficulty" value={difficulty}
                   onChange={(e) =>
                     setDifficulty(
                       e.target.value as NonNullable<WorkoutSessionRecord['perceivedDifficulty']>
@@ -324,7 +324,7 @@ export function WorkoutSessionPage() {
                 </Select>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs text-[#94A3B8]">Session Notes</label>
+                <label className="mb-1.5 block text-xs text-muted">Session Notes</label>
                 <Input
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
@@ -339,10 +339,11 @@ export function WorkoutSessionPage() {
         </div>
 
         {/* Right: Compact 3D Exercise Preview */}
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-5 lg:sticky lg:top-24 lg:self-start">
           <Card className="space-y-3">
             <CardTitle>3D Form Preview</CardTitle>
-            <SimulationCanvas exercise={currentExercise} compact />
+            <div className="studio-surface rounded-2xl"><SimulationCanvas exercise={currentExercise} compact /></div>
+            <p className="text-sm leading-relaxed text-muted">{currentExercise.instructions[0]}</p>
           </Card>
         </div>
       </div>

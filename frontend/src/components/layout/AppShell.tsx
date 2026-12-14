@@ -1,288 +1,127 @@
-import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import {
-  Activity,
-  BarChart3,
-  Bot,
-  Box,
-  CalendarDays,
-  Camera,
-  Dumbbell,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Play,
-  Settings,
-  Sparkles,
-  User,
-  X,
-} from 'lucide-react';
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Activity, BarChart3, Bot, Box, CalendarDays, Camera, Dumbbell, LayoutDashboard, LogOut, Menu, Play, Search, Settings, User, X, Library } from 'lucide-react';
+import { Brand } from '@/components/ui/Brand';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAppStore } from '@/store/useAppStore';
-import { cn } from '@/lib/utils';
 
-const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/workout-planner', label: 'Workout Planner', icon: CalendarDays },
-  { to: '/exercise-library', label: 'Exercises', icon: Dumbbell },
-  { to: '/simulation/barbell-squat', label: '3D Studio', icon: Box },
-  { to: '/live-trainer', label: 'AI Live Trainer', icon: Camera },
-  { to: '/muscle-explorer', label: 'Muscle Explorer', icon: Activity },
-  { to: '/progress', label: 'Progress', icon: BarChart3 },
-  { to: '/ai-coach', label: 'AI Coach', icon: Bot },
+const GROUPS = [
+  { title: 'Your training', items: [
+    { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+    { to: '/workout-planner', label: 'Workout Planner', icon: CalendarDays },
+    { to: '/programs', label: 'Training Programs', icon: Library },
+    { to: '/progress', label: 'Progress', icon: BarChart3 },
+  ]},
+  { title: 'Explore & learn', items: [
+    { to: '/exercise-library', label: 'Exercises', icon: Dumbbell },
+    { to: '/simulation/barbell-squat', label: '3D Studio', icon: Box },
+    { to: '/live-trainer', label: 'AI Live Trainer', icon: Camera },
+    { to: '/muscle-explorer', label: 'Muscle Explorer', icon: Activity },
+    { to: '/ai-coach', label: 'AI Coach', icon: Bot },
+  ]},
 ];
-
-const MOBILE_NAV_ITEMS = [
+const MOBILE = [
   { to: '/dashboard', label: 'Home', icon: LayoutDashboard },
   { to: '/workout-planner', label: 'Plan', icon: CalendarDays },
-  { to: '/simulation/barbell-squat', label: '3D Sim', icon: Box },
-  { to: '/live-trainer', label: 'Trainer', icon: Camera },
+  { to: '/exercise-library', label: 'Exercises', icon: Dumbbell },
   { to: '/progress', label: 'Progress', icon: BarChart3 },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
+  const location = useLocation();
   const navigate = useNavigate();
-  const { profile, isDemoMode, activeWorkout, logout } = useAppStore();
+  const { profile, isDemoMode, activeWorkout, logout, backendSyncStatus } = useAppStore();
+  const current = GROUPS.flatMap((g) => g.items).find((i) => location.pathname === i.to)?.label
+    ?? (location.pathname.startsWith('/simulation') ? '3D Studio' : location.pathname.startsWith('/exercise/') ? 'Exercise guide' : location.pathname.startsWith('/workout-session') ? 'Active workout' : location.pathname === '/profile' ? 'Profile' : 'Settings');
+  useEffect(() => {
+    setOpen(false);
+    window.scrollTo({ top: 0 });
+    document.title = current + ' · FitSim AI';
+  }, [location.pathname, current]);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (open) {
+      dialog?.showModal();
+      document.body.style.overflow = 'hidden';
+    } else {
+      dialog?.close();
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [open]);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
-
-  return (
-    <div className="min-h-screen bg-[#0B0F14] text-[#F8FAFC]">
-      {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-[#94A3B8]/15 bg-[#151B23]/95 backdrop-blur-md lg:flex">
-        <div className="flex h-16 items-center justify-between border-b border-[#94A3B8]/15 px-5">
-          <Link to="/dashboard" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#B5F23D] text-[#0B0F14]">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="font-heading text-base font-bold tracking-tight text-[#F8FAFC]">
-                FitSim AI
-              </span>
-              <p className="text-[11px] text-[#94A3B8]">3D Gym Trainer</p>
-            </div>
-          </Link>
-        </div>
-
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
-                    isActive
-                      ? 'bg-[#B5F23D]/14 text-[#B5F23D] border border-[#B5F23D]/25'
-                      : 'text-[#94A3B8] hover:bg-[#1D2630] hover:text-[#F8FAFC]'
-                  )
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
+  const navigation = (
+    <>
+      <div className="flex h-24 shrink-0 items-center justify-between px-6">
+        <Brand to="/dashboard" />
+        <button className="icon-button lg:hidden" aria-label="Close navigation menu" onClick={() => setOpen(false)}><X size={18} /></button>
+      </div>
+      <nav className="flex-1 overflow-y-auto px-4 pb-5" aria-label={open ? 'Drawer navigation' : 'Main navigation'}>
+        {GROUPS.map((group) => (
+          <div key={group.title} className="mb-6">
+            <p className="eyebrow mb-3 px-3 text-[10px]">{group.title}</p>
+            <div className="space-y-1">{group.items.map(({ to, label, icon: Icon }) => (
+              <NavLink key={to} to={to} onClick={() => setOpen(false)}
+                className={({ isActive }) => 'nav-link ' + (isActive ? 'active' : '')}>
+                <Icon size={18} strokeWidth={1.7} />{label}
               </NavLink>
-            );
-          })}
-
-          {activeWorkout ? (
-            <div className="pt-3">
-              <Link
-                to={`/workout-session/${activeWorkout.sessionId}`}
-                className="flex items-center justify-between rounded-xl border border-[#B5F23D]/40 bg-[#B5F23D]/15 px-3.5 py-2.5 text-xs font-semibold text-[#B5F23D]"
-              >
-                <span className="flex items-center gap-2">
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  Resume Workout
-                </span>
-                <span>{activeWorkout.loggedSets.length} sets</span>
-              </Link>
-            </div>
-          ) : null}
-        </nav>
-
-        <div className="border-t border-[#94A3B8]/15 p-3 space-y-1">
-          <NavLink
-            to="/profile"
-            className={({ isActive }) =>
-              cn(
-                'flex items-center gap-3 rounded-xl px-3.5 py-2 text-sm transition-colors',
-                isActive ? 'bg-[#1D2630] text-[#F8FAFC]' : 'text-[#94A3B8] hover:bg-[#1D2630] hover:text-[#F8FAFC]'
-              )
-            }
-          >
-            <User className="h-4 w-4" />
-            <span className="truncate">{profile?.fullName ?? 'Profile'}</span>
-          </NavLink>
-          <NavLink
-            to="/settings"
-            className={({ isActive }) =>
-              cn(
-                'flex items-center gap-3 rounded-xl px-3.5 py-2 text-sm transition-colors',
-                isActive ? 'bg-[#1D2630] text-[#F8FAFC]' : 'text-[#94A3B8] hover:bg-[#1D2630] hover:text-[#F8FAFC]'
-              )
-            }
-          >
-            <Settings className="h-4 w-4" />
-            <span>Settings & Privacy</span>
-          </NavLink>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-sm text-[#94A3B8] hover:bg-[#1D2630] hover:text-[#EF4444]"
-          >
-            <LogOut className="h-4 w-4" />
-            <span>Sign out</span>
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="flex min-h-screen flex-col lg:pl-64">
-        {/* Top bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[#94A3B8]/15 bg-[#0B0F14]/85 px-4 backdrop-blur-md lg:px-8">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="rounded-lg p-2 text-[#94A3B8] hover:bg-[#1D2630] hover:text-[#F8FAFC] lg:hidden"
-              aria-label="Open navigation menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <Link to="/dashboard" className="font-heading text-base font-bold lg:hidden">
-              FitSim AI
-            </Link>
-            {isDemoMode ? (
-              <Badge variant="warning" className="hidden sm:inline-flex">
-                Demo Mode — Sample Data Active
-              </Badge>
-            ) : null}
+            ))}</div>
           </div>
-
-          <div className="flex items-center gap-2.5">
-            {isDemoMode ? (
-              <Badge variant="warning" className="sm:hidden">
-                Demo
-              </Badge>
-            ) : null}
-            {activeWorkout ? (
-              <Button
-                size="sm"
-                onClick={() => navigate(`/workout-session/${activeWorkout.sessionId}`)}
-              >
-                <Play className="h-3.5 w-3.5 fill-current" />
-                Active Session
-              </Button>
-            ) : (
-              <Button size="sm" variant="secondary" onClick={() => navigate('/live-trainer')}>
-                <Camera className="h-3.5 w-3.5 text-[#B5F23D]" />
-                <span className="hidden sm:inline">Live Trainer</span>
-              </Button>
-            )}
+        ))}
+        {activeWorkout && (
+          <Link className="mt-4 flex items-center gap-2 rounded-xl border border-accent/30 p-3 text-sm text-accent"
+            to={'/workout-session/' + activeWorkout.sessionId} onClick={() => setOpen(false)}>
+            <Play size={16} /> Resume workout
+          </Link>
+        )}
+      </nav>
+      <div className="mx-4 mb-4 border-t border-line pt-3">
+        <NavLink to="/settings" className="nav-link" onClick={() => setOpen(false)}><Settings size={18} />Settings & privacy</NavLink>
+        <button type="button" className="nav-link w-full" onClick={() => { logout(); navigate('/login'); }}><LogOut size={18} />Sign out</button>
+        <Link to="/profile" onClick={() => setOpen(false)} className="mt-3 flex items-center gap-3 rounded-xl bg-raised p-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line font-heading font-semibold">{profile?.fullName?.charAt(0) || 'A'}</span>
+          <span className="min-w-0"><span className="block truncate text-sm font-medium">{profile?.fullName || 'Your profile'}</span><span className="block text-xs text-muted capitalize">{profile?.experienceLevel || 'Athlete'}</span></span>
+        </Link>
+      </div>
+    </>
+  );
+  return (
+    <div className="min-h-screen bg-canvas">
+      <a href="#main-content" className="skip-link">Skip to content</a>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-panel lg:flex">{navigation}</aside>
+      <div className="min-h-screen lg:pl-[248px]">
+        <header className="sticky top-0 z-20 flex min-h-[76px] items-center justify-between gap-3 border-b border-line bg-canvas/95 px-4 backdrop-blur-xl sm:px-7 lg:px-9">
+          <div className="flex min-w-0 items-center gap-3">
+            <button ref={menuRef} className="icon-button lg:hidden" aria-label="Open navigation menu" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={19} /></button>
+            <span className="hidden text-sm text-muted sm:inline">Workspace <span className="mx-3 text-line">/</span> <span className="text-ink">{current}</span></span>
+            <span className="font-heading font-semibold sm:hidden">FitSim AI</span>
+          </div>
+          <div className="flex items-center gap-2 sm:gap-3">
+            {isDemoMode ? <span className="rounded-md border border-amber-500/30 px-2 py-1 text-xs text-amber-500">Sample demo</span>
+              : backendSyncStatus === 'offline' ? <span className="hidden text-xs text-muted sm:block">Saved on this device</span> : null}
+            <Link className="icon-button hidden sm:flex" to="/exercise-library" aria-label="Search exercises"><Search size={18} /></Link>
+            <ThemeToggle />
+            <Link to="/profile" className="icon-button hidden sm:flex" aria-label="Your profile"><User size={18} /></Link>
           </div>
         </header>
-
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 lg:px-8 lg:pb-10">
-          {children}
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1500px] px-4 pb-28 pt-7 sm:px-7 lg:px-9 lg:pb-12">
+          <div key={location.pathname} className="route-page">{children}</div>
         </main>
       </div>
-
-      {/* Mobile Drawer */}
-      {mobileMenuOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/70"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <div className="fixed inset-y-0 left-0 w-72 bg-[#151B23] p-4 shadow-xl flex flex-col">
-            <div className="mb-4 flex items-center justify-between">
-              <span className="font-heading text-lg font-bold text-[#F8FAFC]">FitSim AI</span>
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-[#1D2630]"
-                aria-label="Close navigation menu"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="flex-1 space-y-1 overflow-y-auto">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={({ isActive }) =>
-                      cn(
-                        'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium',
-                        isActive
-                          ? 'bg-[#B5F23D]/15 text-[#B5F23D]'
-                          : 'text-[#94A3B8] hover:bg-[#1D2630] hover:text-[#F8FAFC]'
-                      )
-                    }
-                  >
-                    <Icon className="h-4 w-4" />
-                    {item.label}
-                  </NavLink>
-                );
-              })}
-              <NavLink
-                to="/profile"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-[#94A3B8] hover:bg-[#1D2630]"
-              >
-                <User className="h-4 w-4" />
-                Profile
-              </NavLink>
-              <NavLink
-                to="/settings"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-[#94A3B8] hover:bg-[#1D2630]"
-              >
-                <Settings className="h-4 w-4" />
-                Settings
-              </NavLink>
-            </div>
-            <Button variant="outline" onClick={handleLogout} className="mt-4 w-full">
-              <LogOut className="h-4 w-4" />
-              Sign out
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Mobile Bottom Navigation */}
-      <nav
-        className="fixed inset-x-0 bottom-0 z-20 flex h-16 items-center justify-around border-t border-[#94A3B8]/15 bg-[#151B23]/95 backdrop-blur-md lg:hidden"
-        aria-label="Mobile bottom navigation"
-      >
-        {MOBILE_NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                cn(
-                  'flex flex-col items-center justify-center gap-1 px-2 py-1 text-[11px] font-medium',
-                  isActive ? 'text-[#B5F23D]' : 'text-[#94A3B8]'
-                )
-              }
-            >
-              <Icon className="h-4 w-4" />
-              <span>{item.label}</span>
-            </NavLink>
-          );
-        })}
+      <dialog ref={dialogRef} onCancel={() => setOpen(false)} onClose={() => { setOpen(false); menuRef.current?.focus(); }}
+        onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}
+        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-ink backdrop:bg-black/65">
+        <div className="flex h-full w-[min(300px,88vw)] flex-col border-r border-line bg-panel">{open && navigation}</div>
+      </dialog>
+      <nav aria-label="Mobile bottom navigation" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+        {MOBILE.map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} to={to} className={({ isActive }) => 'flex min-h-[70px] flex-col items-center justify-center gap-1 text-xs ' + (isActive ? 'text-accent' : 'text-muted')}>
+            <Icon size={19} /><span>{label}</span>
+          </NavLink>
+        ))}
       </nav>
     </div>
   );

@@ -16,7 +16,7 @@ export function AnimationTimeline({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+      <div className="flex items-center justify-between text-xs text-muted">
         <span>Timeline Scrubbing</span>
         <span className="font-mono">
           {currentSec}s / {durationSeconds.toFixed(1)}s
@@ -30,7 +30,7 @@ export function AnimationTimeline({
         value={Math.round(progress * 1000)}
         onChange={(e) => onScrub(Number(e.target.value) / 1000)}
         aria-label="Animation timeline scrubber"
-        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-[#0B0F14] accent-[#B5F23D]"
+        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-canvas accent-accent"
       />
 
       <div className="flex flex-wrap gap-1.5">
@@ -42,10 +42,10 @@ export function AnimationTimeline({
               type="button"
               onClick={() => onScrub((p.startNorm + p.endNorm) / 2)}
               className={cn(
-                'rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors',
+                'rounded-lg border px-2 py-1 text-xs font-medium transition-colors',
                 active
-                  ? 'border-[#B5F23D]/40 bg-[#B5F23D]/15 text-[#B5F23D]'
-                  : 'border-[#94A3B8]/15 bg-[#0B0F14] text-[#94A3B8] hover:text-[#F8FAFC]'
+                  ? 'border-accent/40 bg-accent/15 text-accent'
+                  : 'border-line bg-canvas text-muted hover:text-ink'
               )}
             >
               {p.label}

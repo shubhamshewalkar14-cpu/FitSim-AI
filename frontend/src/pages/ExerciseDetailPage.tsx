@@ -14,6 +14,7 @@ import { Card, CardTitle } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/Primitives';
 import { EXERCISE_MAP } from '@/data/exercises';
 import { useAppStore } from '@/store/useAppStore';
+import { SimulationCanvas } from '@/components/simulation/SimulationCanvas';
 
 export function ExerciseDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -36,11 +37,11 @@ export function ExerciseDetailPage() {
     <div className="space-y-6">
       <button
         type="button"
-        onClick={() => navigate(-1)}
-        className="inline-flex items-center gap-1.5 text-xs text-[#94A3B8] hover:text-[#F8FAFC]"
+        onClick={() => navigate('/exercise-library')}
+        className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        Back
+        Exercise library
       </button>
 
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -50,7 +51,7 @@ export function ExerciseDetailPage() {
             <Badge variant="accent">{exercise.difficulty}</Badge>
             <Badge variant="outline">{exercise.movementPattern.replace('_', ' ')}</Badge>
           </div>
-          <p className="max-w-2xl text-sm text-[#94A3B8]">{exercise.description}</p>
+          <p className="max-w-2xl text-sm text-muted">{exercise.description}</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -63,7 +64,7 @@ export function ExerciseDetailPage() {
               variant="secondary"
               onClick={() => navigate(`/live-trainer?exercise=${exercise.id}`)}
             >
-              <Camera className="h-4 w-4 text-[#B5F23D]" />
+              <Camera className="h-4 w-4 text-accent" />
               Train with Live Camera
             </Button>
           ) : null}
@@ -81,25 +82,26 @@ export function ExerciseDetailPage() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2 space-y-4">
+        <Card className="lg:col-span-2 space-y-6">
+          <div className="studio-surface mb-6 rounded-2xl"><SimulationCanvas exercise={exercise} compact /></div>
           <CardTitle>Step-by-Step Technique</CardTitle>
           <ol className="space-y-3 text-sm">
             {exercise.instructions.map((step, i) => (
               <li key={i} className="flex items-start gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#B5F23D]/15 text-xs font-semibold text-[#B5F23D]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-xs font-semibold text-accent">
                   {i + 1}
                 </span>
-                <span className="text-[#F8FAFC]/90">{step}</span>
+                <span className="text-ink/90">{step}</span>
               </li>
             ))}
           </ol>
 
-          <div className="border-t border-[#94A3B8]/15 pt-4 space-y-2">
+          <div className="border-t border-line pt-4 space-y-2">
             <h3 className="font-heading text-sm font-semibold flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-[#B5F23D]" />
+              <CheckCircle2 className="h-4 w-4 text-accent" />
               Breathing Guidance
             </h3>
-            <p className="text-sm text-[#94A3B8]">{exercise.breathingGuidance}</p>
+            <p className="text-sm text-muted">{exercise.breathingGuidance}</p>
           </div>
         </Card>
 
@@ -108,7 +110,7 @@ export function ExerciseDetailPage() {
             <CardTitle className="mb-3">Target Anatomy & Equipment</CardTitle>
             <div className="space-y-3 text-xs">
               <div>
-                <p className="text-[#94A3B8] mb-1">Primary Muscles</p>
+                <p className="text-muted mb-1">Primary Muscles</p>
                 <div className="flex flex-wrap gap-1.5">
                   {exercise.primaryMuscles.map((m) => (
                     <Badge key={m} variant="accent">
@@ -119,7 +121,7 @@ export function ExerciseDetailPage() {
               </div>
               {exercise.secondaryMuscles.length > 0 ? (
                 <div>
-                  <p className="text-[#94A3B8] mb-1">Secondary Muscles</p>
+                  <p className="text-muted mb-1">Secondary Muscles</p>
                   <div className="flex flex-wrap gap-1.5">
                     {exercise.secondaryMuscles.map((m) => (
                       <Badge key={m}>{m}</Badge>
@@ -128,7 +130,7 @@ export function ExerciseDetailPage() {
                 </div>
               ) : null}
               <div>
-                <p className="text-[#94A3B8] mb-1">Equipment</p>
+                <p className="text-muted mb-1">Equipment</p>
                 <div className="flex flex-wrap gap-1.5">
                   {exercise.equipment.map((eq) => (
                     <Badge key={eq} variant="outline">
@@ -145,7 +147,7 @@ export function ExerciseDetailPage() {
               <AlertTriangle className="h-4 w-4 text-amber-400" />
               Common Mistakes
             </CardTitle>
-            <ul className="space-y-1.5 text-xs text-[#94A3B8]">
+            <ul className="space-y-1.5 text-xs text-muted">
               {exercise.commonMistakes.map((m, idx) => (
                 <li key={idx}>• {m}</li>
               ))}
@@ -154,10 +156,10 @@ export function ExerciseDetailPage() {
 
           <Card>
             <CardTitle className="mb-2 flex items-center gap-2">
-              <ShieldAlert className="h-4 w-4 text-[#B5F23D]" />
+              <ShieldAlert className="h-4 w-4 text-accent" />
               Safety Considerations
             </CardTitle>
-            <p className="text-xs text-[#94A3B8]">{exercise.safetyConsiderations}</p>
+            <p className="text-xs text-muted">{exercise.safetyConsiderations}</p>
           </Card>
         </div>
       </div>

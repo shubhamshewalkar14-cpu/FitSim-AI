@@ -98,8 +98,8 @@ function AnatomicalSvg({
   const regions = ANATOMY_REGIONS.filter((r) => r.view === view);
 
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-[#94A3B8]/15 bg-[#0B0F14]/80 p-4">
-      <span className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+    <div className="flex flex-col items-center rounded-2xl border border-line bg-canvas/80 p-4">
+      <span className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
         {view === 'front' ? 'Anterior (Front) View' : 'Posterior (Rear) View'}
       </span>
       <svg
@@ -130,7 +130,7 @@ function AnatomicalSvg({
                 <path
                   key={i}
                   d={d}
-                  fill={isActive ? '#B5F23D' : '#263241'}
+                  fill={isActive ? '#C6F432' : '#263241'}
                   fillOpacity={isActive ? 0.85 : 0.75}
                   stroke={isActive ? '#F8FAFC' : '#475569'}
                   strokeWidth={isActive ? 1.8 : 1}
@@ -165,8 +165,8 @@ export function MuscleExplorerPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-heading text-2xl font-bold">Interactive Muscle Explorer</h1>
-          <p className="text-sm text-[#94A3B8]">
-            Select any muscle region on the front or rear view to inspect biomechanics and open matching 3D simulations.
+          <p className="text-sm text-muted">
+            Understand what you train. Select a muscle group to explore its role and find related exercises.
           </p>
         </div>
         <Badge variant="outline">Simplified Anatomical Diagram</Badge>
@@ -178,11 +178,11 @@ export function MuscleExplorerPage() {
           <button
             key={m.id}
             type="button"
-            onClick={() => setSelectedMuscle(m.id)}
+            aria-pressed={selectedMuscle === m.id} onClick={() => setSelectedMuscle(m.id)}
             className={`rounded-xl border px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
               selectedMuscle === m.id
-                ? 'border-[#B5F23D] bg-[#B5F23D]/15 text-[#B5F23D]'
-                : 'border-[#94A3B8]/15 bg-[#151B23] text-[#94A3B8] hover:text-[#F8FAFC]'
+                ? 'border-accent bg-accent/15 text-accent'
+                : 'border-line bg-panel text-muted hover:text-ink'
             }`}
           >
             {m.id}
@@ -208,21 +208,21 @@ export function MuscleExplorerPage() {
           <Card elevated>
             <CardHeader>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#B5F23D]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-accent">
                   Selected Muscle Group
                 </p>
                 <CardTitle className="mt-0.5 text-xl">{muscleInfo.name}</CardTitle>
               </div>
               <Badge variant="accent">{matchingExercises.length} exercises</Badge>
             </CardHeader>
-            <p className="text-sm text-[#F8FAFC]/90">{muscleInfo.description}</p>
-            <div className="mt-3 space-y-2 rounded-xl bg-[#0B0F14]/75 p-3 text-xs text-[#94A3B8]">
+            <p className="text-sm text-ink/90">{muscleInfo.description}</p>
+            <div className="mt-3 space-y-2 rounded-xl bg-canvas/75 p-3 text-xs text-muted">
               <p>
-                <strong className="text-[#F8FAFC]">Primary Function:</strong>{' '}
+                <strong className="text-ink">Primary Function:</strong>{' '}
                 {muscleInfo.functionSummary}
               </p>
               <p className="flex items-start gap-1.5">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B5F23D]" />
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
                 <span>{muscleInfo.trainingTip}</span>
               </p>
             </div>
@@ -236,16 +236,16 @@ export function MuscleExplorerPage() {
                 return (
                   <div
                     key={ex.id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0F14]/75 px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-xl bg-canvas/75 px-3.5 py-2.5"
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-[#F8FAFC]">{ex.name}</span>
+                        <span className="text-sm font-medium text-ink">{ex.name}</span>
                         <Badge variant={isPrimary ? 'accent' : 'outline'}>
                           {isPrimary ? 'Primary' : 'Secondary'}
                         </Badge>
                       </div>
-                      <p className="text-xs text-[#94A3B8]">
+                      <p className="text-xs text-muted">
                         {ex.difficulty} • {ex.equipment.join(', ')}
                       </p>
                     </div>

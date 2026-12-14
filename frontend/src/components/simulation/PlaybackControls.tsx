@@ -30,7 +30,7 @@ export function PlaybackControls({
         </Button>
       </div>
 
-      <div className="flex items-center gap-1 rounded-xl bg-[#0B0F14] p-1 border border-[#94A3B8]/15" role="group" aria-label="Playback speed">
+      <div className="flex items-center gap-1 rounded-xl bg-canvas p-1 border border-line" role="group" aria-label="Playback speed">
         {SPEEDS.map((s) => (
           <button
             key={s}
@@ -39,8 +39,8 @@ export function PlaybackControls({
             className={cn(
               'rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
               speed === s
-                ? 'bg-[#B5F23D] text-[#0B0F14]'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                ? 'bg-accent text-canvas'
+                : 'text-muted hover:text-ink'
             )}
           >
             {s}x

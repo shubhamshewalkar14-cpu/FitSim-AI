@@ -26,12 +26,12 @@ export function JointAngleOverlay({
             className="glass-panel rounded-xl px-3 py-1.5 text-xs shadow-md"
           >
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[#94A3B8]">{r.label}</span>
-              <span className="font-heading font-semibold text-[#B5F23D]">
+              <span className="text-muted">{r.label}</span>
+              <span className="font-heading font-semibold text-accent">
                 {Math.round(r.angleDeg)}°
               </span>
             </div>
-            <div className="mt-0.5 text-[10px] text-[#94A3B8]/80">
+            <div className="mt-0.5 text-xs text-muted/80">
               Target: {r.targetRangeDeg[0]}°–{r.targetRangeDeg[1]}° {inRange ? '• In range' : ''}
             </div>
           </div>

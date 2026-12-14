@@ -35,7 +35,7 @@ export function SettingsPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <h1 className="font-heading text-2xl font-bold">Settings & Privacy</h1>
-        <p className="text-sm text-[#94A3B8]">
+        <p className="text-sm text-muted">
           Manage accessibility preferences, camera privacy, and personal workout data ownership.
         </p>
       </div>
@@ -43,24 +43,24 @@ export function SettingsPage() {
       <Card className="space-y-3">
         <CardTitle>Accessibility</CardTitle>
         <label className="flex items-center justify-between gap-4 text-sm">
-          <span className="text-[#94A3B8]">
+          <span className="text-muted">
             Reduce UI motion effects (complements OS reduced-motion preference)
           </span>
           <input
             type="checkbox"
             checked={reducedMotionOverride}
             onChange={(e) => setReducedMotionOverride(e.target.checked)}
-            className="h-4 w-4 accent-[#B5F23D]"
+            className="h-4 w-4 accent-accent"
           />
         </label>
       </Card>
 
       <Card className="space-y-3">
         <CardTitle className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-[#B5F23D]" />
+          <ShieldCheck className="h-4 w-4 text-accent" />
           Camera & Telemetry Privacy
         </CardTitle>
-        <p className="text-xs text-[#94A3B8]">
+        <p className="text-xs text-muted">
           Live AI Trainer video streams are processed exclusively inside your local browser memory via WebAssembly/WebGL MediaPipe inference. FitSim AI never records or uploads raw webcam video.
         </p>
       </Card>

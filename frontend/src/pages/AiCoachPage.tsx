@@ -47,13 +47,14 @@ function generateLocalCoachFallback(
 
   return {
     safetyFlagged: false,
-    reply: `Training Guidance (Local Knowledge Fallback — connect FastAPI + Gemini API key for live LLM coaching): Focus on controlled 2-second eccentrics, keep 2–3 reps in reserve on compound lifts, and align your weekly volume with your goal (${(goal ?? 'general_fitness').replace('_', ' ')}).`,
+    reply: `Training Guidance (Offline guidance — connect FastAPI + AI response key for live LLM coaching): Focus on controlled 2-second eccentrics, keep 2–3 reps in reserve on compound lifts, and align your weekly volume with your goal (${(goal ?? 'general_fitness').replace('_', ' ')}).`,
   };
 }
 
 export function AiCoachPage() {
   const {
     profile,
+    isDemoMode,
     workoutPlans,
     sessions,
     coachMessages,
@@ -72,6 +73,11 @@ export function AiCoachPage() {
     setLoading(true);
 
     try {
+      if (isDemoMode) {
+        const fallback = generateLocalCoachFallback(content, profile?.fitnessGoal, profile?.availableEquipment);
+        addCoachMessage({ role: 'assistant', content: fallback.reply, source: 'deterministic_fallback', safetyFlagged: fallback.safetyFlagged });
+        return;
+      }
       const activePlan = workoutPlans.find((p) => p.isActive) ?? workoutPlans[0];
       const res = await apiClient.chatWithCoach(
         content,
@@ -109,12 +115,12 @@ export function AiCoachPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-heading text-2xl font-bold">AI Fitness Coach</h1>
-          <p className="text-sm text-[#94A3B8]">
-            Contextual form, exercise alternative, and progression Q&A backed by Gemini when configured.
+          <p className="text-sm text-muted">
+            A place to ask about technique, exercise alternatives, and your training routine.
           </p>
         </div>
         <Button variant="ghost" size="sm" onClick={clearCoachMessages}>
@@ -123,31 +129,31 @@ export function AiCoachPage() {
         </Button>
       </div>
 
-      <div className="flex items-start gap-2.5 rounded-2xl border border-[#94A3B8]/20 bg-[#151B23] p-3.5 text-xs text-[#94A3B8]">
+      <div className="flex items-start gap-2.5 rounded-2xl border border-line bg-panel p-3.5 text-xs text-muted">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
         <span>
           FitSim AI Coach provides educational fitness guidance only—never medical diagnoses, prescriptions, or extreme dietary recommendations. Stop exercising immediately if you feel pain.
         </span>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         {QUICK_PROMPTS.map((q) => (
           <button
             key={q}
             type="button"
             onClick={() => sendMessage(q)}
-            className="rounded-xl border border-[#94A3B8]/20 bg-[#151B23] px-3 py-1.5 text-xs text-[#94A3B8] hover:border-[#B5F23D]/40 hover:text-[#F8FAFC]"
+            className="rounded-xl border border-line bg-panel px-3 py-1.5 text-xs text-muted hover:border-accent/40 hover:text-ink"
           >
             {q}
           </button>
         ))}
       </div>
 
-      <Card className="flex h-[480px] flex-col p-4">
-        <div className="flex-1 space-y-3 overflow-y-auto pr-1">
+      <Card className="flex h-[min(600px,70dvh)] min-h-[400px] flex-col p-4 sm:p-6">
+        <div role="log" aria-live="polite" aria-label="Coach conversation" className="flex-1 space-y-4 overflow-y-auto pr-1">
           {coachMessages.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center text-center text-sm text-[#94A3B8]">
-              <Bot className="mb-2 h-8 w-8 text-[#B5F23D]" />
+            <div className="flex h-full flex-col items-center justify-center text-center text-sm text-muted">
+              <Bot className="mb-2 h-8 w-8 text-accent" />
               <p>Ask about technique, exercise swaps, or your weekly workout split.</p>
             </div>
           ) : (
@@ -159,17 +165,17 @@ export function AiCoachPage() {
                 <div
                   className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm whitespace-pre-line ${
                     m.role === 'user'
-                      ? 'bg-[#B5F23D] text-[#0B0F14] font-medium'
+                      ? 'bg-accent text-zinc-950 font-medium'
                       : m.safetyFlagged
-                        ? 'border border-amber-400/40 bg-amber-500/10 text-[#F8FAFC]'
-                        : 'bg-[#1D2630] text-[#F8FAFC]'
+                        ? 'border border-amber-400/40 bg-amber-500/10 text-ink'
+                        : 'bg-raised text-ink'
                   }`}
                 >
                   <p>{m.content}</p>
                   {m.role === 'assistant' && m.source ? (
                     <div className="mt-2">
-                      <Badge variant="outline" className="text-[10px]">
-                        {m.source === 'gemini' ? 'Gemini API' : 'Local Rule Guidance'}
+                      <Badge variant="outline" className="text-xs">
+                        {m.source === 'gemini' ? 'Gemini API' : 'Offline guidance'}
                       </Badge>
                     </div>
                   ) : null}
@@ -184,12 +190,12 @@ export function AiCoachPage() {
             e.preventDefault();
             sendMessage();
           }}
-          className="mt-3 flex gap-2 border-t border-[#94A3B8]/15 pt-3"
+          className="mt-3 flex gap-2 border-t border-line pt-3"
         >
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask your AI trainer..."
+            placeholder="Ask your AI trainer..." aria-label="Message your coach"
             disabled={loading}
           />
           <Button type="submit" disabled={loading || !input.trim()}>

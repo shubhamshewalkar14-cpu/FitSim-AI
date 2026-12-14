@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
+import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Input } from '@/components/ui/Primitives';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useAppStore } from '@/store/useAppStore';
@@ -57,41 +57,41 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0B0F14] px-4 py-10">
-      <Card className="w-full max-w-md space-y-6 p-7">
+    <AuthLayout>
+      <div className="w-full max-w-sm space-y-7">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#B5F23D] text-[#0B0F14]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-canvas">
             <Sparkles className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="font-heading text-xl font-bold">Welcome back</h1>
-            <p className="text-xs text-[#94A3B8]">Sign in to your FitSim AI workspace</p>
+            <h1 className="font-heading text-3xl font-semibold">Welcome back</h1>
+            <p className="text-xs text-muted">Your next session is waiting.</p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="form-section">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[#94A3B8]">Email</label>
-            <Input type="email" placeholder="you@example.com" {...register('email')} />
+            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-muted">Email</label>
+            <Input type="email" placeholder="you@example.com" id="email" autoComplete="email" {...register('email')} />
             {errors.email ? (
               <p className="mt-1 text-xs text-[#EF4444]">{errors.email.message}</p>
             ) : null}
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[#94A3B8]">Password</label>
-            <Input type="password" placeholder="••••••••" {...register('password')} />
+            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-muted">Password</label>
+            <Input type="password" placeholder="••••••••" id="password" autoComplete="current-password" {...register('password')} />
             {errors.password ? (
               <p className="mt-1 text-xs text-[#EF4444]">{errors.password.message}</p>
             ) : null}
           </div>
-          {authError ? <p className="text-xs text-[#EF4444]">{authError}</p> : null}
+          {authError ? <p role="alert" className="text-xs text-[#EF4444]">{authError}</p> : null}
 
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Signing in...' : 'Sign In'}
           </Button>
         </form>
 
-        <div className="space-y-3 border-t border-[#94A3B8]/15 pt-4">
+        <div className="space-y-3 border-t border-line pt-4">
           <Button
             variant="secondary"
             className="w-full"
@@ -102,15 +102,15 @@ export function LoginPage() {
           >
             Continue in Demo Mode (Sample Data)
           </Button>
-          <p className="text-center text-xs text-[#94A3B8]">
+          <p className="text-center text-xs text-muted">
             New to FitSim AI?{' '}
-            <Link to="/register" className="text-[#B5F23D] hover:underline">
+            <Link to="/register" className="text-accent hover:underline">
               Create an account
             </Link>
           </p>
         </div>
-      </Card>
-    </div>
+      </div>
+    </AuthLayout>
   );
 }
 
@@ -147,54 +147,54 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0B0F14] px-4 py-10">
-      <Card className="w-full max-w-md space-y-6 p-7">
+    <AuthLayout>
+      <div className="w-full max-w-sm space-y-7">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#B5F23D] text-[#0B0F14]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-canvas">
             <Sparkles className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="font-heading text-xl font-bold">Create FitSim Account</h1>
-            <p className="text-xs text-[#94A3B8]">Start personalized 3D training</p>
+            <h1 className="font-heading text-3xl font-semibold">Make room for progress</h1>
+            <p className="text-xs text-muted">Create your account. Build your routine.</p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="form-section">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[#94A3B8]">Full Name</label>
-            <Input type="text" placeholder="Jordan Taylor" {...register('fullName')} />
+            <label htmlFor="fullName" className="mb-1.5 block text-sm font-medium text-muted">Full Name</label>
+            <Input type="text" placeholder="Jordan Taylor" id="fullName" autoComplete="name" {...register('fullName')} />
             {errors.fullName ? (
               <p className="mt-1 text-xs text-[#EF4444]">{errors.fullName.message}</p>
             ) : null}
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[#94A3B8]">Email</label>
-            <Input type="email" placeholder="you@example.com" {...register('email')} />
+            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-muted">Email</label>
+            <Input type="email" placeholder="you@example.com" id="email" autoComplete="email" {...register('email')} />
             {errors.email ? (
               <p className="mt-1 text-xs text-[#EF4444]">{errors.email.message}</p>
             ) : null}
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[#94A3B8]">Password</label>
-            <Input type="password" placeholder="Minimum 6 characters" {...register('password')} />
+            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-muted">Password</label>
+            <Input type="password" placeholder="Minimum 6 characters" id="password" autoComplete="new-password" {...register('password')} />
             {errors.password ? (
               <p className="mt-1 text-xs text-[#EF4444]">{errors.password.message}</p>
             ) : null}
           </div>
-          {authError ? <p className="text-xs text-[#EF4444]">{authError}</p> : null}
+          {authError ? <p role="alert" className="text-xs text-[#EF4444]">{authError}</p> : null}
 
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Creating account...' : 'Continue to Onboarding'}
           </Button>
         </form>
 
-        <p className="text-center text-xs text-[#94A3B8]">
+        <p className="text-center text-xs text-muted">
           Already registered?{' '}
-          <Link to="/login" className="text-[#B5F23D] hover:underline">
+          <Link to="/login" className="text-accent hover:underline">
             Log in
           </Link>
         </p>
-      </Card>
-    </div>
+      </div>
+    </AuthLayout>
   );
 }

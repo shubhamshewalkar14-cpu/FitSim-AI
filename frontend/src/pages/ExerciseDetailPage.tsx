@@ -1,0 +1,166 @@
+import { useNavigate, useParams } from 'react-router-dom';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Box,
+  Camera,
+  CheckCircle2,
+  Play,
+  ShieldAlert,
+} from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Card, CardTitle } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/Primitives';
+import { EXERCISE_MAP } from '@/data/exercises';
+import { useAppStore } from '@/store/useAppStore';
+
+export function ExerciseDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const startQuickWorkoutSession = useAppStore((s) => s.startQuickWorkoutSession);
+  const exercise = id ? EXERCISE_MAP[id] : undefined;
+
+  if (!exercise) {
+    return (
+      <EmptyState
+        icon={<AlertTriangle className="h-5 w-5" />}
+        title="Exercise not found"
+        description="The requested exercise identifier does not exist in the FitSim database."
+        action={<Button onClick={() => navigate('/exercise-library')}>Back to Library</Button>}
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <button
+        type="button"
+        onClick={() => navigate(-1)}
+        className="inline-flex items-center gap-1.5 text-xs text-[#94A3B8] hover:text-[#F8FAFC]"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Back
+      </button>
+
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-heading text-2xl font-bold sm:text-3xl">{exercise.name}</h1>
+            <Badge variant="accent">{exercise.difficulty}</Badge>
+            <Badge variant="outline">{exercise.movementPattern.replace('_', ' ')}</Badge>
+          </div>
+          <p className="max-w-2xl text-sm text-[#94A3B8]">{exercise.description}</p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => navigate(`/simulation/${exercise.id}`)}>
+            <Box className="h-4 w-4" />
+            Open 3D Simulation
+          </Button>
+          {exercise.poseConfig.supported ? (
+            <Button
+              variant="secondary"
+              onClick={() => navigate(`/live-trainer?exercise=${exercise.id}`)}
+            >
+              <Camera className="h-4 w-4 text-[#B5F23D]" />
+              Train with Live Camera
+            </Button>
+          ) : null}
+          <Button
+            variant="outline"
+            onClick={() => {
+              const sid = startQuickWorkoutSession(`${exercise.name} Focus`, [exercise.id]);
+              navigate(`/workout-session/${sid}`);
+            }}
+          >
+            <Play className="h-4 w-4" />
+            Quick Session
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card className="lg:col-span-2 space-y-4">
+          <CardTitle>Step-by-Step Technique</CardTitle>
+          <ol className="space-y-3 text-sm">
+            {exercise.instructions.map((step, i) => (
+              <li key={i} className="flex items-start gap-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#B5F23D]/15 text-xs font-semibold text-[#B5F23D]">
+                  {i + 1}
+                </span>
+                <span className="text-[#F8FAFC]/90">{step}</span>
+              </li>
+            ))}
+          </ol>
+
+          <div className="border-t border-[#94A3B8]/15 pt-4 space-y-2">
+            <h3 className="font-heading text-sm font-semibold flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-[#B5F23D]" />
+              Breathing Guidance
+            </h3>
+            <p className="text-sm text-[#94A3B8]">{exercise.breathingGuidance}</p>
+          </div>
+        </Card>
+
+        <div className="space-y-4">
+          <Card>
+            <CardTitle className="mb-3">Target Anatomy & Equipment</CardTitle>
+            <div className="space-y-3 text-xs">
+              <div>
+                <p className="text-[#94A3B8] mb-1">Primary Muscles</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {exercise.primaryMuscles.map((m) => (
+                    <Badge key={m} variant="accent">
+                      {m}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+              {exercise.secondaryMuscles.length > 0 ? (
+                <div>
+                  <p className="text-[#94A3B8] mb-1">Secondary Muscles</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {exercise.secondaryMuscles.map((m) => (
+                      <Badge key={m}>{m}</Badge>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              <div>
+                <p className="text-[#94A3B8] mb-1">Equipment</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {exercise.equipment.map((eq) => (
+                    <Badge key={eq} variant="outline">
+                      {eq.replace('_', ' ')}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          <Card>
+            <CardTitle className="mb-2.5 flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-400" />
+              Common Mistakes
+            </CardTitle>
+            <ul className="space-y-1.5 text-xs text-[#94A3B8]">
+              {exercise.commonMistakes.map((m, idx) => (
+                <li key={idx}>• {m}</li>
+              ))}
+            </ul>
+          </Card>
+
+          <Card>
+            <CardTitle className="mb-2 flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 text-[#B5F23D]" />
+              Safety Considerations
+            </CardTitle>
+            <p className="text-xs text-[#94A3B8]">{exercise.safetyConsiderations}</p>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

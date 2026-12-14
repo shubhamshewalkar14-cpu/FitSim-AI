@@ -1,0 +1,177 @@
+{
+  "version": "1.0.0",
+  "description": "FitSim AI 3D Exercise Asset Manifest mapping exercises to Blender GLB rigs, animation clips, equipment props, target muscle meshes, camera presets, phases, and joint definitions. Exercises with assetStatus='procedural_demo' use the articulated procedural demonstration engine until GLB files are placed at the listed paths.",
+  "exercises": {
+    "barbell-squat": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/squat_barbell.glb",
+      "glbClipName": "BarbellSquat_Cycle",
+      "equipmentModel": "barbell",
+      "cameraPreset": "perspective",
+      "durationSeconds": 3.2,
+      "targetMuscleMeshIds": ["quadriceps", "glutes", "hamstrings"]
+    },
+    "push-up": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/push_up.glb",
+      "glbClipName": "PushUp_Cycle",
+      "equipmentModel": "none",
+      "cameraPreset": "side",
+      "durationSeconds": 2.8,
+      "targetMuscleMeshIds": ["chest", "triceps", "shoulders", "abdominals"]
+    },
+    "bench-press": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/bench_press.glb",
+      "glbClipName": "BenchPress_Cycle",
+      "equipmentModel": "bench_barbell",
+      "cameraPreset": "perspective",
+      "durationSeconds": 3.0,
+      "targetMuscleMeshIds": ["chest", "triceps", "shoulders"]
+    },
+    "dumbbell-fly": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/dumbbell_fly.glb",
+      "glbClipName": "DumbbellFly_Cycle",
+      "equipmentModel": "dumbbells",
+      "cameraPreset": "front",
+      "durationSeconds": 3.0,
+      "targetMuscleMeshIds": ["chest", "shoulders"]
+    },
+    "bicep-curl": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/bicep_curl.glb",
+      "glbClipName": "BicepCurl_Cycle",
+      "equipmentModel": "dumbbells",
+      "cameraPreset": "perspective",
+      "durationSeconds": 2.6,
+      "targetMuscleMeshIds": ["biceps", "forearms"]
+    },
+    "hammer-curl": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/hammer_curl.glb",
+      "glbClipName": "HammerCurl_Cycle",
+      "equipmentModel": "dumbbells",
+      "cameraPreset": "perspective",
+      "durationSeconds": 2.6,
+      "targetMuscleMeshIds": ["biceps", "forearms"]
+    },
+    "shoulder-press": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/shoulder_press.glb",
+      "glbClipName": "ShoulderPress_Cycle",
+      "equipmentModel": "dumbbells",
+      "cameraPreset": "front",
+      "durationSeconds": 2.8,
+      "targetMuscleMeshIds": ["shoulders", "triceps"]
+    },
+    "lateral-raise": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/lateral_raise.glb",
+      "glbClipName": "LateralRaise_Cycle",
+      "equipmentModel": "dumbbells",
+      "cameraPreset": "front",
+      "durationSeconds": 2.6,
+      "targetMuscleMeshIds": ["shoulders"]
+    },
+    "lat-pulldown": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/lat_pulldown.glb",
+      "glbClipName": "LatPulldown_Cycle",
+      "equipmentModel": "cable_stack",
+      "cameraPreset": "perspective",
+      "durationSeconds": 2.9,
+      "targetMuscleMeshIds": ["back", "biceps"]
+    },
+    "bent-over-row": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/bent_over_row.glb",
+      "glbClipName": "BentOverRow_Cycle",
+      "equipmentModel": "barbell",
+      "cameraPreset": "side",
+      "durationSeconds": 2.8,
+      "targetMuscleMeshIds": ["back", "biceps", "hamstrings"]
+    },
+    "pull-up": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/pull_up.glb",
+      "glbClipName": "PullUp_Cycle",
+      "equipmentModel": "pullup_rig",
+      "cameraPreset": "perspective",
+      "durationSeconds": 3.0,
+      "targetMuscleMeshIds": ["back", "biceps", "forearms"]
+    },
+    "triceps-pushdown": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/triceps_pushdown.glb",
+      "glbClipName": "TricepsPushdown_Cycle",
+      "equipmentModel": "cable_stack",
+      "cameraPreset": "side",
+      "durationSeconds": 2.4,
+      "targetMuscleMeshIds": ["triceps"]
+    },
+    "overhead-triceps-extension": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/overhead_triceps_extension.glb",
+      "glbClipName": "OverheadTriceps_Cycle",
+      "equipmentModel": "dumbbells",
+      "cameraPreset": "side",
+      "durationSeconds": 2.8,
+      "targetMuscleMeshIds": ["triceps"]
+    },
+    "lunges": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/lunges.glb",
+      "glbClipName": "Lunges_Cycle",
+      "equipmentModel": "none",
+      "cameraPreset": "side",
+      "durationSeconds": 3.0,
+      "targetMuscleMeshIds": ["quadriceps", "glutes", "hamstrings"]
+    },
+    "leg-press": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/leg_press.glb",
+      "glbClipName": "LegPress_Cycle",
+      "equipmentModel": "leg_press_sled",
+      "cameraPreset": "side",
+      "durationSeconds": 3.0,
+      "targetMuscleMeshIds": ["quadriceps", "glutes"]
+    },
+    "romanian-deadlift": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/romanian_deadlift.glb",
+      "glbClipName": "RomanianDeadlift_Cycle",
+      "equipmentModel": "barbell",
+      "cameraPreset": "side",
+      "durationSeconds": 3.1,
+      "targetMuscleMeshIds": ["hamstrings", "glutes", "back"]
+    },
+    "plank": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/plank.glb",
+      "glbClipName": "Plank_Hold",
+      "equipmentModel": "none",
+      "cameraPreset": "side",
+      "durationSeconds": 4.0,
+      "targetMuscleMeshIds": ["abdominals", "shoulders", "glutes"]
+    },
+    "crunches": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/crunches.glb",
+      "glbClipName": "Crunches_Cycle",
+      "equipmentModel": "none",
+      "cameraPreset": "side",
+      "durationSeconds": 2.6,
+      "targetMuscleMeshIds": ["abdominals"]
+    },
+    "leg-raises": {
+      "assetStatus": "procedural_demo",
+      "glbModelPath": "/assets/models/leg_raises.glb",
+      "glbClipName": "LegRaises_Cycle",
+      "equipmentModel": "none",
+      "cameraPreset": "side",
+      "durationSeconds": 2.9,
+      "targetMuscleMeshIds": ["abdominals", "quadriceps"]
+    }
+  }
+}

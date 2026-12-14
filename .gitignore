@@ -1,0 +1,16 @@
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite*
+*.pem
+*.key
+*.pfx
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+dist/
+*.tsbuildinfo
+test-results/
+playwright-report/

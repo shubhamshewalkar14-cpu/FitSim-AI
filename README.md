@@ -1,0 +1,87 @@
+# FitSim AI — Intelligent Gym Trainer & 3D Workout Simulator
+
+FitSim AI is a full-stack virtual fitness trainer combining an interactive Three.js 3D workout simulator, deterministic workout programming, browser-local MediaPipe pose estimation with repetition counting, progress analytics, and an optional Gemini-powered AI fitness coach.
+
+## Key Capabilities
+
+- **Interactive 3D Workout Studio (`/simulation/:id`)**: Articulated 3D exercise demonstrations with quaternion interpolation, synchronized equipment models, target muscle highlighting, joint-angle overlays, timeline scrubbing, `0.25x–2x` playback, and `Perspective / Front / Side / Rear` camera presets. Supports both a **Procedural 3D Demonstration Engine** (active by default) and a **Production GLB/GLTF AnimationMixer Pipeline** (`SimulationAssetLoader`).
+- **AI Live Trainer (`/live-trainer`)**: Browser-local MediaPipe Tasks Vision Pose Landmarker with skeleton overlay, landmark confidence checking, 3-landmark dot-product joint angles, and exercise-specific hysteresis finite-state machines (Squat, Bicep Curl, Push-Up, Shoulder Press, Lunges), plus a Synthetic Pose Test Feed when no webcam is attached.
+- **Deterministic Workout Planner (`/workout-planner`)**: Rule-based recommendation engine generating Full-Body, Upper/Lower, Push/Pull/Legs, Bodyweight, and Custom plans with warm-ups, rest days, progression notes, and swaps—fully functional without a Gemini API key.
+- **Exercise Library & Muscle Explorer (`/exercise-library`, `/muscle-explorer`)**: 19 seeded exercises across 11 muscle groups with search, filtering, instructions, common mistakes, breathing, and safety guidance.
+- **Workout Session & Progress Analytics (`/workout-session/:id`, `/progress`)**: Refresh-persistent session state, rest timer, manual/pose rep logging, external-load volume tracking, personal records (estimated 1RM), streaks, and weekly/monthly charts.
+- **AI Fitness Coach (`/ai-coach`)**: FastAPI Gemini integration with safety guardrails and deterministic offline fallback.
+
+## Project Structure
+
+```text
+Fit_slim_Ai/
+├── frontend/                  # React 18 + TypeScript + Vite + Tailwind + R3F + MediaPipe
+├── backend/                   # FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL + Pytest
+├── docs/                      # Architecture, API, 3D Asset Guide, Deployment, Status
+├── .github/workflows/ci.yml   # GitHub Actions CI
+├── docker-compose.yml         # PostgreSQL + FastAPI + Nginx Frontend
+└── .env.example
+```
+
+## Quick Start
+
+### 1. Frontend Setup
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Frontend runs at `http://localhost:5173`. Click **Launch Interactive Demo** on `/` to explore with clearly labeled sample workout data, or register/onboard to build your own plan.
+
+### 2. Backend Setup (Python 3.11+ & PostgreSQL or SQLite)
+
+```bash
+cd backend
+cp .env.example .env
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+alembic upgrade head
+python -m app.db.seed
+uvicorn app.main:app --reload --port 8000
+```
+
+### 3. Docker Compose (Full Stack)
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+- Frontend: `http://localhost:3000`
+- Backend API: `http://localhost:8000/api/v1/health`
+
+## Running Tests
+
+```bash
+# Frontend Typecheck, Build, and Vitest Unit/Integration Suite
+cd frontend
+npm run lint
+npm run build
+npm test
+
+# Playwright E2E (requires Playwright browsers installed)
+npx playwright install chromium
+npm run test:e2e
+
+# Backend Pytest Suite
+cd backend
+pytest -v
+```
+
+## Documentation Index
+
+- [Architecture Overview](docs/ARCHITECTURE.md)
+- [REST API Reference](docs/API.md)
+- [Blender 3D Asset Creation & GLB Pipeline](docs/3D_ASSET_GUIDE.md)
+- [Deployment Guide (Vercel, Render, Supabase)](docs/DEPLOYMENT.md)
+- [Implementation Status & Feature Checklist](docs/IMPLEMENTATION_STATUS.md)

@@ -1,0 +1,298 @@
+{
+  "schemaVersion": "2.0.0",
+  "pipeline": "fitsim-skeletal-glb",
+  "status": "awaiting_external_glb_assets",
+  "note": "Place rigged male/female GLB avatars in /models/avatars/, exercise clips in /models/animations/, and equipment props in /models/equipment/. Until real rigged GLB files are added, FitSim AI renders the clearly labeled Fallback Procedural Mannequin.",
+  "skeletonStandards": {
+    "mixamo": {
+      "prefix": "mixamorig:",
+      "upAxis": "Y",
+      "unitScale": "meters",
+      "requiredBones": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck",
+        "Head",
+        "LeftShoulder",
+        "LeftArm",
+        "LeftForeArm",
+        "LeftHand",
+        "RightShoulder",
+        "RightArm",
+        "RightForeArm",
+        "RightHand",
+        "LeftUpLeg",
+        "LeftLeg",
+        "LeftFoot",
+        "RightUpLeg",
+        "RightLeg",
+        "RightFoot"
+      ]
+    },
+    "blender_rigify_deform": {
+      "prefix": "DEF-",
+      "upAxis": "Y",
+      "unitScale": "meters",
+      "requiredBones": [
+        "DEF-hips",
+        "DEF-spine.001",
+        "DEF-spine.003",
+        "DEF-spine.006",
+        "DEF-upper_arm.L",
+        "DEF-forearm.L",
+        "DEF-hand.L",
+        "DEF-upper_arm.R",
+        "DEF-forearm.R",
+        "DEF-hand.R",
+        "DEF-thigh.L",
+        "DEF-shin.L",
+        "DEF-foot.L",
+        "DEF-thigh.R",
+        "DEF-shin.R",
+        "DEF-foot.R"
+      ]
+    },
+    "makehuman_mpfb2": {
+      "prefix": "",
+      "upAxis": "Y",
+      "unitScale": "meters",
+      "requiredBones": [
+        "pelvis",
+        "spine01",
+        "spine03",
+        "head",
+        "upperarm_L",
+        "lowerarm_L",
+        "hand_L",
+        "upperarm_R",
+        "lowerarm_R",
+        "hand_R",
+        "thigh_L",
+        "calf_L",
+        "foot_L",
+        "thigh_R",
+        "calf_R",
+        "foot_R"
+      ]
+    }
+  },
+  "muscleMeshMappings": {
+    "chest": ["chest", "pectoral", "pectorals", "pec_l", "pec_r"],
+    "back": ["back", "latissimus", "lats", "trapezius", "traps", "rhomboid"],
+    "shoulders": ["shoulder", "shoulders", "deltoid", "deltoids", "delt"],
+    "biceps": ["bicep", "biceps", "brachialis"],
+    "triceps": ["tricep", "triceps"],
+    "forearms": ["forearm", "forearms", "brachioradialis"],
+    "abdominals": ["abs", "abdominals", "rectus_abdominis", "core", "oblique"],
+    "quadriceps": ["quad", "quads", "quadriceps", "thigh_front"],
+    "hamstrings": ["hamstring", "hamstrings", "biceps_femoris"],
+    "glutes": ["glute", "glutes", "gluteus"],
+    "calves": ["calf", "calves", "gastrocnemius", "soleus"]
+  },
+  "avatars": {
+    "male": {
+      "id": "male_athlete",
+      "label": "Male Athlete (Rigged GLB)",
+      "gender": "male",
+      "modelPath": "/models/avatars/male_athlete.glb",
+      "skeletonCompatibility": ["mixamo", "blender_rigify_deform", "makehuman_mpfb2"],
+      "targetHeightMeters": 1.78,
+      "licensing": {
+        "source": "User-supplied Blender / MakeHuman (CC0) / Mixamo export",
+        "license": "CC0 or project-licensed (do not redistribute proprietary assets without permission)",
+        "attributionRequired": false
+      }
+    },
+    "female": {
+      "id": "female_athlete",
+      "label": "Female Athlete (Rigged GLB)",
+      "gender": "female",
+      "modelPath": "/models/avatars/female_athlete.glb",
+      "skeletonCompatibility": ["mixamo", "blender_rigify_deform", "makehuman_mpfb2"],
+      "targetHeightMeters": 1.66,
+      "licensing": {
+        "source": "User-supplied Blender / MakeHuman (CC0) / Mixamo export",
+        "license": "CC0 or project-licensed (do not redistribute proprietary assets without permission)",
+        "attributionRequired": false
+      }
+    }
+  },
+  "equipment": {
+    "barbell": {
+      "id": "olympic_barbell",
+      "modelPath": "/models/equipment/olympic_barbell.glb",
+      "fallbackPrimitive": "barbell",
+      "licensing": {
+        "source": "User-supplied GLB or FitSim procedural fallback prop",
+        "license": "MIT / CC0"
+      }
+    },
+    "dumbbells": {
+      "id": "dumbbell_pair",
+      "modelPath": "/models/equipment/dumbbell.glb",
+      "fallbackPrimitive": "dumbbells",
+      "licensing": {
+        "source": "User-supplied GLB or FitSim procedural fallback prop",
+        "license": "MIT / CC0"
+      }
+    },
+    "bench_barbell": {
+      "id": "bench_barbell",
+      "modelPath": "/models/equipment/flat_bench.glb",
+      "fallbackPrimitive": "bench_barbell",
+      "licensing": {
+        "source": "User-supplied GLB or FitSim procedural fallback prop",
+        "license": "MIT / CC0"
+      }
+    },
+    "pullup_rig": {
+      "id": "pullup_rig",
+      "modelPath": "/models/equipment/pullup_rig.glb",
+      "fallbackPrimitive": "pullup_rig",
+      "licensing": {
+        "source": "User-supplied GLB or FitSim procedural fallback prop",
+        "license": "MIT / CC0"
+      }
+    },
+    "cable_stack": {
+      "id": "cable_stack",
+      "modelPath": "/models/equipment/cable_stack.glb",
+      "fallbackPrimitive": "cable_stack",
+      "licensing": {
+        "source": "User-supplied GLB or FitSim procedural fallback prop",
+        "license": "MIT / CC0"
+      }
+    },
+    "leg_press_sled": {
+      "id": "leg_press_sled",
+      "modelPath": "/models/equipment/leg_press_sled.glb",
+      "fallbackPrimitive": "leg_press_sled",
+      "licensing": {
+        "source": "User-supplied GLB or FitSim procedural fallback prop",
+        "license": "MIT / CC0"
+      }
+    }
+  },
+  "exercises": {
+    "barbell-squat": {
+      "animationPath": "/models/animations/barbell_squat.glb",
+      "animationNames": ["BarbellSquat_Cycle", "Barbell_Squat", "Squat", "mixamo.com"],
+      "skeletonCompatibility": ["mixamo", "blender_rigify_deform", "makehuman_mpfb2"],
+      "equipmentAttachments": [
+        {
+          "equipmentId": "barbell",
+          "boneSocket": "Spine2",
+          "offset": [0, 0.14, -0.14],
+          "rotationEuler": [0, 0, 0],
+          "scale": [1, 1, 1]
+        }
+      ],
+      "muscleMeshMappings": ["quadriceps", "glutes", "hamstrings"],
+      "movementPhases": [
+        { "id": "starting", "startNorm": 0.0, "endNorm": 0.15 },
+        { "id": "eccentric", "startNorm": 0.15, "endNorm": 0.45 },
+        { "id": "bottom", "startNorm": 0.45, "endNorm": 0.58 },
+        { "id": "concentric", "startNorm": 0.58, "endNorm": 0.88 },
+        { "id": "completion", "startNorm": 0.88, "endNorm": 1.0 }
+      ],
+      "cameraFraming": "standing_full",
+      "licensing": { "source": "Blender / Mixamo clip", "license": "Project-licensed" }
+    },
+    "push-up": {
+      "animationPath": "/models/animations/push_up.glb",
+      "animationNames": ["PushUp_Cycle", "Push_Up", "Pushup", "mixamo.com"],
+      "skeletonCompatibility": ["mixamo", "blender_rigify_deform", "makehuman_mpfb2"],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": ["chest", "triceps", "shoulders", "abdominals"],
+      "movementPhases": [
+        { "id": "starting", "startNorm": 0.0, "endNorm": 0.15 },
+        { "id": "eccentric", "startNorm": 0.15, "endNorm": 0.45 },
+        { "id": "bottom", "startNorm": 0.45, "endNorm": 0.58 },
+        { "id": "concentric", "startNorm": 0.58, "endNorm": 0.88 },
+        { "id": "completion", "startNorm": 0.88, "endNorm": 1.0 }
+      ],
+      "cameraFraming": "floor_work",
+      "licensing": { "source": "Blender / Mixamo clip", "license": "Project-licensed" }
+    },
+    "bicep-curl": {
+      "animationPath": "/models/animations/bicep_curl.glb",
+      "animationNames": ["BicepCurl_Cycle", "Bicep_Curl", "Curl", "mixamo.com"],
+      "skeletonCompatibility": ["mixamo", "blender_rigify_deform", "makehuman_mpfb2"],
+      "equipmentAttachments": [
+        {
+          "equipmentId": "dumbbells",
+          "boneSocket": "LeftHand",
+          "offset": [0, -0.02, 0.04],
+          "rotationEuler": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        {
+          "equipmentId": "dumbbells",
+          "boneSocket": "RightHand",
+          "offset": [0, -0.02, 0.04],
+          "rotationEuler": [0, 0, 0],
+          "scale": [1, 1, 1]
+        }
+      ],
+      "muscleMeshMappings": ["biceps", "forearms"],
+      "movementPhases": [
+        { "id": "starting", "startNorm": 0.0, "endNorm": 0.15 },
+        { "id": "eccentric", "startNorm": 0.15, "endNorm": 0.45 },
+        { "id": "bottom", "startNorm": 0.45, "endNorm": 0.58 },
+        { "id": "concentric", "startNorm": 0.58, "endNorm": 0.88 },
+        { "id": "completion", "startNorm": 0.88, "endNorm": 1.0 }
+      ],
+      "cameraFraming": "upper_body",
+      "licensing": { "source": "Blender / Mixamo clip", "license": "Project-licensed" }
+    },
+    "shoulder-press": {
+      "animationPath": "/models/animations/shoulder_press.glb",
+      "animationNames": ["ShoulderPress_Cycle", "Shoulder_Press", "Overhead_Press", "mixamo.com"],
+      "skeletonCompatibility": ["mixamo", "blender_rigify_deform", "makehuman_mpfb2"],
+      "equipmentAttachments": [
+        {
+          "equipmentId": "dumbbells",
+          "boneSocket": "LeftHand",
+          "offset": [0, -0.02, 0.04],
+          "rotationEuler": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        {
+          "equipmentId": "dumbbells",
+          "boneSocket": "RightHand",
+          "offset": [0, -0.02, 0.04],
+          "rotationEuler": [0, 0, 0],
+          "scale": [1, 1, 1]
+        }
+      ],
+      "muscleMeshMappings": ["shoulders", "triceps"],
+      "movementPhases": [
+        { "id": "starting", "startNorm": 0.0, "endNorm": 0.15 },
+        { "id": "eccentric", "startNorm": 0.15, "endNorm": 0.45 },
+        { "id": "bottom", "startNorm": 0.45, "endNorm": 0.58 },
+        { "id": "concentric", "startNorm": 0.58, "endNorm": 0.88 },
+        { "id": "completion", "startNorm": 0.88, "endNorm": 1.0 }
+      ],
+      "cameraFraming": "standing_full",
+      "licensing": { "source": "Blender / Mixamo clip", "license": "Project-licensed" }
+    },
+    "lunges": {
+      "animationPath": "/models/animations/lunges.glb",
+      "animationNames": ["Lunges_Cycle", "Lunge", "Forward_Lunge", "mixamo.com"],
+      "skeletonCompatibility": ["mixamo", "blender_rigify_deform", "makehuman_mpfb2"],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": ["quadriceps", "glutes", "hamstrings"],
+      "movementPhases": [
+        { "id": "starting", "startNorm": 0.0, "endNorm": 0.15 },
+        { "id": "eccentric", "startNorm": 0.15, "endNorm": 0.45 },
+        { "id": "bottom", "startNorm": 0.45, "endNorm": 0.58 },
+        { "id": "concentric", "startNorm": 0.58, "endNorm": 0.88 },
+        { "id": "completion", "startNorm": 0.88, "endNorm": 1.0 }
+      ],
+      "cameraFraming": "standing_full",
+      "licensing": { "source": "Blender / Mixamo clip", "license": "Project-licensed" }
+    }
+  }
+}

@@ -793,7 +793,7 @@ export interface InterpolatedPoseQuats {
  * Samples interpolated joint quaternions & root position using smoothstep + SLERP.
  */
 export function sampleProceduralPose(exerciseId: string, normTime: number): InterpolatedPoseQuats {
-  const frames = EXERCISE_KEYFRAMES[exerciseId] ?? EXERCISE_KEYFRAMES['barbell-squat'];
+  const frames = EXERCISE_KEYFRAMES[exerciseId] ?? [{ t: 0, pose: NEUTRAL_POSE }, { t: 1, pose: NEUTRAL_POSE }];
   const t = ((normTime % 1) + 1) % 1;
 
   let prev = frames[0];

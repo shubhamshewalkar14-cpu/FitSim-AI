@@ -165,7 +165,7 @@ export function ProfilePage() {
             {saved ? (
               <span className="inline-flex items-center gap-1.5 text-xs text-accent">
                 <CheckCircle2 className="h-4 w-4" />
-                Saved
+                Saved locally
               </span>
             ) : null}
           </div>

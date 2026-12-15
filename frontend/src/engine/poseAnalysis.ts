@@ -62,7 +62,9 @@ export function checkLandmarksConfidence(
   let minVis = 1;
   for (const idx of requiredIndices) {
     const pt = landmarks[idx];
-    if (!pt) return { ok: false, average: 0 };
+    if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y) ||
+        (pt.z !== undefined && !Number.isFinite(pt.z)) ||
+        (pt.visibility !== undefined && !Number.isFinite(pt.visibility))) return { ok: false, average: 0 };
     const vis = pt.visibility ?? 1;
     sum += vis;
     if (vis < minVis) minVis = vis;
@@ -157,7 +159,11 @@ export class ExerciseRepFiniteStateMachine {
     );
 
     if (!conf.ok) {
-      // Hold state safely without counting unreliable reps when confidence drops
+      // A missing segment cannot be joined to a later movement to count a rep.
+      this.phase = 'idle';
+      this.reachedBottom = false;
+      this.smoothedAngle = null;
+      this.phaseEnteredAtMs = 0;
       return {
         angleDeg: null,
         smoothedAngleDeg: this.smoothedAngle,

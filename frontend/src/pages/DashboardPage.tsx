@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
-import { CalendarDays, Clock3, Dumbbell, Leaf, Play, Plus, TrendingUp, Box } from 'lucide-react';
+import { CalendarDays, Dumbbell, Leaf, Play, Plus, TrendingUp, Box } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EXERCISES, EXERCISE_MAP } from '@/data/exercises';

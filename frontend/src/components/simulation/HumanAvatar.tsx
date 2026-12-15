@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { createSeekableAction } from '@/engine/animationPlayback';
 import { EquipmentPropMesh } from '@/components/simulation/EquipmentModel';
 import {
   MuscleHighlightLayer,
@@ -25,7 +26,7 @@ interface AvatarSharedProps {
   showSkeleton: boolean;
 }
 
-function resolveSocketBone(
+export function resolveSocketBone(
   skeletonInfo: InspectedSkeleton | null,
   socketName: string
 ): THREE.Bone | null {
@@ -77,12 +78,15 @@ export function GlbProductionAvatar({
     () => (showSkeleton ? new THREE.SkeletonHelper(avatarScene) : null),
     [avatarScene, showSkeleton]
   );
+  useEffect(() => () => {
+    if (!skeletonHelper) return;
+    skeletonHelper.geometry.dispose();
+    const materials = Array.isArray(skeletonHelper.material) ? skeletonHelper.material : [skeletonHelper.material];
+    materials.forEach((material) => material.dispose());
+  }, [skeletonHelper]);
 
   useEffect(() => {
-    const action = mixer.clipAction(clip);
-    action.reset();
-    action.play();
-    action.paused = true;
+    const action = createSeekableAction(mixer, clip);
     actionRef.current = action;
 
     return () => {
@@ -114,7 +118,7 @@ export function GlbProductionAvatar({
         key: `${att.equipmentId}-${att.boneSocket}-${idx}`,
         rule: att,
         bone,
-        scene: equipmentScenes[att.equipmentId] ?? null,
+        scene: equipmentScenes[att.equipmentId]?.clone() ?? null,
       });
     });
     return items;
@@ -131,23 +135,22 @@ export function GlbProductionAvatar({
         muscleMeshMappings={manifest?.muscleMeshMappings}
         enabled={showMuscles}
       />
-      {resolvedAttachments.map((item) =>
-        createPortal(
+      {resolvedAttachments.map((item) => (
+        <Fragment key={item.key}>{createPortal(
           <group
             position={item.rule.offset}
             rotation={item.rule.rotationEuler}
             scale={item.rule.scale}
           >
             {item.scene ? (
-              <primitive object={item.scene.clone()} />
+              <primitive object={item.scene} />
             ) : (
               <EquipmentPropMesh equipmentId={item.rule.equipmentId} />
             )}
           </group>,
-          item.bone,
-          item.key
-        )
-      )}
+          item.bone
+        )}</Fragment>
+      ))}
     </group>
   );
 }

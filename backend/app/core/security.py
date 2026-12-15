@@ -1,12 +1,18 @@
 import time
 import uuid
 from collections import defaultdict, deque
+from functools import lru_cache
 from typing import Deque, Dict
 import jwt
 from fastapi import Depends, Header, HTTPException, Request, status
 from app.core.config import Settings, get_settings
 
 _RATE_LIMIT_BUCKETS: Dict[str, Deque[float]] = defaultdict(deque)
+
+
+@lru_cache(maxsize=8)
+def _jwks_client(project_url: str):
+    return jwt.PyJWKClient(f"{project_url.rstrip('/')}/auth/v1/.well-known/jwks.json", timeout=5)
 
 
 def check_rate_limit(identifier: str, limit_per_minute: int) -> None:
@@ -39,17 +45,21 @@ def verify_supabase_jwt(
     """
     if authorization and authorization.startswith("Bearer "):
         token = authorization.removeprefix("Bearer ").strip()
-        if not settings.supabase_jwt_secret:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Authentication verification key is not configured.",
-            )
         try:
+            algorithm = jwt.get_unverified_header(token).get('alg')
+            if algorithm == 'HS256' and settings.supabase_jwt_secret:
+                key = settings.supabase_jwt_secret
+            elif algorithm in ('ES256', 'RS256') and settings.supabase_url:
+                key = _jwks_client(settings.supabase_url).get_signing_key_from_jwt(token).key
+            else:
+                raise jwt.InvalidAlgorithmError('Unsupported or unconfigured signing algorithm')
             payload = jwt.decode(
                 token,
-                settings.supabase_jwt_secret,
-                algorithms=["HS256"],
-                options={"verify_aud": False},
+                key,
+                algorithms=[algorithm],
+                audience='authenticated',
+                issuer=f"{settings.supabase_url.rstrip('/')}/auth/v1" if settings.supabase_url else None,
+                options={"require": ["sub", "exp", "aud"]},
             )
             sub = payload.get("sub")
             if not sub:

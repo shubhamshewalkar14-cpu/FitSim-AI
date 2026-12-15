@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import {
   Camera,
   CheckCircle2,
@@ -21,6 +21,7 @@ import type { WorkoutSessionRecord } from '@/types/fitness';
 
 export function WorkoutSessionPage() {
   const navigate = useNavigate();
+  const { id } = useParams();
   const {
     activeWorkout,
     sessions,
@@ -71,7 +72,18 @@ export function WorkoutSessionPage() {
     return [];
   }, [sessions, currentExercise]);
 
-  if (!activeWorkout || !currentExercise || !currentItem) {
+  const historical = sessions.find((session) => session.id === id && session.status === 'completed');
+  if (historical) return <Card className="space-y-4">
+    <CardTitle>{historical.title}</CardTitle>
+    <p>Completed workout · {formatDuration(historical.durationSeconds)}</p>
+    {historical.sets.map((logged) => <p key={logged.id}>
+      {EXERCISE_MAP[logged.exerciseId]?.name ?? logged.exerciseId} — Set {logged.setNumber}: {' '}
+      {logged.durationSeconds !== undefined ? `${logged.durationSeconds}s hold` : `${logged.reps} reps × ${logged.weightKg}kg`}
+    </p>)}
+    <Button onClick={() => navigate('/progress')}>Back to Progress</Button>
+  </Card>;
+
+  if (!activeWorkout || activeWorkout.sessionId !== id || !currentExercise || !currentItem) {
     return (
       <EmptyState
         icon={<Play className="h-5 w-5" />}
@@ -105,11 +117,13 @@ export function WorkoutSessionPage() {
   );
 
   const handleCompleteSet = () => {
+    const timed = currentExercise.movementPattern === 'core_stability';
     logWorkoutSet({
       exerciseId: currentExercise.id,
       setNumber: setsDoneForCurrent.length + 1,
-      reps: Math.max(1, repsInput),
-      weightKg: currentExercise.isBodyweight ? Math.max(0, weightInput) : Math.max(0, weightInput),
+      reps: timed ? 0 : Math.max(1, repsInput),
+      durationSeconds: timed ? Math.max(1, repsInput) : undefined,
+      weightKg: timed ? 0 : Math.max(0, weightInput),
       trackingSource: 'manual',
     });
   };
@@ -217,12 +231,12 @@ export function WorkoutSessionPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs text-muted">
-                  Repetitions (target: {currentItem.targetReps})
+                  {currentExercise.movementPattern === 'core_stability' ? 'Hold seconds' : 'Repetitions'} (target: {currentItem.targetReps})
                 </label>
                 <Input
                   type="number"
                   min={1}
-                  aria-label="Repetitions" className="h-16 text-2xl font-heading tabular-nums" value={repsInput}
+                  aria-label={currentExercise.movementPattern === 'core_stability' ? 'Hold seconds' : 'Repetitions'} className="h-16 text-2xl font-heading tabular-nums" value={repsInput}
                   onChange={(e) => setRepsInput(Number(e.target.value))}
                 />
               </div>
@@ -235,6 +249,7 @@ export function WorkoutSessionPage() {
                   min={0}
                   step="0.5"
                   aria-label="External load in kilograms" className="h-16 text-2xl font-heading tabular-nums" value={weightInput}
+                  disabled={currentExercise.movementPattern === 'core_stability'}
                   onChange={(e) => setWeightInput(Number(e.target.value))}
                 />
               </div>
@@ -281,7 +296,7 @@ export function WorkoutSessionPage() {
                 <div className="flex flex-wrap gap-2">
                   {previousSetsForExercise.map((s) => (
                     <Badge key={s.id} variant="outline">
-                      Set {s.setNumber}: {s.weightKg}kg × {s.reps}
+                      Set {s.setNumber}: {s.durationSeconds !== undefined ? `${s.durationSeconds}s hold` : `${s.weightKg}kg × ${s.reps}`}
                     </Badge>
                   ))}
                 </div>
@@ -294,7 +309,7 @@ export function WorkoutSessionPage() {
                 <div className="flex flex-wrap gap-2">
                   {setsDoneForCurrent.map((s) => (
                     <Badge key={s.id} variant="accent">
-                      Set {s.setNumber}: {s.weightKg}kg × {s.reps}
+                      Set {s.setNumber}: {s.durationSeconds !== undefined ? `${s.durationSeconds}s hold` : `${s.weightKg}kg × ${s.reps}`}
                     </Badge>
                   ))}
                 </div>

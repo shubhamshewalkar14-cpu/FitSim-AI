@@ -36,6 +36,10 @@ export function LoginPage() {
 
   const onSubmit = async (values: LoginValues) => {
     setAuthError(null);
+    if (!isSupabaseConfigured && !import.meta.env.DEV) {
+      setAuthError('Account sign-in is not configured. Demo mode is available below.');
+      return;
+    }
     let supaUserId: string | undefined;
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -126,6 +130,10 @@ export function RegisterPage() {
 
   const onSubmit = async (values: RegisterValues) => {
     setAuthError(null);
+    if (!isSupabaseConfigured && !import.meta.env.DEV) {
+      setAuthError('Account registration is not configured. Please use Demo Mode.');
+      return;
+    }
     let supaUserId: string | undefined;
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase.auth.signUp({
@@ -135,6 +143,10 @@ export function RegisterPage() {
       });
       if (error) {
         setAuthError(error.message);
+        return;
+      }
+      if (!data.session) {
+        setAuthError('Check your email to confirm your account, then return to sign in.');
         return;
       }
       if (data.session?.access_token) {

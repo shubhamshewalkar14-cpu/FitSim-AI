@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Primitives';
 import { EXERCISES } from '@/data/exercises';
 import { apiClient } from '@/lib/api';
 import { useAppStore } from '@/store/useAppStore';
+import { isExerciseEquipmentAvailable, isExerciseSafeForLimitations } from '@/engine/workoutRecommendation';
 
 const QUICK_PROMPTS = [
   'Explain proper Barbell Squat technique and breathing',
@@ -21,6 +22,11 @@ function generateLocalCoachFallback(
   equipment?: string[]
 ): { reply: string; safetyFlagged: boolean } {
   const q = query.toLowerCase();
+  const profile = useAppStore.getState().profile;
+  const eligible = EXERCISES.filter((ex) =>
+    isExerciseEquipmentAvailable(ex, profile?.availableEquipment ?? ['bodyweight']) &&
+    isExerciseSafeForLimitations(ex, profile?.physicalLimitations) &&
+    !(profile?.experienceLevel === 'beginner' && ex.difficulty === 'advanced'));
 
   if (q.includes('pain') || q.includes('injury') || q.includes('hurt') || q.includes('sharp')) {
     return {
@@ -34,14 +40,14 @@ function generateLocalCoachFallback(
   if (matchedExercise) {
     return {
       safetyFlagged: false,
-      reply: `**${matchedExercise.name}** (${matchedExercise.difficulty} • ${matchedExercise.primaryMuscles.join(', ')}):\n• Setup & Execution: ${matchedExercise.instructions[0]} ${matchedExercise.instructions[2] ?? ''}\n• Breathing: ${matchedExercise.breathingGuidance}\n• Alternatives: ${matchedExercise.alternatives.join(', ')}.`,
+      reply: `**${matchedExercise.name}** (${matchedExercise.difficulty} • ${matchedExercise.primaryMuscles.join(', ')}):\n• Setup & Execution: ${matchedExercise.instructions[0]} ${matchedExercise.instructions[2] ?? ''}\n• Breathing: ${matchedExercise.breathingGuidance}\n• Alternatives: ${matchedExercise.alternatives.filter((id) => eligible.some((ex) => ex.id === id)).join(', ') || 'No matching alternatives'}.`,
     };
   }
 
   if (q.includes('alternative') || q.includes('replace')) {
     return {
       safetyFlagged: false,
-      reply: `Based on your available equipment (${(equipment ?? ['bodyweight', 'dumbbell']).join(', ')}), solid exercise swaps include Push-Ups or Dumbbell Fly for Bench Press, Leg Press or Lunges for Barbell Squat, and Lat Pulldown or Bent-Over Row for Pull-Ups.`,
+      reply: `Exercises matching your equipment (${(equipment ?? ['bodyweight']).join(', ')}) and level: ${eligible.map((ex) => ex.name).join(', ') || 'none in the current catalog'}. Match the movement pattern before substituting.`,
     };
   }
 
@@ -70,6 +76,12 @@ export function AiCoachPage() {
     if (!content || loading) return;
     setInput('');
     addCoachMessage({ role: 'user', content });
+    const requestMessage = useAppStore.getState().coachMessages.at(-1)?.id;
+    const isCurrent = () => {
+      const state = useAppStore.getState();
+      return state.isAuthenticated && state.profile?.id === profile?.id &&
+        state.isDemoMode === isDemoMode && state.coachMessages.some((m) => m.id === requestMessage);
+    };
     setLoading(true);
 
     try {
@@ -89,8 +101,11 @@ export function AiCoachPage() {
           completedSessionsCount: sessions.filter((s) => s.status === 'completed').length,
         },
         undefined,
-        profile?.id
+        profile?.id,
+        useAppStore.getState().coachConversationId
       );
+      if (!isCurrent()) return;
+      useAppStore.setState({ coachConversationId: res.conversationId });
       addCoachMessage({
         role: 'assistant',
         content: res.reply,
@@ -98,6 +113,7 @@ export function AiCoachPage() {
         safetyFlagged: res.safetyFlagged,
       });
     } catch {
+      if (!isCurrent()) return;
       const fallback = generateLocalCoachFallback(
         content,
         profile?.fitnessGoal,

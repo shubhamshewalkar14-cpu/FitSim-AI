@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { validateAvatarAndAnimation } from '@/engine/animationValidator';
+import { createSeekableAction } from '@/engine/animationPlayback';
 import {
   inspectSkeleton,
   normalizeBoneName,
@@ -114,16 +115,17 @@ describe('Production Skeletal Pipeline (SkinnedMesh, Skeleton, Retargeting, Vali
     ]);
 
     const validation = validateAvatarAndAnimation(skeletonInfo, retargeted.clip, retargeted);
-    expect(validation.isProductionReady).toBe(true);
+    expect(validation.isStructurallyCompatible).toBe(true);
     expect(validation.status).toBe('retargeted');
 
     // Verify AnimationMixer actually deforms target bone quaternion at t=1.0s
     const mixer = new THREE.AnimationMixer(avatar);
-    const action = mixer.clipAction(retargeted.clip);
-    action.play();
+    createSeekableAction(mixer, retargeted.clip);
     mixer.setTime(1.0);
     const leftThigh = skeletonInfo.canonicalBoneMap.get('LeftUpLeg')!;
     expect(Math.abs(leftThigh.quaternion.x - qPeak.x)).toBeLessThan(0.01);
+    mixer.setTime(0);
+    expect(leftThigh.quaternion.x).toBeCloseTo(qStart.x);
   });
 
   it('rejects unrigged primitive meshes (spheres/cylinders/boxes without SkinnedMesh) during validation', () => {
@@ -136,7 +138,7 @@ describe('Production Skeletal Pipeline (SkinnedMesh, Skeleton, Retargeting, Vali
 
     const inspected = inspectSkeleton(primitiveGroup);
     const report = validateAvatarAndAnimation(inspected, null);
-    expect(report.isProductionReady).toBe(false);
+    expect(report.isStructurallyCompatible).toBe(false);
     expect(report.status).toBe('invalid_fallback');
     expect(report.issues.some((msg) => msg.includes('SkinnedMesh'))).toBe(true);
   });

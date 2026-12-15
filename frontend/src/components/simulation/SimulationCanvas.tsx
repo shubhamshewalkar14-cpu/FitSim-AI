@@ -17,7 +17,7 @@ import {
   ExerciseAnimationController,
   getActiveSimulationPhase,
 } from '@/components/simulation/ExerciseAnimationController';
-import { HumanAvatar } from '@/components/simulation/HumanAvatar';
+import { HumanAvatar, resolveSocketBone } from '@/components/simulation/HumanAvatar';
 import {
   computeOverlayAnglesFromProgress,
   JointAngleOverlay,
@@ -160,7 +160,9 @@ export function SimulationCanvas({
 
   const isGlbSkeletal = loadedAsset.status === 'glb_loaded' && Boolean(loadedAsset.avatarScene && loadedAsset.clip);
   const hasBoneAttachedProps =
-    isGlbSkeletal && (loadedAsset.exerciseManifest?.equipmentAttachments.length ?? 0) > 0;
+    isGlbSkeletal && (loadedAsset.exerciseManifest?.equipmentAttachments.length ?? 0) > 0 &&
+    Boolean(loadedAsset.exerciseManifest?.equipmentAttachments.every((attachment) =>
+      resolveSocketBone(loadedAsset.skeletonInfo, attachment.boneSocket)));
   const effectiveDuration =
     isGlbSkeletal && loadedAsset.clip?.duration
       ? loadedAsset.clip.duration
@@ -411,7 +413,7 @@ export function SimulationCanvas({
               <div className="space-y-1">
                 {isGlbSkeletal ? (
                   <p className="font-medium text-accent">
-                    Rigged GLB Validated: {loadedAsset.validation.stats.skinnedMeshCount} SkinnedMesh •{' '}
+                    Rigged GLB structural checks passed: {loadedAsset.validation.stats.skinnedMeshCount} SkinnedMesh •{' '}
                     {loadedAsset.validation.stats.boneCount} bones •{' '}
                     {loadedAsset.validation.stats.matchedTracks}/{loadedAsset.validation.stats.totalTracks} tracks bound ({loadedAsset.validation.stats.heightMeters}m)
                   </p>

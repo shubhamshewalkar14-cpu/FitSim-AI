@@ -9,7 +9,7 @@ export type AssetValidationStatus = 'valid' | 'retargeted' | 'invalid_fallback' 
 
 export interface AssetValidationReport {
   status: AssetValidationStatus;
-  isProductionReady: boolean;
+  isStructurallyCompatible: boolean;
   issues: string[];
   warnings: string[];
   stats: {
@@ -27,11 +27,11 @@ export interface AssetValidationReport {
 }
 
 /**
- * Validates that a loaded avatar GLB and AnimationClip meet production skeletal requirements:
+ * Structural compatibility only; this cannot certify anatomy or exercise technique.
  * - At least one SkinnedMesh with a Skeleton
  * - Core humanoid bones present
  * - Anatomically plausible bounding-box height (0.8m - 2.4m)
- * - Valid non-empty AnimationClip with >= 35% bone track match ratio
+ * - Valid non-empty AnimationClip with >= 80% bone track match ratio
  */
 export function validateAvatarAndAnimation(
   skeletonInfo: InspectedSkeleton,
@@ -53,16 +53,14 @@ export function validateAvatarAndAnimation(
   const missingCore = CORE_HUMANOID_BONES.filter(
     (name) => !skeletonInfo.canonicalBoneMap.has(name)
   );
-  if (missingCore.length > 3) {
+  if (missingCore.length > 0) {
     issues.push(
       `Missing core humanoid bones (${missingCore.slice(0, 5).join(', ')}). Ensure Mixamo, Rigify DEF, or MakeHuman naming.`
     );
-  } else if (missingCore.length > 0) {
-    warnings.push(`Optional/core bone aliases missing: ${missingCore.join(', ')}.`);
   }
 
-  if (skeletonInfo.heightMeters > 0 && (skeletonInfo.heightMeters < 0.8 || skeletonInfo.heightMeters > 2.4)) {
-    warnings.push(
+  if (!Number.isFinite(skeletonInfo.heightMeters) || skeletonInfo.heightMeters < 0.8 || skeletonInfo.heightMeters > 2.4) {
+    issues.push(
       `Avatar bounding height is ${skeletonInfo.heightMeters}m (expected 1.4m–2.1m in meters scale).`
     );
   }
@@ -78,20 +76,20 @@ export function validateAvatarAndAnimation(
   if (!clip) {
     issues.push('No AnimationClip found in avatar or animation GLB.');
   } else {
-    if (clip.duration <= 0.05) {
+    if (!Number.isFinite(clip.duration) || clip.duration <= 0.05) {
       issues.push(`AnimationClip "${clip.name}" has zero/invalid duration (${clip.duration.toFixed(3)}s).`);
     }
     if (totalTracks === 0 || matchedTracks === 0) {
       issues.push(`AnimationClip "${clip.name}" has 0 tracks bound to the target skeleton.`);
-    } else if (matchedTracks / totalTracks < 0.35) {
+    } else if (matchedTracks / totalTracks < 0.8) {
       issues.push(
         `Low track match ratio (${matchedTracks}/${totalTracks} tracks matched target bones).`
       );
     }
   }
 
-  const isProductionReady = issues.length === 0;
-  const status: AssetValidationStatus = !isProductionReady
+  const isStructurallyCompatible = issues.length === 0;
+  const status: AssetValidationStatus = !isStructurallyCompatible
     ? 'invalid_fallback'
     : retargetedTracks > 0
       ? 'retargeted'
@@ -99,7 +97,7 @@ export function validateAvatarAndAnimation(
 
   return {
     status,
-    isProductionReady,
+    isStructurallyCompatible,
     issues,
     warnings,
     stats: {

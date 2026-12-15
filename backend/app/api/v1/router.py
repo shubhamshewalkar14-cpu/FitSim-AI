@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy import text
 from app.core.config import Settings, get_settings
 from app.core.security import check_rate_limit, rate_limit_dependency, verify_supabase_jwt
 from app.db.models import (
@@ -30,6 +32,7 @@ from app.schemas.fitness import (
     CoachChatResponse,
     PlanGenerateRequest,
     PlanUpdateRequest,
+    PlanDayUpdateRequest,
     PoseSummaryCreateRequest,
     ProfileResponse,
     ProfileUpdate,
@@ -38,9 +41,16 @@ from app.schemas.fitness import (
     SetCreateRequest,
 )
 from app.services.coach import generate_coach_reply
-from app.services.recommendation import build_deterministic_plan
+from app.services.recommendation import build_deterministic_plan, _equipment_matches, _is_safe_for_limitations
 
 router = APIRouter(dependencies=[Depends(rate_limit_dependency)])
+
+
+def _serialize_sqlite_write(db: Session):
+    # Acquire SQLite's write reservation before read/modify/write and retry checks.
+    # PostgreSQL uses row locking below; this does not change its transactions.
+    if db.get_bind().dialect.name == 'sqlite':
+        db.execute(text('BEGIN IMMEDIATE'))
 
 
 def _ensure_profile(db: Session, user_id: uuid.UUID) -> Profile:
@@ -194,6 +204,9 @@ def update_profile(
     profile = _ensure_profile(db, user_id)
     prefs = profile.preferences
 
+    if payload.email and db.query(Profile).filter(Profile.email == payload.email, Profile.id != user_id).first():
+        raise HTTPException(status_code=409, detail="Email is already associated with an account.")
+
     for field in (
         "email",
         "full_name",
@@ -220,7 +233,11 @@ def update_profile(
             if val is not None:
                 setattr(prefs, pref_field, val)
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Profile conflicts with an existing account.") from exc
     db.refresh(profile)
     return get_profile(user_id=user_id, db=db)
 
@@ -287,6 +304,8 @@ def export_user_data(
                         "exercise_slug": st.exercise_slug,
                         "set_number": st.set_number,
                         "reps": st.reps,
+                    "duration_seconds": st.duration_seconds,
+                    "completed_at": st.completed_at.isoformat(),
                         "weight_kg": st.weight_kg,
                     }
                     for st in s.sets
@@ -326,10 +345,18 @@ def delete_user_data(
     user_id: uuid.UUID = Depends(verify_supabase_jwt),
     db: Session = Depends(get_db),
 ):
+    # Explicitly remove owned aggregates, including legacy SQLite orphans.
+    for model in (WorkoutSession, WorkoutPlan, AiConversation):
+        for row in db.query(model).filter(model.user_id == user_id).all():
+            db.delete(row)
+    db.flush()
+    for model in (WorkoutSet, PoseSessionSummary, PersonalRecord, BodyMeasurement):
+        db.query(model).filter(model.user_id == user_id).delete(synchronize_session=False)
+    db.flush()
     profile = db.query(Profile).filter(Profile.id == user_id).first()
     if profile:
         db.delete(profile)
-        db.commit()
+    db.commit()
     return {"deleted": True}
 
 
@@ -440,7 +467,15 @@ def generate_workout_plan(
     user_id: uuid.UUID = Depends(verify_supabase_jwt),
     db: Session = Depends(get_db),
 ):
+    _serialize_sqlite_write(db)
     profile = _ensure_profile(db, user_id)
+    existing = db.get(WorkoutPlan, payload.id) if payload.id else None
+    if existing:
+        if existing.user_id != user_id:
+            raise HTTPException(status_code=409, detail="Plan identifier conflict.")
+        return _serialize_plan(existing)
+    if payload.day_ids and db.query(WorkoutDay).filter(WorkoutDay.id.in_(payload.day_ids)).first():
+        raise HTTPException(status_code=409, detail="Day identifier conflict.")
     prefs = profile.preferences
     if db.query(Exercise).count() == 0:
         seed_database(db)
@@ -452,12 +487,19 @@ def generate_workout_plan(
     )
     catalog = [_serialize_exercise(ex) for ex in ex_rows]
 
-    last_session = (
+    recent_sessions = (
         db.query(WorkoutSession)
+        .options(joinedload(WorkoutSession.sets))
         .filter(WorkoutSession.user_id == user_id, WorkoutSession.status == "completed")
         .order_by(WorkoutSession.completed_at.desc())
-        .first()
+        .all()
     )
+
+    exercise_difficulties = {}
+    for completed in recent_sessions:
+        for logged in completed.sets:
+            if logged.exercise_slug not in exercise_difficulties:
+                exercise_difficulties[logged.exercise_slug] = completed.perceived_difficulty
 
     plan_dict = build_deterministic_plan(
         exercises_catalog=catalog,
@@ -471,13 +513,14 @@ def generate_workout_plan(
         split_type=payload.split_type,
         custom_name=payload.custom_name,
         custom_exercise_slugs=payload.custom_exercise_slugs,
-        last_difficulty=last_session.perceived_difficulty if last_session else None,
+        exercise_difficulties=exercise_difficulties,
     )
 
     # Mark older plans inactive
     db.query(WorkoutPlan).filter(WorkoutPlan.user_id == user_id).update({"is_active": False})
 
     plan = WorkoutPlan(
+        id=payload.id or uuid.uuid4(),
         user_id=user_id,
         name=plan_dict["name"],
         split_type=plan_dict["split_type"],
@@ -493,6 +536,7 @@ def generate_workout_plan(
 
     for d_data in plan_dict["days"]:
         day = WorkoutDay(
+            id=payload.day_ids[d_data['day_index']] if payload.day_ids else uuid.uuid4(),
             plan_id=plan.id,
             day_index=d_data["day_index"],
             day_name=d_data["day_name"],
@@ -573,6 +617,28 @@ def update_workout_plan(
     return get_workout_plan(plan_id=plan_id, user_id=user_id, db=db)
 
 
+@router.put("/workout-plans/{plan_id}/days/{day_id}")
+def update_workout_day(plan_id: uuid.UUID, day_id: uuid.UUID, payload: PlanDayUpdateRequest,
+                       user_id: uuid.UUID = Depends(verify_supabase_jwt), db: Session = Depends(get_db)):
+    day = db.query(WorkoutDay).join(WorkoutPlan).filter(
+        WorkoutDay.id == day_id, WorkoutDay.plan_id == plan_id, WorkoutPlan.user_id == user_id
+    ).first()
+    if not day:
+        raise HTTPException(status_code=404, detail="Workout day not found.")
+    if day.is_rest_day and payload.exercises:
+        raise HTTPException(status_code=422, detail="Cannot add exercises to a rest day.")
+    catalog = {ex.slug: ex for ex in db.query(Exercise).all()}
+    if any(ex.exercise_slug not in catalog for ex in payload.exercises):
+        raise HTTPException(status_code=422, detail="Unknown exercise.")
+    day.exercises = [WorkoutPlanExercise(
+        **ex.model_dump(), order_index=index,
+        target_muscles=_serialize_exercise(catalog[ex.exercise_slug])["primary_muscles"],
+        alternatives=catalog[ex.exercise_slug].alternatives,
+    ) for index, ex in enumerate(payload.exercises)]
+    db.commit()
+    return get_workout_plan(plan_id=plan_id, user_id=user_id, db=db)
+
+
 @router.delete("/workout-plans/{plan_id}")
 def delete_workout_plan(
     plan_id: uuid.UUID,
@@ -597,8 +663,24 @@ def create_workout_session(
     user_id: uuid.UUID = Depends(verify_supabase_jwt),
     db: Session = Depends(get_db),
 ):
+    _serialize_sqlite_write(db)
     _ensure_profile(db, user_id)
+    if payload.plan_id:
+        plan = db.query(WorkoutPlan).filter(WorkoutPlan.id == payload.plan_id, WorkoutPlan.user_id == user_id).first()
+        if not plan:
+            raise HTTPException(status_code=404, detail="Workout plan not found.")
+    if payload.day_id:
+        day = db.query(WorkoutDay).join(WorkoutPlan).filter(WorkoutDay.id == payload.day_id, WorkoutPlan.user_id == user_id).first()
+        if not day or day.plan_id != payload.plan_id:
+            raise HTTPException(status_code=422, detail="Day must belong to the selected plan.")
+    existing = db.get(WorkoutSession, payload.id) if payload.id else None
+    if existing:
+        if (existing.user_id != user_id or existing.title != payload.title
+                or existing.plan_id != payload.plan_id or existing.day_id != payload.day_id):
+            raise HTTPException(status_code=409, detail="Session identifier conflict.")
+        return {"id": str(existing.id), "title": existing.title, "status": existing.status, "started_at": existing.started_at.isoformat()}
     session = WorkoutSession(
+        id=payload.id or uuid.uuid4(),
         user_id=user_id,
         plan_id=payload.plan_id,
         day_id=payload.day_id,
@@ -635,6 +717,9 @@ def list_workout_sessions(
     return [
         {
             "id": str(s.id),
+            "plan_id": str(s.plan_id) if s.plan_id else None,
+            "day_id": str(s.day_id) if s.day_id else None,
+            "notes": s.notes,
             "title": s.title,
             "status": s.status,
             "started_at": s.started_at.isoformat(),
@@ -648,6 +733,8 @@ def list_workout_sessions(
                     "exercise_slug": st.exercise_slug,
                     "set_number": st.set_number,
                     "reps": st.reps,
+                    "duration_seconds": st.duration_seconds,
+                    "completed_at": st.completed_at.isoformat(),
                     "weight_kg": st.weight_kg,
                     "tracking_source": st.tracking_source,
                 }
@@ -665,6 +752,9 @@ def log_session_set(
     user_id: uuid.UUID = Depends(verify_supabase_jwt),
     db: Session = Depends(get_db),
 ):
+    _serialize_sqlite_write(db)
+    # Serialize this account's PR decisions on PostgreSQL.
+    db.query(Profile).filter(Profile.id == user_id).with_for_update().first()
     session = (
         db.query(WorkoutSession)
         .filter(WorkoutSession.id == session_id, WorkoutSession.user_id == user_id)
@@ -673,22 +763,42 @@ def log_session_set(
     if not session:
         raise HTTPException(status_code=404, detail="Workout session not found.")
 
+    existing_set = db.get(WorkoutSet, payload.id) if payload.id else None
+    if existing_set:
+        if (existing_set.user_id != user_id or existing_set.session_id != session_id
+                or existing_set.exercise_slug != payload.exercise_slug
+                or existing_set.reps != payload.reps or existing_set.weight_kg != payload.weight_kg
+                or existing_set.set_number != payload.set_number
+                or existing_set.duration_seconds != payload.duration_seconds
+                or existing_set.rpe != payload.rpe or existing_set.tracking_source != payload.tracking_source):
+            raise HTTPException(status_code=409, detail="Set identifier conflict.")
+        return {"id": str(existing_set.id), "total_volume_kg": session.total_volume_kg}
+    if session.status == "completed":
+        raise HTTPException(status_code=409, detail="Cannot append to a completed workout.")
+    if not db.query(Exercise).filter(Exercise.slug == payload.exercise_slug).first():
+        raise HTTPException(status_code=422, detail="Unknown exercise.")
     w_set = WorkoutSet(
+        id=payload.id or uuid.uuid4(),
         session_id=session.id,
         user_id=user_id,
         exercise_slug=payload.exercise_slug,
         set_number=payload.set_number,
         reps=payload.reps,
+        duration_seconds=payload.duration_seconds,
         weight_kg=payload.weight_kg,
         rpe=payload.rpe,
         tracking_source=payload.tracking_source,
     )
     db.add(w_set)
-    session.total_volume_kg += round(payload.reps * payload.weight_kg, 2)
+    # Atomic SQL increment, and acquire the write lock before reading PR state.
+    db.query(WorkoutSession).filter(WorkoutSession.id == session_id).update(
+        {WorkoutSession.total_volume_kg: WorkoutSession.total_volume_kg + round(payload.reps * payload.weight_kg, 2)},
+        synchronize_session="fetch",
+    )
 
     # Update Personal Record if weighted set achieves higher Epley e1RM
     if payload.weight_kg > 0 and payload.reps > 0:
-        e1rm = round(payload.weight_kg * (1 + min(payload.reps, 15) / 30), 1)
+        e1rm = round(payload.weight_kg if payload.reps == 1 else payload.weight_kg * (1 + min(payload.reps, 15) / 30), 1)
         existing_pr = (
             db.query(PersonalRecord)
             .filter(
@@ -725,6 +835,8 @@ def complete_workout_session(
     user_id: uuid.UUID = Depends(verify_supabase_jwt),
     db: Session = Depends(get_db),
 ):
+    _serialize_sqlite_write(db)
+    db.query(Profile).filter(Profile.id == user_id).with_for_update().first()
     session = (
         db.query(WorkoutSession)
         .filter(WorkoutSession.id == session_id, WorkoutSession.user_id == user_id)
@@ -732,6 +844,10 @@ def complete_workout_session(
     )
     if not session:
         raise HTTPException(status_code=404, detail="Workout session not found.")
+
+    if session.status == "completed":
+        return {"id": str(session.id), "status": session.status,
+                "total_volume_kg": session.total_volume_kg, "duration_seconds": session.duration_seconds}
 
     session.status = "completed"
     session.completed_at = datetime.now(timezone.utc)
@@ -754,7 +870,13 @@ def create_pose_summary(
     db: Session = Depends(get_db),
 ):
     _ensure_profile(db, user_id)
+    existing = db.get(PoseSessionSummary, payload.id) if payload.id else None
+    if existing:
+        if existing.user_id != user_id or any(getattr(existing, key) != value for key, value in payload.model_dump(exclude={'id'}).items()):
+            raise HTTPException(status_code=409, detail="Pose summary identifier conflict.")
+        return {"id": str(existing.id), "created_at": existing.created_at.isoformat()}
     summary = PoseSessionSummary(
+        id=payload.id or uuid.uuid4(),
         user_id=user_id,
         exercise_slug=payload.exercise_slug,
         total_reps=payload.total_reps,
@@ -772,6 +894,7 @@ def create_pose_summary(
 @router.get("/pose-summaries")
 def list_pose_summaries(
     limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     user_id: uuid.UUID = Depends(verify_supabase_jwt),
     db: Session = Depends(get_db),
 ):
@@ -779,6 +902,7 @@ def list_pose_summaries(
         db.query(PoseSessionSummary)
         .filter(PoseSessionSummary.user_id == user_id)
         .order_by(PoseSessionSummary.created_at.desc())
+        .offset(offset)
         .limit(limit)
         .all()
     )
@@ -850,7 +974,12 @@ def add_body_measurement(
     db: Session = Depends(get_db),
 ):
     profile = _ensure_profile(db, user_id)
-    measurement = BodyMeasurement(user_id=user_id, weight_kg=payload.weight_kg, notes=payload.notes)
+    existing = db.get(BodyMeasurement, payload.id) if payload.id else None
+    if existing:
+        if existing.user_id != user_id or existing.weight_kg != payload.weight_kg or existing.notes != payload.notes:
+            raise HTTPException(status_code=409, detail="Measurement identifier conflict.")
+        return {"id": str(existing.id), "weight_kg": existing.weight_kg}
+    measurement = BodyMeasurement(id=payload.id or uuid.uuid4(), user_id=user_id, weight_kg=payload.weight_kg, notes=payload.notes)
     profile.weight_kg = payload.weight_kg
     db.add(measurement)
     db.commit()
@@ -923,6 +1052,12 @@ async def coach_chat(
     )
     msg_lower = clean_message.lower()
     all_exercises = db.query(Exercise).all()
+    available = profile.preferences.available_equipment if profile.preferences else ['bodyweight']
+    limitations = profile.preferences.physical_limitations if profile.preferences else ''
+    eligible_slugs = {ex.slug for ex in all_exercises if
+        _equipment_matches(ex.equipment, available, False) and
+        _is_safe_for_limitations(ex.slug, limitations) and
+        not (profile.experience_level == 'beginner' and ex.difficulty == 'advanced')}
     matched_exercises = [
         {
             "slug": ex.slug,
@@ -930,13 +1065,14 @@ async def coach_chat(
             "difficulty": ex.difficulty,
             "instructions": ex.instructions[:3],
             "breathing_guidance": ex.breathing_guidance,
-            "alternatives": ex.alternatives,
+            "alternatives": [slug for slug in ex.alternatives if slug in eligible_slugs],
         }
         for ex in all_exercises
         if ex.name.lower() in msg_lower or ex.slug.replace("-", " ") in msg_lower
     ][:3]
 
     merged_context = {
+        **(payload.context or {}),
         "goal": profile.fitness_goal,
         "experience_level": profile.experience_level,
         "availableEquipment": profile.preferences.available_equipment if profile.preferences else [],
@@ -944,7 +1080,10 @@ async def coach_chat(
         "recentSessionsCount": len(recent_sessions),
         "recentTotalVolumeKg": round(sum(s.total_volume_kg for s in recent_sessions), 1),
         "matchedExercises": matched_exercises,
-        **(payload.context or {}),
+        "eligibleExerciseNames": [ex.name for ex in all_exercises if ex.slug in eligible_slugs],
+        "physicalLimitations": limitations,
+        "conversationHistory": [{"role": message.role, "content": message.content} for message in
+            reversed(db.query(AiMessage).filter(AiMessage.conversation_id == convo.id).order_by(AiMessage.created_at.desc()).limit(10).all())],
     }
     reply, source, safety_flagged = await generate_coach_reply(
         clean_message, merged_context, settings

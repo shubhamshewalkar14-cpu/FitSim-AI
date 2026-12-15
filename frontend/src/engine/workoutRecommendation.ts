@@ -80,14 +80,11 @@ const LEVEL_SET_BOUNDS: Record<TrainingLevel, { compoundSets: number; isolationS
   advanced: { compoundSets: 4, isolationSets: 3, maxExercises: 7 },
 };
 
-function isExerciseEquipmentAvailable(exercise: Exercise, available: EquipmentType[]): boolean {
-  if (exercise.equipment.includes('bodyweight') && available.includes('bodyweight')) {
-    return true;
-  }
+export function isExerciseEquipmentAvailable(exercise: Exercise, available: EquipmentType[]): boolean {
   return exercise.equipment.every((req) => available.includes(req));
 }
 
-function isExerciseSafeForLimitations(exercise: Exercise, limitations?: string): boolean {
+export function isExerciseSafeForLimitations(exercise: Exercise, limitations?: string): boolean {
   if (!limitations || !limitations.trim()) return true;
   const text = limitations.toLowerCase();
   if ((text.includes('knee') || text.includes('patella')) && (exercise.id === 'barbell-squat' || exercise.id === 'lunges')) {
@@ -124,13 +121,14 @@ export function computeConservativeProgressionNote(
   }
   const relevant = recentSessions
     .filter((s) => s.status === 'completed' && s.sets.some((st) => st.exerciseId === exerciseId))
-    .slice(-3);
+    .sort((a, b) => Date.parse(b.completedAt ?? b.startedAt) - Date.parse(a.completedAt ?? a.startedAt))
+    .slice(0, 3);
 
   if (relevant.length === 0) {
     return 'Establish working weight conservatively with technical control.';
   }
 
-  const latest = relevant[relevant.length - 1];
+  const latest = relevant[0];
   if (latest.perceivedDifficulty === 'very_hard') {
     return 'Recovery check: previous session felt very hard — maintain or reduce load by 5% today.';
   }
@@ -166,16 +164,8 @@ function selectExercisesForFocus(
     return ex.primaryMuscles.some((m) => focusMuscles.includes(m));
   });
 
-  // Fallback to bodyweight if equipment filter yielded fewer than 2 exercises
-  const pool =
-    candidates.length >= 2
-      ? candidates
-      : EXERCISES.filter(
-          (ex) =>
-            (ex.isBodyweight || isExerciseEquipmentAvailable(ex, effectiveEquipment)) &&
-            isExerciseSafeForLimitations(ex, limitations) &&
-            ex.primaryMuscles.some((m) => focusMuscles.includes(m))
-        );
+  // Never relax eligibility to fill a sparse catalog.
+  const pool = candidates;
 
   const prefLower = preferences.map((p) => p.toLowerCase());
   const scored = pool.map((ex) => {
@@ -288,6 +278,10 @@ export function generateDeterministicWorkoutPlan(input: PlanGenerationInput): Wo
   const durationScale = Math.max(3, Math.min(levelCfg.maxExercises, Math.round(profile.sessionDurationMinutes / 10)));
   const bodyweightOnly = split === 'bodyweight';
 
+  const eligible = (ex: Exercise) =>
+    isExerciseEquipmentAvailable(ex, bodyweightOnly ? ['bodyweight'] : profile.availableEquipment.length ? profile.availableEquipment : ['bodyweight']) &&
+    isExerciseSafeForLimitations(ex, profile.physicalLimitations) &&
+    !(profile.experienceLevel === 'beginner' && ex.difficulty === 'advanced');
   let trainingOrdinal = 0;
 
   const days: WorkoutDay[] = WEEK_DAYS.map((dayName, dayIndex) => {
@@ -312,7 +306,7 @@ export function generateDeterministicWorkoutPlan(input: PlanGenerationInput): Wo
     if (split === 'custom' && input.customExerciseIds && input.customExerciseIds.length > 0) {
       selected = input.customExerciseIds
         .map((id) => EXERCISE_MAP[id])
-        .filter((e): e is Exercise => Boolean(e))
+        .filter((e): e is Exercise => Boolean(e) && eligible(e))
         .slice(0, durationScale);
     } else {
       selected = selectExercisesForFocus(
@@ -341,10 +335,17 @@ export function generateDeterministicWorkoutPlan(input: PlanGenerationInput): Wo
         restSeconds: isCompound ? goalCfg.restSeconds : Math.max(45, goalCfg.restSeconds - 30),
         intensityGuidance: goalCfg.intensity,
         targetMuscles: ex.primaryMuscles,
-        alternatives: ex.alternatives,
+        alternatives: ex.alternatives.filter((id) => EXERCISE_MAP[id] && eligible(EXERCISE_MAP[id])),
         progressionNote: computeConservativeProgressionNote(recentSessions, ex.id),
       };
     });
+
+    // Scheduling estimate, not a prescribed movement tempo: 3 seconds per rep,
+    // plus configured holds/rest, five-minute preparation and one-minute transitions.
+    const estimate = () => Math.ceil((300 + plannedExercises.reduce((total, ex) => total +
+      ex.sets * ex.targetReps * (EXERCISE_MAP[ex.exerciseId].movementPattern === 'core_stability' ? 1 : 3) +
+      Math.max(0, ex.sets - 1) * ex.restSeconds + 60, 0)) / 60);
+    while (plannedExercises.length > 1 && estimate() > profile.sessionDurationMinutes) plannedExercises.pop();
 
     return {
       id: generateUuid(),
@@ -352,8 +353,10 @@ export function generateDeterministicWorkoutPlan(input: PlanGenerationInput): Wo
       dayName,
       title: blueprint.title,
       isRestDay: false,
-      warmupGuidance: blueprint.warmup,
-      estimatedMinutes: profile.sessionDurationMinutes,
+      warmupGuidance: profile.physicalLimitations?.trim()
+        ? 'Warm-up selection needs review against your stated limitations; no automatic movement-specific warm-up is prescribed.'
+        : blueprint.warmup,
+      estimatedMinutes: estimate(),
       exercises: plannedExercises,
     };
   });

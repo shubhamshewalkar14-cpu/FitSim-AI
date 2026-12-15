@@ -240,6 +240,7 @@ class WorkoutSet(Base):
     exercise_slug: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
     set_number: Mapped[int] = mapped_column(Integer, nullable=False)
     reps: Mapped[int] = mapped_column(Integer, nullable=False)
+    duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     weight_kg: Mapped[float] = mapped_column(Float, default=0.0)
     rpe: Mapped[float | None] = mapped_column(Float, nullable=True)
     tracking_source: Mapped[str] = mapped_column(String(20), default="manual")

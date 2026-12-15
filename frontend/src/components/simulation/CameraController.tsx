@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ComponentRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+type OrbitControlsImpl = ComponentRef<typeof OrbitControls>;
 import type { CameraFramingMode } from '@/engine/modelManifest';
 
 export type CameraPreset = 'perspective' | 'front' | 'side' | 'rear';

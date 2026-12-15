@@ -1,0 +1,11 @@
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite*
+*.pem
+*.key
+*.pfx
+.venv
+__pycache__
+.pytest_cache

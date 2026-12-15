@@ -27,10 +27,12 @@ Fit_slim_Ai/
 
 ### 1. Frontend Setup
 
+Use Node.js 22.12+ (or 24+) for the patched test runner.
+
 ```bash
 cd frontend
-cp .env.example .env
-npm install
+cp ../config/frontend.env.example .env
+npm ci
 npm run dev
 ```
 
@@ -40,11 +42,11 @@ Frontend runs at `http://localhost:5173`. Click **Launch Interactive Demo** on `
 
 ```bash
 cd backend
-cp .env.example .env
+cp ../config/backend.env.example .env
 python -m venv .venv
 # Linux/macOS: source .venv/bin/activate
 # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.lock.txt
 alembic upgrade head
 python -m app.db.seed
 uvicorn app.main:app --reload --port 8000
@@ -53,7 +55,7 @@ uvicorn app.main:app --reload --port 8000
 ### 3. Docker Compose (Full Stack)
 
 ```bash
-cp .env.example .env
+cp config/compose.env.example .env
 docker compose up --build
 ```
 

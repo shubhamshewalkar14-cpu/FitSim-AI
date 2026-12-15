@@ -120,10 +120,14 @@ export function LiveTrainerPage() {
   });
   const [feedbackLog, setFeedbackLog] = useState<string[]>([]);
   const [sessionSavedMsg, setSessionSavedMsg] = useState<string | null>(null);
+  const [summarySaved, setSummarySaved] = useState(false);
+  const [loggedRepCount, setLoggedRepCount] = useState(0);
   const sessionStartRef = useRef<number>(Date.now());
   const confSamplesRef = useRef<number[]>([]);
+  const cameraGenerationRef = useRef(0);
 
   const stopCameraAndLoop = useCallback(() => {
+    cameraGenerationRef.current += 1;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -138,7 +142,28 @@ export function LiveTrainerPage() {
     inferenceBusyRef.current = false;
   }, []);
 
+  const resetTracking = useCallback(() => {
+    fsmRef.current.reset();
+    if (workerRef.current) {
+      workerRef.current.onmessage = null;
+      workerRef.current.postMessage({ type: 'reset' });
+    }
+    workerBusyRef.current = false;
+    workerStepIdRef.current += 1;
+    confSamplesRef.current = [];
+    sessionStartRef.current = Date.now();
+    setSummarySaved(false);
+    setLoggedRepCount(0);
+    setSessionSavedMsg(null);
+    setFeedbackLog([]);
+    setEvalResult((previous) => ({ ...previous, repCount: 0, phase: 'idle', angleDeg: null,
+      smoothedAngleDeg: null, confidenceOk: false, averageConfidence: 0, repIncremented: false }));
+  }, []);
+
   useEffect(() => {
+    stopCameraAndLoop();
+    setCameraStatus('idle');
+    resetTracking();
     fsmRef.current = new ExerciseRepFiniteStateMachine(exercise.poseConfig);
     if (typeof Worker !== 'undefined') {
       try {
@@ -147,6 +172,12 @@ export function LiveTrainerPage() {
         });
         w.postMessage({ type: 'init', rule: exercise.poseConfig });
         workerRef.current = w;
+        w.onerror = () => {
+          w.terminate();
+          workerRef.current = null;
+          workerBusyRef.current = false;
+          fsmRef.current.reset();
+        };
       } catch {
         workerRef.current = null;
       }
@@ -170,7 +201,7 @@ export function LiveTrainerPage() {
       workerRef.current = null;
       workerBusyRef.current = false;
     };
-  }, [exercise]);
+  }, [exercise, stopCameraAndLoop, resetTracking]);
 
   useEffect(() => {
     return () => {
@@ -184,6 +215,7 @@ export function LiveTrainerPage() {
     setEvalResult(res);
     if (res.averageConfidence > 0) {
       confSamplesRef.current.push(res.averageConfidence);
+      if (confSamplesRef.current.length > 1000) confSamplesRef.current.shift();
     }
     if (res.repIncremented || res.severity === 'warning') {
       setFeedbackLog((prev) => {
@@ -194,7 +226,8 @@ export function LiveTrainerPage() {
   }, []);
 
   const stepPoseFrame = useCallback(
-    (landmarks: LandmarkPoint[], nowMs: number, canvas: HTMLCanvasElement) => {
+    (landmarks: LandmarkPoint[], nowMs: number, canvas: HTMLCanvasElement, aspectRatio = 1) => {
+      const analysisPoints = landmarks.map((p) => ({ ...p, x: p.x * aspectRatio }));
       const worker = workerRef.current;
       if (worker && !workerBusyRef.current) {
         workerBusyRef.current = true;
@@ -209,11 +242,11 @@ export function LiveTrainerPage() {
             }
           }
         };
-        worker.postMessage({ type: 'step', id: stepId, landmarks, timestampMs: nowMs });
+        worker.postMessage({ type: 'step', id: stepId, landmarks: analysisPoints, timestampMs: nowMs });
         return;
       }
       if (!worker) {
-        const res = fsmRef.current.step(landmarks, nowMs);
+        const res = fsmRef.current.step(analysisPoints, nowMs);
         recordEvaluation(res);
         const ctx = canvas.getContext('2d');
         if (ctx) {
@@ -230,13 +263,13 @@ export function LiveTrainerPage() {
     try {
       const vision = await import('@mediapipe/tasks-vision');
       const fileset = await vision.FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm'
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm'
       );
-      const landmarker = await vision.PoseLandmarker.createFromOptions(fileset, {
+      const createLandmarker = (delegate: 'GPU' | 'CPU') => vision.PoseLandmarker.createFromOptions(fileset, {
         baseOptions: {
           modelAssetPath:
             'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
-          delegate: 'GPU',
+          delegate,
         },
         runningMode: 'VIDEO',
         numPoses: 1,
@@ -244,6 +277,7 @@ export function LiveTrainerPage() {
         minPosePresenceConfidence: 0.5,
         minTrackingConfidence: 0.5,
       });
+      const landmarker = await createLandmarker('GPU').catch(() => createLandmarker('CPU'));
       landmarkerRef.current = landmarker;
       return landmarker;
     } finally {
@@ -255,6 +289,8 @@ export function LiveTrainerPage() {
     setCameraError(null);
     setSessionSavedMsg(null);
     stopCameraAndLoop();
+    const generation = cameraGenerationRef.current;
+    resetTracking();
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraStatus('denied');
@@ -268,12 +304,17 @@ export function LiveTrainerPage() {
         video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
         audio: false,
       });
+      if (generation !== cameraGenerationRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
       }
       const landmarker = await ensurePoseLandmarker();
+      if (generation !== cameraGenerationRef.current) return;
       setCameraStatus('active');
       sessionStartRef.current = Date.now();
 
@@ -292,7 +333,12 @@ export function LiveTrainerPage() {
             const nowMs = performance.now();
             const detection = landmarker.detectForVideo(video, nowMs);
             const lm = detection.landmarks?.[0] ?? [];
-            stepPoseFrame(lm, nowMs, canvas);
+            stepPoseFrame(lm, nowMs, canvas, canvas.width / canvas.height);
+          } catch (error) {
+            stopCameraAndLoop();
+            setCameraStatus('denied');
+            setCameraError(error instanceof Error ? error.message : 'Pose inference failed.');
+            return;
           } finally {
             inferenceBusyRef.current = false;
           }
@@ -313,6 +359,7 @@ export function LiveTrainerPage() {
 
   const startSyntheticDemo = () => {
     stopCameraAndLoop();
+    resetTracking();
     setCameraError(null);
     setSessionSavedMsg(null);
     setCameraStatus('synthetic');
@@ -335,6 +382,7 @@ export function LiveTrainerPage() {
   };
 
   const handleSavePoseSummary = () => {
+    if (cameraStatus !== 'active' || summarySaved || evalResult.repCount < 1) return;
     const avgConf =
       confSamplesRef.current.length > 0
         ? confSamplesRef.current.reduce((a, b) => a + b, 0) / confSamplesRef.current.length
@@ -349,9 +397,10 @@ export function LiveTrainerPage() {
       durationSeconds: Math.max(10, Math.round((Date.now() - sessionStartRef.current) / 1000)),
     });
     setSessionSavedMsg(`Saved ${evalResult.repCount} reps for ${exercise.name}.`);
+    setSummarySaved(true);
   };
 
-  const canSave = evalResult.repCount > 0;
+  const canSave = cameraStatus === 'active' && evalResult.repCount > 0 && !summarySaved;
   const activeModeLabel = useMemo(() => {
     if (cameraStatus === 'active') return 'Live Webcam (On-Device)';
     if (cameraStatus === 'synthetic') return 'Synthetic Pose Test Feed';
@@ -482,9 +531,7 @@ export function LiveTrainerPage() {
               <button
                 type="button"
                 onClick={() => {
-                  fsmRef.current.reset();
-                  workerRef.current?.postMessage({ type: 'reset' });
-                  setEvalResult((prev) => ({ ...prev, repCount: 0, phase: 'idle' }));
+                  resetTracking();
                 }}
                 className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink"
               >
@@ -533,7 +580,7 @@ export function LiveTrainerPage() {
               <CheckCircle2 className="h-4 w-4" />
               Save Session Summary
             </Button>
-            {activeWorkout && canSave ? (
+            {activeWorkout && cameraStatus === 'active' && evalResult.repCount > loggedRepCount ? (
               <Button
                 variant="secondary"
                 className="mt-2 w-full"
@@ -544,10 +591,11 @@ export function LiveTrainerPage() {
                   logWorkoutSet({
                     exerciseId: exercise.id,
                     setNumber: setsForEx + 1,
-                    reps: evalResult.repCount,
+                    reps: evalResult.repCount - loggedRepCount,
                     weightKg: 0,
                     trackingSource: 'live_pose',
                   });
+                  setLoggedRepCount(evalResult.repCount);
                   setSessionSavedMsg(
                     `Logged ${evalResult.repCount} live-pose reps to "${activeWorkout.title}".`
                   );

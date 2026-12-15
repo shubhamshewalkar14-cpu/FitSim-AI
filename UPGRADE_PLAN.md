@@ -1,12 +1,36 @@
-# Upgrade plan
+﻿# FitSim AI — upgrade plan
 
-| Order | Change | Exit criterion |
-|---|---|---|
-| 1. Data integrity | Compare migration and ORM indexes; inspect a copy of legacy SQLite before adding an additive revision. Detect duplicate PR keys before introducing uniqueness. Separate versioned deployment migrations from startup seeding. | Empty database and a restored representative copy upgrade; Alembic check passes; row counts and user-owned records survive. |
-| 2. Online/offline contract | Scope hydration to the current user; sequence session creation and set writes; make retries idempotent and failed remote deletes visible. Use one stable ID mapping. | Delayed responses, account changes, offline logging and retries neither lose nor duplicate sets; browser and server totals agree after reload. |
-| 3. Recommendations and guidance | Apply the same eligibility filters to normal, sparse and custom paths. Share contract fixtures between Python and TypeScript. Author level-specific setup, substitutions, progression and regression criteria. | Same profiles produce eligible plans in both modes; sparse inputs explain missing options rather than silently breaking constraints. |
-| 4. Simulation | Pilot one licensed rig and one reviewed squat clip before expanding the catalog. Validate bone mapping, units, floor and prop contact, loop seam and camera views. Avoid substituting squat motion for unknown IDs. | A reviewer signs off on each supported exercise; missing assets produce an explicit fallback, not a misleading demonstration. |
-| 5. Posture | Pin compatible model/WASM versions, handle download failures, and test annotated recordings across devices and viewpoints. | Per-exercise rep errors and low-confidence behavior measured against labeled ground truth; no counting when tracking is lost. |
-| 6. UI, later | After data and teaching content are trustworthy, review hierarchy and accessibility across onboarding, planner and studio; profile bundle and GPU costs on mobile. | Approved designs and measurable accessibility/performance targets before visual implementation. |
+Updated 2026-12-15. Preserve existing architecture, data and design.
 
-Keep the existing SPA, API and data model. Introduce changes incrementally; validate on disposable databases before any user-data migration.
+## Completed phases
+
+1. Stabilization: safe checkpoint, audit, compile/startup fixes, missing components, onboarding/navigation and isolated tests.
+2. Reliability/guidance foundation: additive migrations and backups; ownership/idempotency/concurrency guards; durable account-scoped writes; history/auth protection; timed holds; recommendation parity; level checklists; structural animation and camera lifecycle fixes; dependency updates, locking and deployment/CI wiring.
+
+Acceptance evidence: 32 frontend tests, 18 backend tests, 3 Chromium flows, typecheck/build and zero-advisory npm audit. PostgreSQL skipped locally. See [status](DEVELOPMENT_STATUS.md).
+
+## Next: remaining correctness and external validation
+
+| Work | Acceptance gate |
+|---|---|
+| Queue plan activation/deletion; define abandoned-session lifecycle | Offline/reload/reconnect tests without silent loss |
+| Conflict resolution and event timestamps | Recoverable 409/422 UI, documented merge policy and client occurrence times |
+| Hosted Supabase/Gemini | Confirmation/refresh/sign-out/JWKS rotation and account-isolation tests against configured services |
+| PostgreSQL/Docker | Run service contract tests, migrations/cascades/concurrency and SPA/API/auth smoke tests |
+| Catalog lifecycle | Non-destructive versioned update policy and cross-stack fixtures |
+
+Committed CI configuration is not remote CI success.
+
+## Realistic simulation and validated posture
+
+Obtain licensed rigged humans/props and exercise clips with license metadata. Establish canonical skeleton/rest-pose contracts; reconcile retargeting; measure bone angles; validate contacts/clipping/phases with qualified reviewers. Benchmark annotated real-camera recordings across devices, lighting, angles and occlusion. Profile mobile frame time and repeated asset-swap memory behavior.
+
+No production GLBs or annotated recordings were available. Structural/synthetic tests do not establish movement correctness or camera accuracy.
+
+## Curriculum and later design
+
+Expand professionally reviewed regressions, prerequisites, progression, deload/readiness and beginner-to-advanced programs; validate timing against real sessions. A visual redesign remains outside the original no-redesign scope until explicitly changed.
+
+## Release gate
+
+Relevant CI passes; deployment verified; secret/data exclusions retained; migration backups/rehearsal verified; no account-isolation/data-loss defect; movement/accuracy claims match evidence. No push or deployment performed.

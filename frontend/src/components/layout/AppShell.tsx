@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Activity, BarChart3, Bot, Box, CalendarDays, Camera, Dumbbell, LayoutDashboard, LogOut, Menu, Play, Search, Settings, User, X, Library } from 'lucide-react';
+import { Activity, BarChart3, Bot, Box, CalendarDays, Camera, Dumbbell, LayoutDashboard, LogOut, Menu, Play, Search, Settings, User, X } from 'lucide-react';
 import { Brand } from '@/components/ui/Brand';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAppStore } from '@/store/useAppStore';
@@ -9,7 +9,6 @@ const GROUPS = [
   { title: 'Your training', items: [
     { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
     { to: '/workout-planner', label: 'Workout Planner', icon: CalendarDays },
-    { to: '/programs', label: 'Training Programs', icon: Library },
     { to: '/progress', label: 'Progress', icon: BarChart3 },
   ]},
   { title: 'Explore & learn', items: [
@@ -33,7 +32,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const menuRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const { profile, isDemoMode, activeWorkout, logout, backendSyncStatus } = useAppStore();
+  const { profile, isDemoMode, activeWorkout, logout, backendSyncStatus, backendSyncError, hydrateFromBackend } = useAppStore();
   const current = GROUPS.flatMap((g) => g.items).find((i) => location.pathname === i.to)?.label
     ?? (location.pathname.startsWith('/simulation') ? '3D Studio' : location.pathname.startsWith('/exercise/') ? 'Exercise guide' : location.pathname.startsWith('/workout-session') ? 'Active workout' : location.pathname === '/profile' ? 'Profile' : 'Settings');
   useEffect(() => {
@@ -101,7 +100,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             {isDemoMode ? <span className="rounded-md border border-amber-500/30 px-2 py-1 text-xs text-amber-500">Sample demo</span>
-              : backendSyncStatus === 'offline' ? <span className="hidden text-xs text-muted sm:block">Saved on this device</span> : null}
+              : backendSyncStatus === 'offline' ? <button type="button" className="text-xs text-muted" title={backendSyncError} onClick={() => void hydrateFromBackend()}>Saved on device · Retry sync</button> : null}
             <Link className="icon-button hidden sm:flex" to="/exercise-library" aria-label="Search exercises"><Search size={18} /></Link>
             <ThemeToggle />
             <Link to="/profile" className="icon-button hidden sm:flex" aria-label="Your profile"><User size={18} /></Link>

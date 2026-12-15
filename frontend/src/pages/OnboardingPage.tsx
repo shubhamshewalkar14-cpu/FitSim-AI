@@ -56,7 +56,7 @@ export function OnboardingPage() {
     handleSubmit,
     trigger,
     formState: { errors },
-  } = useForm<OnboardingFormValues>({
+  } = useForm<z.input<typeof onboardingSchema>, unknown, OnboardingFormValues>({
     resolver: zodResolver(onboardingSchema),
     defaultValues: {
       fullName: profile?.fullName ?? '',
@@ -109,6 +109,7 @@ export function OnboardingPage() {
   };
 
   const onSubmit = (values: OnboardingFormValues) => {
+    if (step !== 3) return;
     completeOnboarding({
       ...values,
       availableEquipment: equipment,
@@ -311,12 +312,12 @@ export function OnboardingPage() {
               )}
 
               {step < 3 ? (
-                <Button type="button" onClick={nextStep}>
+                <Button key="next" type="button" onClick={nextStep}>
                   Next
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               ) : (
-                <Button type="submit">
+                <Button key="submit" type="submit">
                   <CheckCircle2 className="h-4 w-4" />
                   Generate My Plan & Start
                 </Button>

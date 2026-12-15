@@ -19,7 +19,6 @@ export function JointAngleOverlay({
   return (
     <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-col gap-1.5">
       {readings.map((r) => {
-        const inRange = r.angleDeg >= r.targetRangeDeg[0] && r.angleDeg <= r.targetRangeDeg[1];
         return (
           <div
             key={r.id}
@@ -32,7 +31,7 @@ export function JointAngleOverlay({
               </span>
             </div>
             <div className="mt-0.5 text-xs text-muted/80">
-              Target: {r.targetRangeDeg[0]}°–{r.targetRangeDeg[1]}° {inRange ? '• In range' : ''}
+              Target: {r.targetRangeDeg[0]}°–{r.targetRangeDeg[1]}° (schematic, not measured)
             </div>
           </div>
         );

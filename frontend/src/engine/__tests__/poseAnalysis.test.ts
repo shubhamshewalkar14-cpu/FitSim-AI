@@ -8,6 +8,16 @@ import {
   type LandmarkPoint,
 } from '@/engine/poseAnalysis';
 
+it('rejects NaN landmarks and resets partial movement after tracking loss', () => {
+  expect(checkLandmarksConfidence([{ x: NaN, y: 0, visibility: 1 }], [0], 0.5).ok).toBe(false);
+  const fsm = new ExerciseRepFiniteStateMachine(EXERCISE_MAP['bicep-curl'].poseConfig);
+  for (let i = 0; i < 10; i++) fsm.step(buildSyntheticFrame('bicep-curl', 0), i * 100);
+  expect(fsm.getPhase()).not.toBe('idle');
+  fsm.step([], 2000);
+  expect(fsm.getPhase()).toBe('idle');
+  expect(fsm.getRepCount()).toBe(0);
+});
+
 function makeLandmarkSet(overrides: Record<number, LandmarkPoint>): LandmarkPoint[] {
   const arr: LandmarkPoint[] = Array.from({ length: 33 }, () => ({
     x: 0.5,

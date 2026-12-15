@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { EXERCISES } from '@/data/exercises';
 import { useAppStore } from '@/store/useAppStore';
@@ -6,9 +6,12 @@ import { App } from '@/App';
 
 describe('FitSim AI Core User Flows', () => {
   beforeEach(() => {
+    // Component/store tests must never write to a running developer API.
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Offline unit test')));
     useAppStore.getState().wipeAllUserData();
     window.history.pushState({}, '', '/');
   });
+  afterEach(() => vi.unstubAllGlobals());
 
   it('seeds at least 19 complete exercises with required fields', () => {
     expect(EXERCISES.length).toBeGreaterThanOrEqual(19);

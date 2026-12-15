@@ -47,7 +47,7 @@ def deterministic_coach_fallback(user_message: str, context: Dict[str, Any] | No
     if matched:
         ex = matched[0]
         steps = " ".join(ex.get("instructions") or [])
-        alts = ", ".join(ex.get("alternatives") or ["bodyweight variations"])
+        alts = ", ".join(ex.get("alternatives") or []) or "No matching catalog alternatives for your constraints"
         return (
             f"{ex['name']} ({ex.get('difficulty', 'general')}): {steps} "
             f"Breathing: {ex.get('breathing_guidance', 'Exhale on exertion.')} "
@@ -57,12 +57,12 @@ def deterministic_coach_fallback(user_message: str, context: Dict[str, Any] | No
     if "squat" in lower:
         return (
             "Barbell Squat Cues: Set feet shoulder-width with toes angled 10-25° out, brace your trunk 360° before descending, "
-            "track knees in line with toes to parallel depth, and drive evenly through midfoot. Alternatives: Leg Press or Lunges."
+            "track knees in line with toes to parallel depth, and drive evenly through midfoot. Choose alternatives from the filtered planner list."
         )
     if "alternative" in lower or "replace" in lower or "swap" in lower:
         return (
-            f"With your equipment ({', '.join(equipment)}), reliable swaps include Push-Ups or Dumbbell Fly for Bench Press, "
-            "Lunges or Leg Press for Barbell Squat, and Lat Pulldown or Bent-Over Row for Pull-Ups."
+            f"Exercises matching your recorded equipment and level: {', '.join(ctx.get('eligibleExerciseNames') or []) or 'none in the current catalog'}. "
+            "Choose a replacement for the same movement pattern; these filters are not a medical assessment."
         )
     if "summarize" in lower or "progress" in lower or "plan" in lower:
         plan_name = ctx.get("activePlanName") or "your active training split"

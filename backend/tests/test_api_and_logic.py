@@ -1,21 +1,35 @@
 import os
 import uuid
+import time
+import tempfile
+from pathlib import Path
 import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-os.environ["DATABASE_URL"] = "sqlite:///./test_fitsim.db"
+_test_directory = tempfile.TemporaryDirectory(prefix="fitsim-pytest-")
+os.environ["DATABASE_URL"] = f"sqlite:///{(Path(_test_directory.name) / 'test.db').as_posix()}"
 os.environ["SUPABASE_JWT_SECRET"] = "test-super-secret-signing-key-for-ci"
+os.environ["SUPABASE_URL"] = ""
 os.environ["ALLOW_DEV_FALLBACK_AUTH"] = "false"
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["APP_ENV"] = "development"
 
 from app.core.config import get_settings  # noqa: E402
 from app.db.session import Base, engine  # noqa: E402
 from app.main import app  # noqa: E402
 
 
+@pytest.fixture(scope="session", autouse=True)
+def cleanup_test_database():
+    yield
+    engine.dispose()
+    _test_directory.cleanup()
+
+
 def make_bearer(user_id: uuid.UUID) -> dict:
     token = jwt.encode(
-        {"sub": str(user_id), "role": "authenticated"},
+        {"sub": str(user_id), "role": "authenticated", "aud": "authenticated", "exp": int(time.time()) + 3600},
         "test-super-secret-signing-key-for-ci",
         algorithm="HS256",
     )
@@ -24,6 +38,8 @@ def make_bearer(user_id: uuid.UUID) -> dict:
 
 @pytest.fixture(autouse=True)
 def reset_db():
+    from app.core.security import _RATE_LIMIT_BUCKETS
+    _RATE_LIMIT_BUCKETS.clear()
     get_settings.cache_clear()
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
@@ -198,3 +214,172 @@ def test_coach_safety_guardrails_and_fallback():
         body = pain_res.json()
         assert body["safety_flagged"] is True
         assert "stop" in body["reply"].lower()
+
+
+def test_duplicate_email_and_owned_session_references():
+    a, b = make_bearer(uuid.uuid4()), make_bearer(uuid.uuid4())
+    with TestClient(app) as client:
+        assert client.put('/api/v1/profile', json={'email': 'unique@example.test'}, headers=a).status_code == 200
+        assert client.put('/api/v1/profile', json={'email': 'unique@example.test'}, headers=b).status_code == 409
+        plan = client.post('/api/v1/workout-plans/generate', json={}, headers=a).json()
+        assert client.post('/api/v1/workout-sessions', json={'title': 'Bad', 'plan_id': plan['id']}, headers=b).status_code == 404
+        assert client.post('/api/v1/workout-sessions', json={'title': 'Bad', 'day_id': plan['days'][0]['id']}, headers=a).status_code == 422
+
+
+def test_idempotent_workout_retries():
+    headers = make_bearer(uuid.uuid4())
+    sid, set_id = str(uuid.uuid4()), str(uuid.uuid4())
+    with TestClient(app) as client:
+        payload = {'id': sid, 'title': 'Retry test'}
+        for _ in range(2):
+            assert client.post('/api/v1/workout-sessions', json=payload, headers=headers).status_code == 201
+        data = {'id': set_id, 'exercise_slug': 'barbell-squat', 'set_number': 1, 'reps': 5, 'weight_kg': 40}
+        for _ in range(2):
+            response = client.post(f'/api/v1/workout-sessions/{sid}/sets', json=data, headers=headers)
+            assert response.status_code == 201
+            assert response.json()['total_volume_kg'] == 200
+        assert client.post(f'/api/v1/workout-sessions/{sid}/sets', json={**data, 'reps': 6}, headers=headers).status_code == 409
+        for _ in range(2):
+            assert client.post(f'/api/v1/workout-sessions/{sid}/complete', json={'duration_seconds': 200}, headers=headers).status_code == 200
+        history = client.get('/api/v1/workout-sessions', headers=headers).json()
+        assert len(history) == 1 and len(history[0]['sets']) == 1
+
+
+def test_delete_owned_data_preserves_other_accounts():
+    from app.db.models import Profile, WorkoutPlan, WorkoutSession, WorkoutSet, AiConversation, AiMessage
+    from app.db.session import SessionLocal
+    user_a, user_b = uuid.uuid4(), uuid.uuid4()
+    with TestClient(app) as client:
+        for uid in (user_a, user_b):
+            headers = make_bearer(uid)
+            client.post('/api/v1/workout-plans/generate', json={}, headers=headers)
+            sid = client.post('/api/v1/workout-sessions', json={'title': 'Owned'}, headers=headers).json()['id']
+            client.post(f'/api/v1/workout-sessions/{sid}/sets', json={'exercise_slug': 'push-up', 'set_number': 1, 'reps': 10}, headers=headers)
+            client.post('/api/v1/coach/chat', json={'message': 'Explain squat'}, headers=headers)
+        assert client.delete('/api/v1/profile', headers=make_bearer(user_a)).status_code == 200
+        with SessionLocal() as db:
+            assert db.get(Profile, user_a) is None
+            assert db.get(Profile, user_b) is not None
+            for model in (WorkoutPlan, WorkoutSession, WorkoutSet, AiConversation):
+                assert db.query(model).filter(model.user_id == user_a).count() == 0
+                assert db.query(model).filter(model.user_id == user_b).count() == 1
+            assert db.query(AiMessage).count() == 2
+
+
+def test_migration_parity(tmp_path):
+    import subprocess
+    import sys
+    env = {**os.environ, 'DATABASE_URL': f"sqlite:///{(tmp_path / 'migration.db').as_posix()}"}
+    for args in (['upgrade', 'head'], ['check']):
+        result = subprocess.run([sys.executable, '-m', 'alembic', *args], env=env, capture_output=True, text=True)
+        assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_plan_day_edits_are_persisted_and_owned():
+    owner, other = make_bearer(uuid.uuid4()), make_bearer(uuid.uuid4())
+    with TestClient(app) as client:
+        plan = client.post('/api/v1/workout-plans/generate', json={}, headers=owner).json()
+        day = next(d for d in plan['days'] if d['exercises'])
+        path = f"/api/v1/workout-plans/{plan['id']}/days/{day['id']}"
+        data = {'exercises': [{**day['exercises'][0], 'sets': 4}]}
+        assert client.put(path, json=data, headers=other).status_code == 404
+        response = client.put(path, json=data, headers=owner)
+        assert response.status_code == 200, response.text
+        saved = client.get(f"/api/v1/workout-plans/{plan['id']}", headers=owner).json()
+        assert next(d for d in saved['days'] if d['id'] == day['id'])['exercises'][0]['sets'] == 4
+
+
+def test_timed_hold_is_not_repetitions_or_weighted_volume():
+    headers = make_bearer(uuid.uuid4())
+    with TestClient(app) as client:
+        sid = client.post('/api/v1/workout-sessions', json={'title': 'Holds'}, headers=headers).json()['id']
+        payload = {'id': str(uuid.uuid4()), 'exercise_slug': 'plank', 'set_number': 1, 'reps': 0, 'duration_seconds': 40}
+        for _ in range(2):
+            response = client.post(f'/api/v1/workout-sessions/{sid}/sets', json=payload, headers=headers)
+            assert response.status_code == 201, response.text
+            assert response.json()['total_volume_kg'] == 0
+        history = client.get('/api/v1/workout-sessions', headers=headers).json()[0]
+        assert len(history['sets']) == 1
+        assert history['sets'][0]['duration_seconds'] == 40
+        assert history['sets'][0]['reps'] == 0
+        assert client.post(f'/api/v1/workout-sessions/{sid}/sets', json={**payload, 'reps': 40}, headers=headers).status_code == 422
+
+
+def test_shared_recommendation_contract():
+    import json
+    from app.services.recommendation import build_deterministic_plan
+    cases = json.loads((Path(__file__).resolve().parents[2] / 'frontend/src/test/fixtures/recommendation_cases.json').read_text())
+    with TestClient(app) as client:
+        catalog = client.get('/api/v1/exercises').json()['items']
+    for fixture in cases:
+        plan = build_deterministic_plan(exercises_catalog=catalog, goal='general_fitness', experience_level='beginner',
+            available_equipment=fixture['equipment'], preferred_days=['Mon'], session_duration_minutes=45,
+            exercise_preferences=[], physical_limitations=fixture['limitations'], split_type='custom', custom_exercise_slugs=fixture['custom'])
+        assert [e['exercise_slug'] for e in plan['days'][0]['exercises']] == fixture['expected'], fixture['name']
+
+
+def test_auth_rejects_missing_expiry_expired_and_wrong_audience():
+    base = {'sub': str(uuid.uuid4()), 'role': 'authenticated', 'aud': 'authenticated', 'exp': int(time.time()) + 600}
+    invalid = [{k: v for k, v in base.items() if k != 'exp'}, {**base, 'exp': 1}, {**base, 'aud': 'other'}]
+    with TestClient(app) as client:
+        for claims in invalid:
+            token = jwt.encode(claims, 'test-super-secret-signing-key-for-ci', algorithm='HS256')
+            assert client.get('/api/v1/profile', headers={'Authorization': f'Bearer {token}'}).status_code == 401
+
+
+def test_stable_plan_and_summary_ids():
+    headers = make_bearer(uuid.uuid4())
+    with TestClient(app) as client:
+        plan = {'id': str(uuid.uuid4()), 'day_ids': [str(uuid.uuid4()) for _ in range(7)]}
+        first = client.post('/api/v1/workout-plans/generate', json=plan, headers=headers)
+        second = client.post('/api/v1/workout-plans/generate', json=plan, headers=headers)
+        assert first.status_code == second.status_code == 201
+        assert [d['id'] for d in first.json()['days']] == plan['day_ids']
+        assert len(client.get('/api/v1/workout-plans', headers=headers).json()) == 1
+        pose = {'id': str(uuid.uuid4()), 'exercise_slug': 'push-up', 'total_reps': 5, 'valid_reps': 5, 'average_confidence': 0.9, 'duration_seconds': 60}
+        for _ in range(2):
+            assert client.post('/api/v1/pose-summaries', json=pose, headers=headers).status_code == 201
+        assert len(client.get('/api/v1/pose-summaries', headers=headers).json()) == 1
+        assert client.post('/api/v1/pose-summaries', json={**pose, 'valid_reps': 6}, headers=headers).status_code == 422
+
+
+def test_concurrent_set_retries_do_not_duplicate_volume():
+    from concurrent.futures import ThreadPoolExecutor
+    headers = make_bearer(uuid.uuid4())
+    with TestClient(app) as client:
+        sid = client.post('/api/v1/workout-sessions', json={'title': 'Concurrent'}, headers=headers).json()['id']
+        data = {'id': str(uuid.uuid4()), 'exercise_slug': 'bicep-curl', 'set_number': 1, 'reps': 5, 'weight_kg': 10}
+        def send(_):
+            return client.post(f'/api/v1/workout-sessions/{sid}/sets', json=data, headers=headers).status_code
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            assert list(pool.map(send, range(4))) == [201] * 4
+        saved = client.get('/api/v1/workout-sessions', headers=headers).json()[0]
+        assert len(saved['sets']) == 1 and saved['total_volume_kg'] == 50
+
+
+def test_asymmetric_auth_verifies_issuer_and_audience(monkeypatch):
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from types import SimpleNamespace
+    from app.core import security
+    from app.core.config import Settings
+    from fastapi import HTTPException
+    private = ec.generate_private_key(ec.SECP256R1())
+    monkeypatch.setattr(security, '_jwks_client', lambda _: SimpleNamespace(
+        get_signing_key_from_jwt=lambda _: SimpleNamespace(key=private.public_key())))
+    settings = Settings(supabase_url='https://project.example', supabase_jwt_secret='')
+    uid = uuid.uuid4()
+    claims = {'sub': str(uid), 'aud': 'authenticated', 'exp': int(time.time()) + 600, 'iss': 'https://project.example/auth/v1'}
+    token = jwt.encode(claims, private, algorithm='ES256')
+    assert security.verify_supabase_jwt(f'Bearer {token}', None, settings) == uid
+    bad = jwt.encode({**claims, 'iss': 'https://other.example/auth/v1'}, private, algorithm='ES256')
+    with pytest.raises(HTTPException) as error:
+        security.verify_supabase_jwt(f'Bearer {bad}', None, settings)
+    assert error.value.status_code == 401
+
+
+def test_production_requires_migrations(monkeypatch):
+    import app.main as main
+    monkeypatch.setattr(main.settings, 'app_env', 'production')
+    with pytest.raises(RuntimeError, match='migrations are required'):
+        with TestClient(app):
+            pass

@@ -1,6 +1,6 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import { supabase } from '@/lib/supabase';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'framer-motion';
 import { AppShell } from '@/components/layout/AppShell';
 import { Skeleton } from '@/components/ui/Primitives';
@@ -55,14 +55,6 @@ const SettingsPage = lazy(() =>
   import('@/pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 60_000,
-      retry: 1,
-    },
-  },
-});
 
 function PageLoadingFallback() {
   return (
@@ -103,11 +95,29 @@ function AppLayoutRoute() {
 
 export function App() {
   const reducedMotionOverride = useAppStore((s) => s.reducedMotionOverride);
+  const accountId = useAppStore((s) => s.profile?.id);
+  const authenticated = useAppStore((s) => s.isAuthenticated);
+  const demoMode = useAppStore((s) => s.isDemoMode);
+  useEffect(() => {
+    if (authenticated && !demoMode) void useAppStore.getState().hydrateFromBackend();
+  }, [accountId, authenticated, demoMode]);
+  useEffect(() => {
+    if (!supabase) return;
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      const state = useAppStore.getState();
+      if (state.isDemoMode) return;
+      if (!session || (state.profile && session.user.id !== state.profile.id)) {
+        localStorage.removeItem('fitsim_access_token');
+        useAppStore.setState({ isAuthenticated: false, activeWorkout: null });
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <>
       <MotionConfig reducedMotion={reducedMotionOverride ? 'always' : 'user'}>
-        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <BrowserRouter>
           <Suspense fallback={<PageLoadingFallback />}>
             <Routes>
               <Route path="/" element={<LandingPage />} />
@@ -122,6 +132,7 @@ export function App() {
                 <Route element={<AppLayoutRoute />}>
                   <Route path="/dashboard" element={<DashboardPage />} />
                   <Route path="/workout-planner" element={<WorkoutPlannerPage />} />
+                  <Route path="/programs" element={<Navigate to="/workout-planner" replace />} />
                   <Route path="/exercise-library" element={<ExerciseLibraryPage />} />
                   <Route path="/exercise/:id" element={<ExerciseDetailPage />} />
                   <Route path="/simulation/:id" element={<SimulationStudioPage />} />
@@ -140,7 +151,7 @@ export function App() {
           </Suspense>
         </BrowserRouter>
       </MotionConfig>
-    </QueryClientProvider>
+    </>
   );
 }
 

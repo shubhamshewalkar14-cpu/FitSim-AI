@@ -1,4 +1,5 @@
 from typing import Dict, List, Optional, Sequence
+import math
 
 WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
@@ -72,11 +73,7 @@ def _is_safe_for_limitations(slug: str, limitations: str) -> bool:
 
 
 def _equipment_matches(ex_equipment: Sequence[str], available: Sequence[str], bodyweight_only: bool) -> bool:
-    if bodyweight_only:
-        return "bodyweight" in ex_equipment
-    eff = set(available) if available else {"bodyweight"}
-    if "bodyweight" in ex_equipment and "bodyweight" in eff:
-        return True
+    eff = {"bodyweight"} if bodyweight_only or not available else set(available)
     return all(req in eff for req in ex_equipment)
 
 
@@ -155,15 +152,20 @@ def build_deterministic_plan(
     custom_name: Optional[str] = None,
     custom_exercise_slugs: Optional[List[str]] = None,
     last_difficulty: Optional[str] = None,
+    exercise_difficulties: Optional[Dict[str, str]] = None,
 ) -> Dict:
     active_days = preferred_days or ["Mon", "Wed", "Fri"]
     split = split_type or infer_split(len(active_days), available_equipment, experience_level)
     goal_cfg = GOAL_CONFIG.get(goal, GOAL_CONFIG["general_fitness"])
     level_cfg = LEVEL_BOUNDS.get(experience_level, LEVEL_BOUNDS["beginner"])
-    max_ex = max(3, min(level_cfg["max_exercises"], round(session_duration_minutes / 10)))
+    max_ex = max(3, min(level_cfg["max_exercises"], math.floor(session_duration_minutes / 10 + 0.5)))
     bw_only = split == "bodyweight"
 
     by_slug = {ex["slug"]: ex for ex in exercises_catalog}
+    def eligible(ex):
+        return (_equipment_matches(ex["equipment"], available_equipment, bw_only)
+                and _is_safe_for_limitations(ex["slug"], physical_limitations)
+                and not (experience_level == "beginner" and ex["difficulty"] == "advanced"))
     pref_lower = [p.lower() for p in exercise_preferences]
     days_out: List[Dict] = []
     ordinal = 0
@@ -187,7 +189,7 @@ def build_deterministic_plan(
         ordinal += 1
 
         if split == "custom" and custom_exercise_slugs:
-            chosen = [by_slug[s] for s in custom_exercise_slugs if s in by_slug][:max_ex]
+            chosen = [by_slug[s] for s in custom_exercise_slugs if s in by_slug and eligible(by_slug[s])][:max_ex]
         else:
             candidates = [
                 ex
@@ -197,15 +199,6 @@ def build_deterministic_plan(
                 and not (experience_level == "beginner" and ex["difficulty"] == "advanced")
                 and any(m in blueprint["muscles"] for m in ex["primary_muscles"])
             ]
-            if len(candidates) < 2:
-                candidates = [
-                    ex
-                    for ex in exercises_catalog
-                    if ("bodyweight" in ex["equipment"] or _equipment_matches(ex["equipment"], available_equipment, False))
-                    and _is_safe_for_limitations(ex["slug"], physical_limitations)
-                    and any(m in blueprint["muscles"] for m in ex["primary_muscles"])
-                ]
-
             def score_ex(ex: Dict) -> int:
                 s = 0
                 if len(ex["primary_muscles"]) + len(ex["secondary_muscles"]) >= 3:
@@ -249,10 +242,17 @@ def build_deterministic_plan(
                     "rest_seconds": goal_cfg["rest_seconds"] if is_compound else max(45, goal_cfg["rest_seconds"] - 30),
                     "intensity_guidance": goal_cfg["intensity"],
                     "target_muscles": ex["primary_muscles"],
-                    "alternatives": ex["alternatives"],
-                    "progression_note": compute_progression_note(last_difficulty),
+                    "alternatives": [s for s in ex["alternatives"] if s in by_slug and eligible(by_slug[s])],
+                    "progression_note": compute_progression_note(exercise_difficulties.get(ex["slug"]) if exercise_difficulties is not None else last_difficulty),
                 }
             )
+
+        def estimate_minutes():
+            return math.ceil((300 + sum(ex['sets'] * ex['target_reps'] *
+                (1 if by_slug[ex['exercise_slug']]['movement_pattern'] == 'core_stability' else 3) +
+                max(0, ex['sets'] - 1) * ex['rest_seconds'] + 60 for ex in planned)) / 60)
+        while len(planned) > 1 and estimate_minutes() > session_duration_minutes:
+            planned.pop()
 
         days_out.append(
             {
@@ -260,8 +260,8 @@ def build_deterministic_plan(
                 "day_name": day_name,
                 "title": blueprint["title"],
                 "is_rest_day": False,
-                "warmup_guidance": blueprint["warmup"],
-                "estimated_minutes": session_duration_minutes,
+                "warmup_guidance": ('Warm-up selection needs review against your stated limitations; no automatic movement-specific warm-up is prescribed.' if physical_limitations.strip() else blueprint["warmup"]),
+                "estimated_minutes": estimate_minutes(),
                 "exercises": planned,
             }
         )

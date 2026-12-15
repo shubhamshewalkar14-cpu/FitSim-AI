@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/Primitives';
 import { EXERCISE_MAP } from '@/data/exercises';
+import { TRAINING_GUIDANCE } from '@/data/trainingGuidance';
 import { useAppStore } from '@/store/useAppStore';
 import { SimulationCanvas } from '@/components/simulation/SimulationCanvas';
 
@@ -20,6 +21,8 @@ export function ExerciseDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const startQuickWorkoutSession = useAppStore((s) => s.startQuickWorkoutSession);
+  const level = useAppStore((s) => s.profile?.experienceLevel ?? 'beginner');
+  const guidance = TRAINING_GUIDANCE[level];
   const exercise = id ? EXERCISE_MAP[id] : undefined;
 
   if (!exercise) {
@@ -85,6 +88,13 @@ export function ExerciseDetailPage() {
         <Card className="lg:col-span-2 space-y-6">
           <div className="studio-surface mb-6 rounded-2xl"><SimulationCanvas exercise={exercise} compact /></div>
           <CardTitle>Step-by-Step Technique</CardTitle>
+          <section className="rounded-xl border border-line p-3 text-sm">
+            <h3 className="font-semibold">{level}: {guidance.focus}</h3>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              {guidance.steps.map((step) => <li key={step}>{step}</li>)}
+            </ul>
+            <p className="mt-2 text-xs text-muted">Learning checklist; not a professionally reviewed individual training plan.</p>
+          </section>
           <ol className="space-y-3 text-sm">
             {exercise.instructions.map((step, i) => (
               <li key={i} className="flex items-start gap-3">

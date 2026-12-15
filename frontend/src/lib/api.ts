@@ -19,10 +19,12 @@ const API_BASE_URL =
 async function getAuthHeaders(devUserId?: string): Promise<Record<string, string>> {
   if (supabase) {
     const { data } = await supabase.auth.getSession();
+    if (devUserId && data.session?.user.id !== devUserId) throw new Error('Account changed; sync paused.');
     const token = data.session?.access_token;
     if (token) {
       return { Authorization: `Bearer ${token}` };
     }
+    return {}; // Never reuse another identity when hosted auth is configured.
   }
   const localToken = localStorage.getItem('fitsim_access_token');
   if (localToken) {
@@ -51,7 +53,7 @@ async function request<T>(
   const authHeaders = await getAuthHeaders(devUserId);
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
-    signal,
+    signal: signal ?? AbortSignal.timeout(20_000),
     headers: {
       'Content-Type': 'application/json',
       ...authHeaders,
@@ -119,6 +121,9 @@ interface BackendPlanDto {
 }
 
 interface BackendSessionDto {
+  plan_id?: string | null;
+  day_id?: string | null;
+  notes?: string;
   id: string;
   title: string;
   status: 'in_progress' | 'paused' | 'completed';
@@ -128,6 +133,8 @@ interface BackendSessionDto {
   perceived_difficulty?: 'easy' | 'moderate' | 'hard' | 'very_hard';
   total_volume_kg: number;
   sets: Array<{
+    duration_seconds?: number | null;
+    completed_at?: string;
     id: string;
     exercise_slug: string;
     set_number: number;
@@ -198,6 +205,9 @@ export function mapPlanFromBackend(dto: BackendPlanDto): WorkoutPlan {
 
 export function mapSessionFromBackend(dto: BackendSessionDto): WorkoutSessionRecord {
   return {
+    planId: dto.plan_id ?? undefined,
+    dayId: dto.day_id ?? undefined,
+    notes: dto.notes,
     id: dto.id,
     title: dto.title,
     status: dto.status,
@@ -207,13 +217,14 @@ export function mapSessionFromBackend(dto: BackendSessionDto): WorkoutSessionRec
     perceivedDifficulty: dto.perceived_difficulty,
     totalVolumeKg: dto.total_volume_kg,
     sets: dto.sets.map((s) => ({
+      durationSeconds: s.duration_seconds ?? undefined,
       id: s.id,
       exerciseId: s.exercise_slug,
       setNumber: s.set_number,
       reps: s.reps,
       weightKg: s.weight_kg,
       trackingSource: s.tracking_source,
-      completedAt: dto.completed_at ?? dto.started_at,
+      completedAt: s.completed_at ?? dto.completed_at ?? dto.started_at,
     })),
   };
 }
@@ -261,6 +272,8 @@ export const apiClient = {
 
   generateWorkoutPlan: async (
     payload: {
+      id?: string;
+      dayIds?: string[];
       splitType?: string;
       customName?: string;
       customExerciseIds?: string[];
@@ -273,6 +286,8 @@ export const apiClient = {
         method: 'POST',
         body: JSON.stringify({
           split_type: payload.splitType,
+          id: payload.id,
+          day_ids: payload.dayIds,
           custom_name: payload.customName,
           custom_exercise_slugs: payload.customExerciseIds,
         }),
@@ -316,8 +331,19 @@ export const apiClient = {
       devUserId
     ),
 
+  updateWorkoutDay: async (planId: string, day: WorkoutDay, devUserId?: string) => {
+    const dto = await request<BackendPlanDto>(`/workout-plans/${planId}/days/${day.id}`, {
+      method: 'PUT', body: JSON.stringify({ exercises: day.exercises.map((ex) => ({
+        exercise_slug: ex.exerciseId, sets: ex.sets, rep_range: ex.repRange,
+        target_reps: ex.targetReps, rest_seconds: ex.restSeconds,
+        intensity_guidance: ex.intensityGuidance, progression_note: ex.progressionNote,
+      })) }),
+    }, undefined, devUserId);
+    return mapPlanFromBackend(dto);
+  },
+
   createSession: (
-    payload: { title: string; planId?: string; dayId?: string },
+    payload: { id?: string; title: string; planId?: string; dayId?: string },
     devUserId?: string
   ) =>
     request<{ id: string; title: string; status: string; started_at: string }>(
@@ -325,6 +351,7 @@ export const apiClient = {
       {
         method: 'POST',
         body: JSON.stringify({
+          id: payload.id,
           title: payload.title,
           plan_id: payload.planId,
           day_id: payload.dayId,
@@ -338,13 +365,19 @@ export const apiClient = {
     devUserId?: string,
     signal?: AbortSignal
   ): Promise<WorkoutSessionRecord[]> => {
-    const dtos = await request<BackendSessionDto[]>('/workout-sessions', {}, signal, devUserId);
-    return dtos.map(mapSessionFromBackend);
+    const sessions: WorkoutSessionRecord[] = [];
+    for (let offset = 0; ; offset += 100) {
+      const dtos = await request<BackendSessionDto[]>(`/workout-sessions?limit=100&offset=${offset}`, {}, signal, devUserId);
+      sessions.push(...dtos.map(mapSessionFromBackend));
+      if (dtos.length < 100) return sessions;
+    }
   },
 
   addSessionSet: (
     sessionId: string,
     payload: {
+      id?: string;
+      durationSeconds?: number;
       exerciseId: string;
       setNumber: number;
       reps: number;
@@ -359,8 +392,10 @@ export const apiClient = {
       {
         method: 'POST',
         body: JSON.stringify({
+          id: payload.id,
           exercise_slug: payload.exerciseId,
           set_number: payload.setNumber,
+          duration_seconds: payload.durationSeconds,
           reps: payload.reps,
           weight_kg: payload.weightKg,
           rpe: payload.rpe,
@@ -391,7 +426,7 @@ export const apiClient = {
     ),
 
   savePoseSummary: (
-    payload: Omit<PoseSessionSummary, 'id' | 'createdAt'>,
+    payload: Omit<PoseSessionSummary, 'createdAt'>,
     devUserId?: string
   ) =>
     request<{ id: string; created_at: string }>(
@@ -401,6 +436,7 @@ export const apiClient = {
         body: JSON.stringify({
           exercise_slug: payload.exerciseId,
           total_reps: payload.totalReps,
+          id: payload.id,
           valid_reps: payload.validReps,
           average_confidence: payload.averageConfidence,
           form_feedback_items: payload.formFeedbackItems,
@@ -410,6 +446,19 @@ export const apiClient = {
       undefined,
       devUserId
     ),
+
+  getPoseSummaries: async (user?: string): Promise<PoseSessionSummary[]> => {
+    const all: PoseSessionSummary[] = [];
+    for (let offset = 0; ; offset += 100) {
+      const rows = await request<Array<{ id: string; exercise_slug: string; total_reps: number; valid_reps: number;
+        average_confidence: number; form_feedback_items: string[]; duration_seconds: number; created_at: string }>>(
+        `/pose-summaries?limit=100&offset=${offset}`, {}, undefined, user);
+      all.push(...rows.map((r) => ({ id: r.id, exerciseId: r.exercise_slug, totalReps: r.total_reps,
+        validReps: r.valid_reps, averageConfidence: r.average_confidence, formFeedbackItems: r.form_feedback_items,
+        durationSeconds: r.duration_seconds, createdAt: r.created_at })));
+      if (rows.length < 100) return all;
+    }
+  },
 
   getBodyMeasurements: async (
     devUserId?: string,
@@ -426,12 +475,12 @@ export const apiClient = {
     }));
   },
 
-  addBodyMeasurement: (weightKg: number, notes = '', devUserId?: string) =>
+  addBodyMeasurement: (weightKg: number, notes = '', devUserId?: string, id?: string) =>
     request<{ id: string; weight_kg: number }>(
       '/analytics/progress',
       {
         method: 'POST',
-        body: JSON.stringify({ weight_kg: weightKg, notes }),
+        body: JSON.stringify({ id, weight_kg: weightKg, notes }),
       },
       undefined,
       devUserId
@@ -441,7 +490,8 @@ export const apiClient = {
     message: string,
     context?: Record<string, unknown>,
     signal?: AbortSignal,
-    devUserId?: string
+    devUserId?: string,
+    conversationId?: string
   ): Promise<{
     conversationId: string;
     reply: string;
@@ -459,7 +509,7 @@ export const apiClient = {
       '/coach/chat',
       {
         method: 'POST',
-        body: JSON.stringify({ message, context }),
+        body: JSON.stringify({ message, context, conversation_id: conversationId }),
       },
       signal,
       devUserId

@@ -1,9 +1,24 @@
 import { describe, expect, it } from 'vitest';
+import { EXERCISE_MAP } from '@/data/exercises';
+import { createDemoProfile } from '@/data/demoData';
 import {
   computeConservativeProgressionNote,
   generateDeterministicWorkoutPlan,
   inferRecommendedSplit,
 } from '@/engine/workoutRecommendation';
+
+it('keeps equipment and level restrictions on custom plans and alternatives', () => {
+  const profile = { ...createDemoProfile(), availableEquipment: ['bodyweight' as const], experienceLevel: 'beginner' as const };
+  for (const splitType of ['bodyweight', 'custom'] as const) {
+    const plan = generateDeterministicWorkoutPlan({ profile, splitType, customExerciseIds: ['pull-up', 'push-up', 'barbell-squat'] });
+    for (const day of plan.days) for (const planned of day.exercises) {
+      for (const id of [planned.exerciseId, ...planned.alternatives]) {
+        expect(EXERCISE_MAP[id].equipment.every((e) => e === 'bodyweight')).toBe(true);
+        expect(EXERCISE_MAP[id].difficulty).not.toBe('advanced');
+      }
+    }
+  }
+});
 
 describe('Deterministic Workout Recommendation Engine', () => {
   it('selects bodyweight split when only bodyweight equipment is available', () => {

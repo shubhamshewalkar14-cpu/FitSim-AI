@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 FitnessGoal = Literal["muscle_gain", "fat_loss", "strength", "general_fitness", "endurance"]
@@ -43,9 +43,17 @@ class ProfileResponse(BaseModel):
 
 
 class PlanGenerateRequest(BaseModel):
+    id: Optional[uuid.UUID] = None
+    day_ids: Optional[List[uuid.UUID]] = Field(default=None, min_length=7, max_length=7)
     split_type: Optional[SplitType] = None
     custom_name: Optional[str] = Field(default=None, max_length=140)
     custom_exercise_slugs: Optional[List[str]] = None
+
+    @model_validator(mode='after')
+    def unique_day_ids(self):
+        if self.day_ids and len(set(self.day_ids)) != 7:
+            raise ValueError('Day identifiers must be unique.')
+        return self
 
 
 class PlanUpdateRequest(BaseModel):
@@ -53,19 +61,45 @@ class PlanUpdateRequest(BaseModel):
     is_active: Optional[bool] = None
 
 
+class PlannedExerciseUpdate(BaseModel):
+    exercise_slug: str = Field(min_length=1, max_length=80)
+    sets: int = Field(ge=1, le=20)
+    rep_range: str = Field(max_length=30)
+    target_reps: int = Field(ge=1, le=500)
+    rest_seconds: int = Field(ge=0, le=900)
+    intensity_guidance: str = Field(default='', max_length=160)
+    progression_note: str = Field(default='', max_length=1000)
+
+
+class PlanDayUpdateRequest(BaseModel):
+    exercises: List[PlannedExerciseUpdate] = Field(max_length=30)
+
+
 class SessionCreateRequest(BaseModel):
+    id: Optional[uuid.UUID] = None
     plan_id: Optional[uuid.UUID] = None
     day_id: Optional[uuid.UUID] = None
     title: str = Field(min_length=1, max_length=160)
 
 
 class SetCreateRequest(BaseModel):
+    id: Optional[uuid.UUID] = None
     exercise_slug: str = Field(min_length=1, max_length=80)
     set_number: int = Field(ge=1, le=50)
-    reps: int = Field(ge=1, le=500)
+    reps: int = Field(ge=0, le=500)
+    duration_seconds: Optional[int] = Field(default=None, ge=1, le=3600)
     weight_kg: float = Field(default=0.0, ge=0.0, le=1000.0)
     rpe: Optional[float] = Field(default=None, ge=1.0, le=10.0)
     tracking_source: Literal["manual", "live_pose"] = "manual"
+
+    @model_validator(mode='after')
+    def validate_measurement(self):
+        if self.duration_seconds is not None:
+            if self.reps != 0 or self.weight_kg != 0:
+                raise ValueError('Timed holds require zero reps and external load.')
+        elif self.reps < 1:
+            raise ValueError('Repetition sets require at least one rep.')
+        return self
 
 
 class SessionCompleteRequest(BaseModel):
@@ -75,6 +109,7 @@ class SessionCompleteRequest(BaseModel):
 
 
 class PoseSummaryCreateRequest(BaseModel):
+    id: Optional[uuid.UUID] = None
     exercise_slug: str = Field(min_length=1, max_length=80)
     total_reps: int = Field(ge=0, le=1000)
     valid_reps: int = Field(ge=0, le=1000)
@@ -82,8 +117,15 @@ class PoseSummaryCreateRequest(BaseModel):
     form_feedback_items: List[str] = Field(default_factory=list)
     duration_seconds: int = Field(ge=0, le=86400)
 
+    @model_validator(mode='after')
+    def valid_counts(self):
+        if self.valid_reps > self.total_reps:
+            raise ValueError('Valid reps cannot exceed total reps.')
+        return self
+
 
 class BodyMeasurementCreateRequest(BaseModel):
+    id: Optional[uuid.UUID] = None
     weight_kg: float = Field(ge=25.0, le=300.0)
     notes: str = Field(default="", max_length=400)
 

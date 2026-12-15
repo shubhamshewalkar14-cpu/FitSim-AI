@@ -195,6 +195,7 @@ export interface WorkoutPlan {
 }
 
 export interface LoggedSet {
+  durationSeconds?: number;
   id: string;
   exerciseId: string;
   setNumber: number;

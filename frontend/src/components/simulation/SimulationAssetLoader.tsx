@@ -36,7 +36,7 @@ export interface LoadedSkeletalSimulationAsset {
 
 const EMPTY_VALIDATION = (reason: string, status: AssetValidationReport['status'] = 'not_found'): AssetValidationReport => ({
   status,
-  isProductionReady: false,
+  isStructurallyCompatible: false,
   issues: [reason],
   warnings: [],
   stats: {
@@ -259,7 +259,7 @@ export function useSimulationAssetLoader({
                 exerciseManifest.animationNames.some(
                   (name) => c.name.toLowerCase() === name.toLowerCase()
                 )
-              ) ?? animFetch.gltf.animations[0];
+              ) ?? null;
             const srcInspect = inspectSkeleton(animFetch.gltf.scene);
             if (srcInspect.heightMeters > 0.4) {
               sourceHeight = srcInspect.heightMeters;
@@ -276,7 +276,7 @@ export function useSimulationAssetLoader({
             exerciseManifest.animationNames.some(
               (name) => c.name.toLowerCase() === name.toLowerCase()
             )
-          ) ?? avatarFetch.gltf.animations[0];
+          ) ?? null;
       }
 
       const retargeted = rawClip
@@ -301,7 +301,7 @@ export function useSimulationAssetLoader({
 
       if (controller.signal.aborted) return;
 
-      if (!validation.isProductionReady) {
+      if (!validation.isStructurallyCompatible) {
         disposeThreeObject(clonedAvatar);
         activeAvatarRoot = null;
         setState({

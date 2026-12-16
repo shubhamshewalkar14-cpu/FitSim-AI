@@ -102,7 +102,7 @@ export function WorkoutPlannerPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-heading text-2xl font-bold">Workout Planner</h1>
+          <h1 className="page-heading">Workout Planner</h1>
           <p className="text-sm text-muted">
             A clear view of your week. Adjust your sessions and make room for recovery.
           </p>

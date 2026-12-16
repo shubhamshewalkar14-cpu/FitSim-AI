@@ -412,7 +412,7 @@ export function LiveTrainerPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-heading text-2xl font-bold">AI Live Trainer</h1>
+          <h1 className="page-heading">AI Live Trainer</h1>
           <p className="text-sm text-muted">
             Find your position. Move with control. Get live rep feedback on supported exercises.
           </p>
@@ -476,8 +476,8 @@ export function LiveTrainerPage() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Camera + Canvas Overlay */}
-        <Card className="lg:col-span-8 p-3">
-          <div className="studio-surface relative aspect-[4/3] sm:aspect-video w-full overflow-hidden rounded-xl bg-canvas">
+        <Card className="min-w-0 lg:col-span-8 p-3">
+          <div className="studio-surface relative min-h-[320px] sm:min-h-0 aspect-[4/3] sm:aspect-video w-full overflow-hidden rounded-xl bg-canvas">
             <video
               ref={videoRef}
               playsInline
@@ -525,7 +525,7 @@ export function LiveTrainerPage() {
         </Card>
 
         {/* Live Telemetry & FSM Panel */}
-        <div className="lg:col-span-4 space-y-4">
+        <div className="min-w-0 lg:col-span-4 space-y-4">
           <Card elevated>
             <CardHeader>
               <CardTitle>Live Rep Counter</CardTitle>

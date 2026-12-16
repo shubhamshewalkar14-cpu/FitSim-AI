@@ -91,3 +91,40 @@ pytest -v
 - [Blender 3D Asset Creation & GLB Pipeline](docs/3D_ASSET_GUIDE.md)
 - [Deployment Guide (Vercel, Render, Supabase)](docs/DEPLOYMENT.md)
 - [Implementation Status & Feature Checklist](docs/IMPLEMENTATION_STATUS.md)
+- [Current ordered upgrade plan](UPGRADE_PLAN.md)
+- [Latest verification and limitations](DEVELOPMENT_STATUS.md)
+- [Implementation changelog and modified files](CHANGELOG.md)
+
+## Professional-upgrade workspace pass (2026-12-16)
+
+The existing application now includes persistent collapsible navigation, local-calendar weekly statistics, mobile layout fixes and light-theme control improvements. Starting another workout resumes an unfinished session rather than replacing it. No dependencies were added for this pass.
+
+### Start the existing Windows installation
+
+From the project root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Start-FitSim.ps1
+```
+
+Or use separate terminals:
+
+```powershell
+# Frontend
+cd frontend
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+```powershell
+# Backend, from the project root; local development authentication only
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Run-Backend.ps1
+```
+
+Open http://127.0.0.1:5173. API health: http://127.0.0.1:8000/api/v1/health.
+The startup helper reuses healthy servers; restart the backend task after changing Python source. It does not reset the database.
+
+### Deployment gate
+
+Follow the [deployment guide](docs/DEPLOYMENT.md), use the sanitized examples in `config/`, configure hosted authentication and production database credentials outside source control, back up the database before migrations, and run the documented Docker/hosted-service smoke tests. The local development launcher enables development authentication and is **not** a production launch command. Docker, hosted authentication and PostgreSQL remain unverified in this environment; this pass has not deployed the application.
+
+The realistic-asset phase remains gated on licensed models/clips and recorded movement review. Nutrition and later roadmap items are not represented as completed features; see the current plan.

@@ -1,6 +1,14 @@
 ﻿# FitSim AI — verified project audit
 
-Updated 2026-12-15. Supersedes the earlier audit. Existing architecture and design preserved; no rebuild or redesign.
+Baseline audit completed 2026-12-15; updated 2026-12-16. Existing architecture/data preserved. The new professional-upgrade brief explicitly authorizes redesign; the shared workspace/dashboard UI pass is recorded in [changelog](CHANGELOG.md).
+
+## Latest follow-up findings
+
+- Fixed another path to lost active-session state: quick/scheduled starts now resume an unfinished session rather than replacing it. Regression covers preserving logged sets and a running rest deadline.
+- Fixed light-theme primary-button contrast and mobile Live Trainer overflow; added responsive workspace tests across all main routes. Sidebar collapse, theme persistence, accessible loading and keyboard drawer recovery are implemented.
+- Dashboard weekly metrics derive from completed records in the local calendar week, excluding abandoned/future sessions and counting unique training days. Demo records remain visibly labeled as sample data.
+- Latest evidence: **57 frontend tests, 20 backend tests (1 PostgreSQL skip), 6 browser flows**, successful typecheck/build and healthy local servers. See [status](DEVELOPMENT_STATUS.md).
+- Phase 3 remains externally gated: 13 production assets absent, 13 provenance records incomplete, 5 animation reviews absent. Later nutrition, advanced recommendations/curriculum, camera validation and hosted deployment are not claimed as implemented by the UI pass.
 
 ## Scope and architecture
 

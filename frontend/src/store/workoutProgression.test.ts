@@ -21,6 +21,15 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); useAppStore.setState(useAppStore.getInitialState()); localStorage.clear(); });
 
+it('starting from another entry point preserves unfinished sets and rest state', () => {
+  log();
+  const previous = active();
+  expect(store().startQuickWorkoutSession('Other workout', ['plank'])).toBe(previous.sessionId);
+  expect(store().startWorkoutSession({ id: 'other', title: 'Other day', exercises: [], dayIndex: 0,
+    dayName: 'Mon', isRestDay: false, warmupGuidance: '', estimatedMinutes: 30 })).toBe(previous.sessionId);
+  expect(active()).toEqual(previous);
+});
+
 it('saves actual first/intermediate/final sets, advancing only after their rest', () => {
   for (let set = 1; set <= 3; set++) {
     expect(log()).toBe(true);

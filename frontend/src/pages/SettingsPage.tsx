@@ -36,7 +36,7 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="font-heading text-2xl font-bold">Settings & Privacy</h1>
+          <h1 className="page-heading">Settings & Privacy</h1>
         <p className="text-sm text-muted">
           Manage accessibility preferences, camera privacy, and personal workout data ownership.
         </p>

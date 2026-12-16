@@ -58,7 +58,8 @@ const SettingsPage = lazy(() =>
 
 function PageLoadingFallback() {
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4 p-6" role="status" aria-label="Loading page">
+      <span className="sr-only">Loading your workspace…</span>
       <Skeleton className="h-9 w-64" />
       <div className="grid gap-4 sm:grid-cols-3">
         <Skeleton className="h-32" />

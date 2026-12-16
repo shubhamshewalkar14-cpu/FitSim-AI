@@ -134,7 +134,7 @@ export function AiCoachPage() {
     <div className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-heading text-2xl font-bold">AI Fitness Coach</h1>
+          <h1 className="page-heading">AI Fitness Coach</h1>
           <p className="text-sm text-muted">
             A place to ask about technique, exercise alternatives, and your training routine.
           </p>

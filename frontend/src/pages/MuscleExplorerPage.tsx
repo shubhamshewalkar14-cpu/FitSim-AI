@@ -164,7 +164,7 @@ export function MuscleExplorerPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-heading text-2xl font-bold">Interactive Muscle Explorer</h1>
+          <h1 className="page-heading">Interactive Muscle Explorer</h1>
           <p className="text-sm text-muted">
             Understand what you train. Select a muscle group to explore its role and find related exercises.
           </p>

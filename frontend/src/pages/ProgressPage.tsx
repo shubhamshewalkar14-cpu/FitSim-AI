@@ -111,7 +111,7 @@ export function ProgressPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-heading text-2xl font-bold">Progress Analytics</h1>
+          <h1 className="page-heading">Progress Analytics</h1>
             {isDemoMode ? <Badge variant="warning">Sample Demo Metrics</Badge> : null}
           </div>
           <p className="text-sm text-muted">

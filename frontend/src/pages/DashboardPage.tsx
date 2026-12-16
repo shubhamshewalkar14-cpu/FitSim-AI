@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/Card';
 import { EXERCISES, EXERCISE_MAP } from '@/data/exercises';
 import { buildWeeklyVolumeSeries, calculateSessionVolume } from '@/engine/progressAnalytics';
 import { useAppStore } from '@/store/useAppStore';
+import { summarizeTrainingWeek } from '@/engine/dashboardSummary';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -17,6 +18,8 @@ export function DashboardPage() {
   const today = DAYS[(now.getDay() + 6) % 7];
   const day = plan?.days.find((d) => d.dayName === today);
   const completed = sessions.filter((s) => s.status === 'completed');
+  const week = summarizeTrainingWeek(sessions, now);
+  const weeklyTarget = plan?.daysPerWeek ?? profile?.preferredDays.length ?? 0;
   const recent = [...completed].sort((a, b) => (b.completedAt ?? b.startedAt).localeCompare(a.completedAt ?? a.startedAt)).slice(0, 3);
   const weekly = buildWeeklyVolumeSeries(completed, 6);
   const recommended = (day && !day.isRestDay ? day.exercises.map((e) => EXERCISE_MAP[e.exerciseId]).filter(Boolean) : EXERCISES.filter((e) =>
@@ -40,6 +43,22 @@ export function DashboardPage() {
         <Button variant="secondary" onClick={quickStart}><Plus size={17} />{activeWorkout ? 'Resume workout' : 'Quick start workout'}</Button>
       </div>
 
+      <section aria-label="This week's training statistics" className="overflow-hidden rounded-2xl border border-line bg-panel">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">
+          <h2 className="eyebrow">This week</h2><span className="text-xs text-muted">Monday–Sunday · Completed workouts only</span>
+        </div>
+        <dl className="grid grid-cols-2 lg:grid-cols-4">
+          {[
+            { label: 'Sessions completed', value: week.sessions, detail: `${week.trainingDays} active ${week.trainingDays === 1 ? 'day' : 'days'}` },
+            { label: 'Training time', value: `${week.minutes} min`, detail: 'Logged session duration' },
+            { label: 'Working sets', value: week.sets, detail: 'Includes bodyweight & holds' },
+            { label: 'External volume', value: `${Math.round(week.volumeKg).toLocaleString()} kg`, detail: 'Repetitions × external load' },
+          ].map(({ label, value, detail }) => <div key={label} className="min-w-0 border-line px-5 py-5 even:border-l lg:[&:not(:first-child)]:border-l">
+            <dt className="text-xs text-muted">{label}</dt><dd className="mt-2 font-heading text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{value}</dd><dd className="mt-1 text-xs text-muted">{detail}</dd>
+          </div>)}
+        </dl>
+      </section>
+
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,1fr)]">
         <section className="photo-panel flex min-h-[290px] items-end p-6 sm:p-8">
           <img src={day?.isRestDay ? '/images/training.jpg' : '/images/strength.jpg'} alt="" className="object-[60%_50%]" />
@@ -52,6 +71,11 @@ export function DashboardPage() {
         <Card className="flex flex-col">
           <div className="flex items-center justify-between"><p className="eyebrow">Current program</p><Dumbbell size={19} className="text-accent" /></div>
           <h2 className="mt-5 text-xl font-semibold">{plan?.name || 'Find your rhythm'}</h2>
+          {weeklyTarget > 0 && <div className="mt-4">
+            <div className="mb-2 flex justify-between gap-2 text-xs"><span className="text-muted">Weekly training days</span><span>{week.trainingDays} / {weeklyTarget}</span></div>
+            <progress aria-label="Weekly training days" max={weeklyTarget} value={Math.min(week.trainingDays, weeklyTarget)} className="training-progress h-1.5 w-full" />
+            <p className="mt-2 text-xs text-muted">Rest days count toward a balanced routine—not a broken streak.</p>
+          </div>}
           <p className="mt-2 text-sm leading-relaxed text-muted">{plan ? plan.experienceLevel.charAt(0).toUpperCase() + plan.experienceLevel.slice(1) + ' · ' + plan.goal.replaceAll('_', ' ') : 'Choose a structure that fits your experience, equipment, and time.'}</p>
           {plan && <div className="my-5 flex gap-7 border-y border-line py-4"><div><p className="font-heading text-xl font-semibold">{plan.daysPerWeek}</p><p className="text-xs text-muted">training days / week</p></div><div><p className="font-heading text-xl font-semibold">{plan.days.filter((d) => d.isRestDay).length}</p><p className="text-xs text-muted">recovery days</p></div></div>}
           <Link to="/programs" className="section-link mt-auto pt-4">{plan ? 'Manage training programs' : 'Explore training programs'}</Link>

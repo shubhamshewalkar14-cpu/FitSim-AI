@@ -51,7 +51,7 @@ export function SimulationStudioPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-heading text-2xl font-bold">3D Workout Simulation Studio</h1>
+          <h1 className="page-heading">3D Workout Simulation Studio</h1>
             <Badge variant="outline">Interactive movement guide</Badge>
           </div>
           <p className="mt-1 text-sm text-muted">

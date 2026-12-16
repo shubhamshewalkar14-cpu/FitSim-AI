@@ -1,5 +1,23 @@
 ﻿# FitSim AI — development status
 
+## Professional-upgrade brief — 2026-12-16, latest verification
+
+Phase 1 was reverified and a session-overwrite defect was fixed: scheduled/quick workout entry points now resume unfinished work. Phase 2's shared workspace/dashboard UI pass is implemented: persistent collapsible sidebar, mobile drawer/focus behavior, calendar-week statistics, consistent headings, larger workout controls, explicit previous-exercise navigation, announced loading, styled recovery, theme restoration and light-theme contrast. Responsive testing found and fixed Live Trainer file-input overflow. See [changelog](CHANGELOG.md) for all changed/new files.
+
+Latest checks:
+
+- Frontend: **57 tests passed across 14 files**.
+- Backend: **20 passed, 1 skipped** (PostgreSQL service unavailable).
+- Chromium: **6 browser flows passed**, including automatic progression, offline/refresh recovery, registration/onboarding, all workspace routes, desktop/tablet/mobile navigation, theme persistence and mobile overflow checks.
+- TypeScript check and Vite production build: passed. The project's `lint` script is TypeScript checking, not a separate ESLint suite.
+- Editor diagnostics: no errors. Desktop light and mobile light/dark screenshots reviewed.
+- Existing frontend on port 5173 and API health on port 8000 respond successfully. No database reset, schema migration or dependency installation in this pass.
+- Warnings remain: large Three.js/charts chunks, third-party Zod annotation comments, Alembic path-separator deprecation. These are not hidden as successful performance/deployment certification.
+
+**Next gate:** Phase 3 cannot be accepted: the model audit exits nonzero with **13 absent files, 13 incomplete license records and 5 exercise clips without recorded review**. Procedural previews remain approximations. No realistic or professionally reviewed movement claim is made. Phase 4–9 expansions remain pending under the requested ordered workflow; existing foundations are not completion of nutrition, advanced curriculum, verified camera accuracy, hosted auth, PostgreSQL, Docker or deployment. See [ordered plan](UPGRADE_PLAN.md).
+
+The remainder of this document records prior implementation evidence, not the latest test totals.
+
 ## Workout progression fix — 2026-12-16
 
 ### Subsequent demonstration/validation foundations

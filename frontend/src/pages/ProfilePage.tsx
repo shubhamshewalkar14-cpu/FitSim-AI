@@ -63,7 +63,7 @@ export function ProfilePage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h1 className="font-heading text-2xl font-bold">Athlete Profile</h1>
+          <h1 className="page-heading">Athlete Profile</h1>
         <p className="text-sm text-muted">
           Update your training profile, equipment access, and optional movement considerations.
         </p>

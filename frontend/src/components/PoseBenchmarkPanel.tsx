@@ -10,7 +10,7 @@ export function PoseBenchmarkPanel() {
   return <Card className="space-y-3">
     <CardTitle>Recorded posture benchmark</CardTitle>
     <p className="text-xs text-muted">Import an annotated landmark recording. Processing stays on this device and never adds workout records.</p>
-    <input aria-label="Annotated posture recording" type="file" accept=".json,application/json" onChange={async (event) => {
+    <input className="block w-full min-w-0 text-xs" aria-label="Annotated posture recording" type="file" accept=".json,application/json" onChange={async (event) => {
       const input = event.target;
       const generation = ++request.current;
       const file = input.files?.[0]; setReport(undefined); setError('');

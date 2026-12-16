@@ -409,6 +409,9 @@ export const useAppStore = create<AppState>()(
       },
 
       startWorkoutSession: (day, planId) => {
+        // Every entry point resumes unfinished work; only an explicit discard can abandon it.
+        const existing = get().activeWorkout;
+        if (existing) return existing.sessionId;
         const sessionId = generateUuid();
         set({
           activeWorkout: {
@@ -440,6 +443,8 @@ export const useAppStore = create<AppState>()(
       },
 
       startQuickWorkoutSession: (title, exerciseIds) => {
+        const existing = get().activeWorkout;
+        if (existing) return existing.sessionId;
         const sessionId = generateUuid();
         set({
           activeWorkout: {

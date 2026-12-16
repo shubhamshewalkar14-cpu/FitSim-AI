@@ -141,7 +141,7 @@ export function WorkoutSessionPage() {
 
   if (activeWorkout.summaryReady) return (
     <Card className="space-y-4">
-      <h1 className="font-heading text-2xl font-bold">Workout completion summary</h1>
+          <h1 className="page-heading">Workout completion summary</h1>
       <CardTitle>{activeWorkout.title}</CardTitle>
       <p>{activeWorkout.loggedSets.length} sets completed. Review and save your workout.</p>
       {activeWorkout.loggedSets.map((logged) => <p key={logged.id}>
@@ -211,7 +211,9 @@ export function WorkoutSessionPage() {
               key={`${item.exerciseId}-${idx}`}
               type="button"
               onClick={() => setActiveExerciseIndex(idx)}
-              className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+              aria-current={idx === activeWorkout.currentExerciseIndex ? 'step' : undefined}
+              disabled={activeWorkout.isPaused}
+              className={`min-h-11 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
                 idx === activeWorkout.currentExerciseIndex
                   ? 'border-accent bg-accent/15 text-accent'
                   : 'border-line bg-panel text-muted'
@@ -242,7 +244,7 @@ export function WorkoutSessionPage() {
 
             {/* Rest Timer Banner */}
             {activeWorkout.restRunning || (activeWorkout.isPaused && activeWorkout.pendingAdvance) ? (
-              <div className="flex items-center justify-between rounded-xl border border-accent/35 bg-accent/10 px-4 py-2.5 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/35 bg-accent/10 px-4 py-2.5 text-sm">
                 <span className="flex items-center gap-2 font-medium text-accent">
                   <Timer className="h-4 w-4" />
                   {activeWorkout.autoAdvance === false ? 'Rest ends in' : `${nextLabel} starts in`} {formatDuration(activeWorkout.restRemainingSeconds)}{activeWorkout.isPaused ? ' (paused)' : ''}
@@ -290,10 +292,11 @@ export function WorkoutSessionPage() {
               }} /> Weighted variation
             </label>}
             <div className="flex flex-wrap gap-2">
-              <Button onClick={handleCompleteSet} disabled={activeWorkout.isPaused || activeWorkout.restRunning || activeWorkout.pendingAdvance || currentDone || repsInput > (currentExercise.movementPattern === 'core_stability' ? 3600 : 500) || weightInput > 1000 || !Number.isFinite(repsInput) || repsInput < 1 || !Number.isInteger(repsInput) || !Number.isFinite(weightInput) || weightInput < 0}>
+              <Button className="min-h-12 w-full sm:w-auto" onClick={handleCompleteSet} disabled={activeWorkout.isPaused || activeWorkout.restRunning || activeWorkout.pendingAdvance || currentDone || repsInput > (currentExercise.movementPattern === 'core_stability' ? 3600 : 500) || weightInput > 1000 || !Number.isFinite(repsInput) || repsInput < 1 || !Number.isInteger(repsInput) || !Number.isFinite(weightInput) || weightInput < 0}>
                 <CheckCircle2 className="h-4 w-4" />
                 Complete Set
               </Button>
+              <Button variant="outline" onClick={() => setActiveExerciseIndex(activeWorkout.currentExerciseIndex - 1)} disabled={activeWorkout.isPaused || activeWorkout.currentExerciseIndex === 0}>Previous exercise</Button>
               <Button variant="secondary" onClick={skipActiveExercise} disabled={activeWorkout.isPaused}>
                 <SkipForward className="h-4 w-4" />
                 Skip / Next Exercise

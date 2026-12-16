@@ -1,3 +1,4 @@
+import { measureAvatarAngles, measureSkeletonAngles, type AvatarAngleReading } from '@/engine/avatarMeasurements';
 import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -17,6 +18,7 @@ import { normalizeBoneName, type InspectedSkeleton } from '@/engine/skeletonReta
 import type { ExerciseAnimationAsset, MuscleGroupId } from '@/types/fitness';
 
 interface AvatarSharedProps {
+  onAngleReadings?: (readings: AvatarAngleReading[]) => void;
   exerciseId: string;
   asset: ExerciseAnimationAsset;
   normProgress: number;
@@ -58,7 +60,9 @@ export function GlbProductionAvatar({
   equipmentScenes = {},
   showMuscles,
   showSkeleton,
+  onAngleReadings,
 }: {
+  onAngleReadings?: (readings: AvatarAngleReading[]) => void;
   avatarScene: THREE.Object3D;
   skeletonInfo: InspectedSkeleton | null;
   clip: THREE.AnimationClip;
@@ -72,6 +76,7 @@ export function GlbProductionAvatar({
   showMuscles: boolean;
   showSkeleton: boolean;
 }) {
+  const lastMeasurement = useRef(0);
   const mixer = useMemo(() => new THREE.AnimationMixer(avatarScene), [avatarScene]);
   const actionRef = useRef<THREE.AnimationAction | null>(null);
   const skeletonHelper = useMemo(
@@ -102,6 +107,10 @@ export function GlbProductionAvatar({
     const clamped = ((normProgress % 1) + 1) % 1;
     mixer.setTime(clamped * duration);
     avatarScene.updateMatrixWorld(true);
+    if (onAngleReadings && skeletonInfo && performance.now() - lastMeasurement.current >= 100) {
+      lastMeasurement.current = performance.now();
+      onAngleReadings(measureSkeletonAngles(skeletonInfo, asset.jointDefinitions));
+    }
   });
 
   const resolvedAttachments = useMemo(() => {
@@ -167,7 +176,9 @@ export function ProceduralDemoAvatar({
   secondaryMuscles = [],
   showMuscles,
   showSkeleton,
+  onAngleReadings,
 }: AvatarSharedProps) {
+  const lastMeasurement = useRef(0);
   const rootRef = useRef<THREE.Group>(null);
   const torsoRef = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Group>(null);
@@ -203,6 +214,23 @@ export function ProceduralDemoAvatar({
     rightHipRef.current?.quaternion.copy(sampled.rightHipQuat);
     leftKneeRef.current?.quaternion.copy(sampled.leftKneeQuat);
     rightKneeRef.current?.quaternion.copy(sampled.rightKneeQuat);
+    if (onAngleReadings && performance.now() - lastMeasurement.current >= 100) {
+      lastMeasurement.current = performance.now();
+      rootRef.current?.updateMatrixWorld(true);
+      const readings: AvatarAngleReading[] = [];
+      for (const [side, shoulder, elbow, hip, knee] of [
+        ['Left', leftShoulderRef.current, leftElbowRef.current, leftHipRef.current, leftKneeRef.current],
+        ['Right', rightShoulderRef.current, rightElbowRef.current, rightHipRef.current, rightKneeRef.current],
+      ] as const) {
+        if (!shoulder || !elbow || !hip || !knee) continue;
+        readings.push(...measureAvatarAngles(asset.jointDefinitions, {
+          shoulder: shoulder.getWorldPosition(new THREE.Vector3()), elbow: elbow.getWorldPosition(new THREE.Vector3()),
+          wrist: elbow.localToWorld(new THREE.Vector3(0, -0.26, 0)), hip: hip.getWorldPosition(new THREE.Vector3()),
+          knee: knee.getWorldPosition(new THREE.Vector3()), ankle: knee.localToWorld(new THREE.Vector3(0, -0.42, 0)),
+        }, side, 'mannequin'));
+      }
+      onAngleReadings(readings);
+    }
   });
 
   const chestMat = useMuscleMaterialColor('chest', highlightedMuscles, showMuscles, secondaryMuscles);
@@ -395,6 +423,7 @@ export function HumanAvatar({
   secondaryMuscles = [],
   showMuscles,
   showSkeleton,
+  onAngleReadings,
 }: AvatarSharedProps & {
   avatarScene: THREE.Object3D | null;
   skeletonInfo: InspectedSkeleton | null;
@@ -417,12 +446,14 @@ export function HumanAvatar({
         equipmentAttachments={equipmentAttachments}
         equipmentScenes={equipmentScenes}
         showMuscles={showMuscles}
+        onAngleReadings={onAngleReadings}
         showSkeleton={showSkeleton}
       />
     );
   }
   return (
     <ProceduralDemoAvatar
+      onAngleReadings={onAngleReadings}
       exerciseId={exerciseId}
       asset={asset}
       normProgress={normProgress}

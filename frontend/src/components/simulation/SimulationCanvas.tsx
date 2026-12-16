@@ -1,3 +1,4 @@
+import type { AvatarAngleReading } from '@/engine/avatarMeasurements';
 import { Component, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import {
@@ -19,7 +20,7 @@ import {
 } from '@/components/simulation/ExerciseAnimationController';
 import { HumanAvatar, resolveSocketBone } from '@/components/simulation/HumanAvatar';
 import {
-  computeOverlayAnglesFromProgress,
+
   JointAngleOverlay,
 } from '@/components/simulation/JointAngleOverlay';
 import { PlaybackControls } from '@/components/simulation/PlaybackControls';
@@ -85,6 +86,7 @@ export function SimulationCanvas({
     onAvatarGenderChange?.(g);
   };
 
+  const [angleReadings, setAngleReadings] = useState<AvatarAngleReading[]>([]);
   const [isPlaying, setIsPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [progress, setProgress] = useState(0);
@@ -108,6 +110,7 @@ export function SimulationCanvas({
   useEffect(() => {
     progressRef.current = 0;
     setProgress(0);
+    setAngleReadings([]);
     setCameraPreset(exercise.animationAsset.defaultCameraPreset);
   }, [exercise.id, exercise.animationAsset.defaultCameraPreset]);
 
@@ -120,14 +123,7 @@ export function SimulationCanvas({
     onPhaseChange?.(activePhase);
   }, [activePhase, onPhaseChange]);
 
-  const angleReadings = useMemo(
-    () =>
-      computeOverlayAnglesFromProgress(
-        exercise.animationAsset.jointDefinitions,
-        progress
-      ),
-    [exercise.animationAsset.jointDefinitions, progress]
-  );
+  useEffect(() => { setAngleReadings([]); }, [loadedAsset.avatarScene, avatarGender, exercise.id]);
 
   const handleScrub = (next: number) => {
     progressRef.current = next;
@@ -192,7 +188,7 @@ export function SimulationCanvas({
           compact ? 'h-64' : 'h-[420px] sm:h-[480px]'
         )}
       >
-        <JointAngleOverlay readings={angleReadings} visible={showAngles} />
+        <JointAngleOverlay readings={angleReadings} visible={showAngles && webglAvailable} />
 
         {/* Asset Engine & Validation Status Badges */}
         <div className="pointer-events-none absolute right-3 top-3 z-10 flex flex-col items-end gap-1.5">
@@ -328,7 +324,7 @@ export function SimulationCanvas({
                 onProgressTick={(next) => setProgress(next)}
               />
 
-              <HumanAvatar
+              <HumanAvatar onAngleReadings={showAngles ? setAngleReadings : undefined}
                 exerciseId={exercise.id}
                 asset={exercise.animationAsset}
                 avatarScene={loadedAsset.avatarScene}

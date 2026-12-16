@@ -195,6 +195,7 @@ export interface WorkoutPlan {
 }
 
 export interface LoggedSet {
+  queueIndex?: number;
   durationSeconds?: number;
   id: string;
   exerciseId: string;
@@ -214,7 +215,7 @@ export interface WorkoutSessionRecord {
   startedAt: string;
   completedAt?: string;
   durationSeconds: number;
-  status: 'in_progress' | 'paused' | 'completed';
+  status: 'in_progress' | 'paused' | 'completed' | 'abandoned';
   perceivedDifficulty?: 'easy' | 'moderate' | 'hard' | 'very_hard';
   notes?: string;
   sets: LoggedSet[];

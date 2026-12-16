@@ -1,0 +1,158 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { setsForQueueItem, useAppStore } from './useAppStore';
+import { apiClient } from '@/lib/api';
+import { WorkoutOutbox } from '@/lib/workoutOutbox';
+import { createDemoProfile } from '@/data/demoData';
+
+const store = () => useAppStore.getState();
+const active = () => store().activeWorkout!;
+function log() {
+  const item = active().exerciseQueue[active().currentExerciseIndex];
+  return store().logWorkoutSet({ exerciseId: item.exerciseId, setNumber: setsForQueueItem(active()).length + 1,
+    reps: item.exerciseId === 'plank' ? 0 : 8, durationSeconds: item.exerciseId === 'plank' ? 35 : undefined,
+    weightKg: item.exerciseId === 'plank' ? 0 : 12.5, trackingSource: 'manual' });
+}
+beforeEach(() => {
+  vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-16T00:00:00Z'));
+  localStorage.clear(); useAppStore.setState(useAppStore.getInitialState());
+  useAppStore.setState({ isDemoMode: true });
+  store().startQuickWorkoutSession('Progression', ['bicep-curl', 'plank']);
+  useAppStore.setState({ activeWorkout: { ...active(), exerciseQueue: active().exerciseQueue.map((item) => ({ ...item, restSeconds: 5 })) } });
+});
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); useAppStore.setState(useAppStore.getInitialState()); localStorage.clear(); });
+
+it('saves actual first/intermediate/final sets, advancing only after their rest', () => {
+  for (let set = 1; set <= 3; set++) {
+    expect(log()).toBe(true);
+    expect(active().loggedSets.at(-1)).toMatchObject({ reps: 8, weightKg: 12.5, setNumber: set });
+    expect(active().currentExerciseIndex).toBe(0);
+    vi.advanceTimersByTime(5000); store().tickRestTimer();
+    expect(active().restRunning).toBe(false);
+    expect(active().currentExerciseIndex).toBe(set === 3 ? 1 : 0);
+  }
+  expect(setsForQueueItem(active())).toHaveLength(0);
+});
+
+it('Skip Rest uses the same transition, and duplicate set/rest callbacks cannot advance twice', () => {
+  expect(log()).toBe(true);
+  const old = { session: active().sessionId, token: active().restToken };
+  expect(log()).toBe(false); expect(active().loggedSets).toHaveLength(1);
+  store().clearRestTimer(); store().clearRestTimer();
+  expect(log()).toBe(true);
+  vi.advanceTimersByTime(5000);
+  store().tickRestTimer(old.session, old.token);
+  expect(active().pendingAdvance).toBe(true);
+  store().tickRestTimer(); store().tickRestTimer();
+  expect(active().loggedSets).toHaveLength(2);
+  expect(active().currentExerciseIndex).toBe(0);
+});
+
+it('final timed set opens a persistent summary; saving twice produces one workout', async () => {
+  store().skipActiveExercise();
+  for (let n = 0; n < 3; n++) { log(); store().clearRestTimer(); }
+  expect(active().summaryReady).toBe(true);
+  expect(active().loggedSets[0]).toMatchObject({ reps: 0, durationSeconds: 35, weightKg: 0 });
+  await useAppStore.persist.rehydrate();
+  expect(active().summaryReady).toBe(true);
+  expect(log()).toBe(false);
+  expect(store().completeActiveWorkout('moderate')?.sets).toHaveLength(3);
+  expect(store().completeActiveWorkout('moderate')).toBeNull();
+  expect(store().sessions).toHaveLength(1);
+});
+
+it('rest deadline and progress survive refresh and overdue rest advances exactly once', async () => {
+  log(); vi.advanceTimersByTime(2000);
+  await useAppStore.persist.rehydrate(); store().tickRestTimer();
+  expect(active().restRemainingSeconds).toBe(3);
+  vi.advanceTimersByTime(10000);
+  await useAppStore.persist.rehydrate(); store().tickRestTimer(); store().tickRestTimer();
+  expect(active().pendingAdvance).toBe(false);
+  expect(active().loggedSets).toHaveLength(1);
+  expect(log()).toBe(true);
+});
+
+it('Auto Advance off waits for Continue after both expiry and Skip Rest', () => {
+  store().setAutoAdvance(false);
+  log(); vi.advanceTimersByTime(5000); store().tickRestTimer();
+  expect(active().pendingAdvance).toBe(true); expect(log()).toBe(false);
+  store().advanceAfterRest(); expect(log()).toBe(true);
+  store().clearRestTimer(); expect(active().pendingAdvance).toBe(true);
+  store().advanceAfterRest(); log(); store().clearRestTimer();
+  expect(active().currentExerciseIndex).toBe(0);
+  store().advanceAfterRest(); store().advanceAfterRest();
+  expect(active().currentExerciseIndex).toBe(1);
+});
+
+it('pause freezes rest; resume uses remaining time rather than elapsed paused time', () => {
+  log(); vi.advanceTimersByTime(2000); store().togglePauseWorkout();
+  vi.advanceTimersByTime(20000); store().tickRestTimer(); store().clearRestTimer();
+  expect(active().restRemainingSeconds).toBe(3);
+  store().togglePauseWorkout(); vi.advanceTimersByTime(3000); store().tickRestTimer();
+  expect(active().pendingAdvance).toBe(false);
+});
+
+it('manual navigation cancels the previous rest and repeated exercises have separate set counts', () => {
+  log(); const token = active().restToken;
+  store().skipActiveExercise(); store().replaceActiveExercise(1, 'bicep-curl');
+  expect(setsForQueueItem(active())).toHaveLength(0);
+  store().tickRestTimer(active().sessionId, token);
+  expect(log()).toBe(true);
+  expect(active().loggedSets.map((s) => s.queueIndex)).toEqual([0, 1]);
+});
+
+it('zero-rest sets transition once on reconciliation and stale session callbacks do nothing', () => {
+  useAppStore.setState({ activeWorkout: { ...active(), exerciseQueue: [{ ...active().exerciseQueue[0], targetSets: 1, restSeconds: 0 }] } });
+  log(); store().tickRestTimer('another-session'); expect(active().summaryReady).not.toBe(true);
+  store().tickRestTimer(); store().tickRestTimer(); expect(active().summaryReady).toBe(true);
+});
+
+it('old persisted rest state is upgraded without losing existing set records', async () => {
+  log(); const saved = JSON.parse(localStorage.getItem('fitsim-ai-storage-v1')!);
+  delete saved.state.activeWorkout.pendingAdvance; delete saved.state.activeWorkout.restEndsAtMs;
+  delete saved.state.activeWorkout.autoAdvance;
+  localStorage.setItem('fitsim-ai-storage-v1', JSON.stringify(saved));
+  await useAppStore.persist.rehydrate();
+  expect(active().autoAdvance).toBe(true); expect(active().pendingAdvance).toBe(true);
+  vi.advanceTimersByTime(5000); store().tickRestTimer();
+  expect(active().pendingAdvance).toBe(false); expect(active().loggedSets).toHaveLength(1);
+});
+
+it('recovers a legacy workout stuck after its final set and already-expired rest', async () => {
+  log(); const saved = JSON.parse(localStorage.getItem('fitsim-ai-storage-v1')!);
+  const old = saved.state.activeWorkout;
+  old.exerciseQueue[0].targetSets = 1;
+  old.restRemainingSeconds = 0; old.restRunning = false;
+  delete old.pendingAdvance; delete old.restEndsAtMs; delete old.restToken;
+  localStorage.setItem('fitsim-ai-storage-v1', JSON.stringify(saved));
+  await useAppStore.persist.rehydrate(); store().tickRestTimer();
+  expect(active().currentExerciseIndex).toBe(1);
+  expect(active().loggedSets).toHaveLength(1);
+});
+
+it('discarding stops a workout without deleting already recorded sets or counting it as completed', () => {
+  log(); store().discardActiveWorkout(); store().discardActiveWorkout();
+  expect(store().activeWorkout).toBeNull();
+  expect(store().sessions).toHaveLength(1);
+  expect(store().sessions[0].status).toBe('abandoned');
+  expect(store().sessions[0].sets).toHaveLength(1);
+});
+
+it('backend failure retains stable IDs without blocking local progress; retry drains once', async () => {
+  vi.useRealTimers();
+  vi.spyOn(apiClient, 'addSessionSet').mockRejectedValue(new Error('offline'));
+  vi.spyOn(apiClient, 'completeSession').mockResolvedValue({} as never);
+  const profile = { ...createDemoProfile(), id: 'progression-offline', isDemoMode: false };
+  useAppStore.setState({ profile, isAuthenticated: true, isDemoMode: false });
+  log(); store().clearRestTimer(); log();
+  await vi.waitFor(() => expect(store().backendSyncStatus).toBe('offline'));
+  expect(active().loggedSets).toHaveLength(2);
+  const ids = active().loggedSets.map((s) => s.id);
+  store().completeActiveWorkout('moderate');
+  await vi.waitFor(() => expect(store().backendSyncStatus).toBe('offline'));
+  const box = new WorkoutOutbox(); expect(box.read(profile.id)).toHaveLength(3);
+  vi.mocked(apiClient.addSessionSet).mockResolvedValue({ id: '', total_volume_kg: 0 });
+  vi.mocked(apiClient.addSessionSet).mockClear();
+  await box.flush(profile.id, () => true); await box.flush(profile.id, () => true);
+  expect(vi.mocked(apiClient.addSessionSet).mock.calls.map((call) => call[1].id)).toEqual(ids);
+  expect(apiClient.completeSession).toHaveBeenCalledTimes(1); expect(box.read(profile.id)).toEqual([]);
+});

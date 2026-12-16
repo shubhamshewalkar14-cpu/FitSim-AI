@@ -7,6 +7,7 @@
     "node": "^22.12.0 || >=24.0.0"
   },
   "scripts": {
+    "audit:models": "node scripts/audit-model-assets.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",

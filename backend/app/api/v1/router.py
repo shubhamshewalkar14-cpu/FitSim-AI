@@ -773,8 +773,8 @@ def log_session_set(
                 or existing_set.rpe != payload.rpe or existing_set.tracking_source != payload.tracking_source):
             raise HTTPException(status_code=409, detail="Set identifier conflict.")
         return {"id": str(existing_set.id), "total_volume_kg": session.total_volume_kg}
-    if session.status == "completed":
-        raise HTTPException(status_code=409, detail="Cannot append to a completed workout.")
+    if session.status in ("completed", "abandoned"):
+        raise HTTPException(status_code=409, detail="Cannot append to a finished workout.")
     if not db.query(Exercise).filter(Exercise.slug == payload.exercise_slug).first():
         raise HTTPException(status_code=422, detail="Unknown exercise.")
     w_set = WorkoutSet(
@@ -849,6 +849,9 @@ def complete_workout_session(
         return {"id": str(session.id), "status": session.status,
                 "total_volume_kg": session.total_volume_kg, "duration_seconds": session.duration_seconds}
 
+    if session.status == "abandoned":
+        raise HTTPException(status_code=409, detail="An abandoned workout cannot be completed.")
+
     session.status = "completed"
     session.completed_at = datetime.now(timezone.utc)
     session.duration_seconds = payload.duration_seconds
@@ -861,6 +864,28 @@ def complete_workout_session(
         "total_volume_kg": session.total_volume_kg,
         "duration_seconds": session.duration_seconds,
     }
+
+
+@router.post("/workout-sessions/{session_id}/abandon")
+def abandon_workout_session(
+    session_id: uuid.UUID,
+    payload: SessionCompleteRequest,
+    user_id: uuid.UUID = Depends(verify_supabase_jwt),
+    db: Session = Depends(get_db),
+):
+    _serialize_sqlite_write(db)
+    db.query(Profile).filter(Profile.id == user_id).with_for_update().first()
+    session = db.query(WorkoutSession).filter(WorkoutSession.id == session_id, WorkoutSession.user_id == user_id).first()
+    if not session:
+        raise HTTPException(status_code=404, detail="Workout session not found.")
+    if session.status == "completed":
+        raise HTTPException(status_code=409, detail="A completed workout cannot be abandoned.")
+    if session.status == "abandoned":
+        return {"id": str(session.id), "status": session.status}
+    session.status = "abandoned"
+    session.duration_seconds = payload.duration_seconds
+    db.commit()
+    return {"id": str(session.id), "status": session.status}
 
 
 @router.post("/pose-summaries", status_code=status.HTTP_201_CREATED)

@@ -1,3 +1,4 @@
+import { EXERCISE_MAP } from '@/data/exercises';
 import { supabase } from '@/lib/supabase';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -46,6 +47,11 @@ export interface ActiveWorkoutState {
   restRemainingSeconds: number;
   restRunning: boolean;
   loggedSets: LoggedSet[];
+  autoAdvance?: boolean;
+  pendingAdvance?: boolean;
+  summaryReady?: boolean;
+  restEndsAtMs?: number;
+  restToken?: string;
 }
 
 interface AppState {
@@ -82,13 +88,15 @@ interface AppState {
 
   startWorkoutSession: (day: WorkoutDay, planId?: string) => string;
   startQuickWorkoutSession: (title: string, exerciseIds: string[]) => string;
-  logWorkoutSet: (set: Omit<LoggedSet, 'id' | 'completedAt'>) => void;
+  logWorkoutSet: (set: Omit<LoggedSet, 'id' | 'completedAt'>) => boolean;
+  setAutoAdvance: (enabled: boolean) => void;
+  advanceAfterRest: () => void;
   replaceActiveExercise: (index: number, newExerciseId: string) => void;
   skipActiveExercise: () => void;
   setActiveExerciseIndex: (index: number) => void;
   togglePauseWorkout: () => void;
   startRestTimer: (seconds: number) => void;
-  tickRestTimer: () => void;
+  tickRestTimer: (sessionId?: string, restToken?: string) => void;
   clearRestTimer: () => void;
   completeActiveWorkout: (
     perceivedDifficulty: WorkoutSessionRecord['perceivedDifficulty'],
@@ -353,6 +361,7 @@ export const useAppStore = create<AppState>()(
       },
 
       setActivePlan: (planId) => {
+        if (!get().workoutPlans.some((plan) => plan.id === planId)) return;
         set((state) => ({
           workoutPlans: state.workoutPlans.map((p) => ({
             ...p,
@@ -361,9 +370,7 @@ export const useAppStore = create<AppState>()(
         }));
         const profileId = get().profile?.id;
         if (!get().isDemoMode && profileId) {
-          void apiClient
-            .updateWorkoutPlan(planId, { isActive: true }, profileId)
-            .catch(() => set({ backendSyncStatus: 'offline' }));
+          queueSessionWrite(profileId, { kind: 'activate-plan', sessionId: planId, payload: { planId } });
         }
       },
 
@@ -385,6 +392,7 @@ export const useAppStore = create<AppState>()(
       },
 
       deletePlan: (planId) => {
+        if (!get().workoutPlans.some((plan) => plan.id === planId)) return;
         set((state) => {
           const remaining = state.workoutPlans.filter((p) => p.id !== planId);
           if (remaining.length > 0 && !remaining.some((p) => p.isActive)) {
@@ -394,9 +402,9 @@ export const useAppStore = create<AppState>()(
         });
         const profileId = get().profile?.id;
         if (!get().isDemoMode && profileId) {
-          void apiClient
-            .deleteWorkoutPlan(planId, profileId)
-            .catch(() => set({ backendSyncStatus: 'offline' }));
+          queueSessionWrite(profileId, { kind: 'delete-plan', sessionId: planId, payload: { planId } });
+          const nextActive = get().workoutPlans.find((plan) => plan.isActive);
+          if (nextActive) queueSessionWrite(profileId, { kind: 'activate-plan', sessionId: nextActive.id, payload: { planId: nextActive.id } });
         }
       },
 
@@ -421,6 +429,7 @@ export const useAppStore = create<AppState>()(
             restRemainingSeconds: 0,
             restRunning: false,
             loggedSets: [],
+            autoAdvance: true,
           },
         });
         const profileId = get().profile?.id;
@@ -439,7 +448,7 @@ export const useAppStore = create<AppState>()(
             exerciseQueue: exerciseIds.map((id) => ({
               exerciseId: id,
               targetSets: 3,
-              targetReps: 10,
+              targetReps: EXERCISE_MAP[id]?.movementPattern === 'core_stability' ? 40 : 10,
               restSeconds: 75,
             })),
             currentExerciseIndex: 0,
@@ -449,6 +458,7 @@ export const useAppStore = create<AppState>()(
             restRemainingSeconds: 0,
             restRunning: false,
             loggedSets: [],
+            autoAdvance: true,
           },
         });
         const profileId = get().profile?.id;
@@ -459,130 +469,96 @@ export const useAppStore = create<AppState>()(
       },
 
       logWorkoutSet: (newSet) => {
-        const activeSessionId = get().activeWorkout?.sessionId;
-        const setId = generateUuid();
+        const active = get().activeWorkout;
+        if (!active || active.isPaused || active.restRunning || active.pendingAdvance || active.summaryReady) return false;
+        const item = active.exerciseQueue[active.currentExerciseIndex];
+        const done = setsForQueueItem(active).length;
+        if (!item || newSet.exerciseId !== item.exerciseId || done >= item.targetSets || newSet.setNumber !== done + 1) return false;
+        const timed = EXERCISE_MAP[item.exerciseId]?.movementPattern === 'core_stability';
+        if (!Number.isFinite(newSet.weightKg) || newSet.weightKg < 0 || newSet.weightKg > 1000 ||
+          (timed ? !Number.isInteger(newSet.durationSeconds) || newSet.durationSeconds! < 1 || newSet.durationSeconds! > 3600 || newSet.reps !== 0
+            : !Number.isInteger(newSet.reps) || newSet.reps < 1 || newSet.reps > 500 || newSet.durationSeconds !== undefined)) return false;
+        const logged: LoggedSet = { ...newSet, queueIndex: active.currentExerciseIndex, id: generateUuid(), completedAt: new Date().toISOString() };
+        const seconds = Math.max(0, item.restSeconds);
+        set({ activeWorkout: { ...active, loggedSets: [...active.loggedSets, logged], pendingAdvance: true,
+          restRemainingSeconds: seconds, restRunning: true, restEndsAtMs: Date.now() + seconds * 1000, restToken: logged.id } });
         const profileId = get().profile?.id;
-        set((state) => {
-          if (!state.activeWorkout) return state;
-          const logged: LoggedSet = {
-            ...newSet,
-            id: setId,
-            completedAt: new Date().toISOString(),
-          };
-          const currentItem =
-            state.activeWorkout.exerciseQueue[state.activeWorkout.currentExerciseIndex];
-          return {
-            activeWorkout: {
-              ...state.activeWorkout,
-              loggedSets: [...state.activeWorkout.loggedSets, logged],
-              restRemainingSeconds: currentItem?.restSeconds ?? 60,
-              restRunning: true,
-            },
-          };
-        });
-        if (!get().isDemoMode && profileId && activeSessionId) {
-          queueSessionWrite(profileId, { kind: 'set', sessionId: activeSessionId, payload: { ...newSet, id: setId } });
+        if (!get().isDemoMode && profileId) {
+          queueSessionWrite(profileId, { kind: 'set', sessionId: active.sessionId, payload: logged });
         }
+        return true;
       },
 
       replaceActiveExercise: (index, newExerciseId) => {
-        set((state) => {
-          if (!state.activeWorkout) return state;
-          const queue = [...state.activeWorkout.exerciseQueue];
-          if (!queue[index]) return state;
-          queue[index] = { ...queue[index], exerciseId: newExerciseId };
-          return {
-            activeWorkout: { ...state.activeWorkout, exerciseQueue: queue },
-          };
-        });
+        const active = get().activeWorkout;
+        if (!active || active.isPaused || !EXERCISE_MAP[newExerciseId] || !active.exerciseQueue[index]) return;
+        const queue = [...active.exerciseQueue];
+        queue[index] = { ...queue[index], exerciseId: newExerciseId,
+          targetReps: EXERCISE_MAP[newExerciseId].movementPattern === 'core_stability' ? 40 : 10 };
+        set({ activeWorkout: { ...active, exerciseQueue: queue, pendingAdvance: false, summaryReady: false,
+          restRunning: false, restRemainingSeconds: 0, restEndsAtMs: undefined, restToken: undefined } });
       },
 
       skipActiveExercise: () => {
-        set((state) => {
-          if (!state.activeWorkout) return state;
-          const nextIdx = Math.min(
-            state.activeWorkout.exerciseQueue.length - 1,
-            state.activeWorkout.currentExerciseIndex + 1
-          );
-          return {
-            activeWorkout: {
-              ...state.activeWorkout,
-              currentExerciseIndex: nextIdx,
-              restRunning: false,
-              restRemainingSeconds: 0,
-            },
-          };
-        });
+        const active = get().activeWorkout;
+        if (!active || active.isPaused || active.summaryReady) return;
+        set({ activeWorkout: moveToNextExercise(active) });
       },
 
       setActiveExerciseIndex: (index) => {
-        set((state) => {
-          if (!state.activeWorkout) return state;
-          const clamped = Math.max(
-            0,
-            Math.min(state.activeWorkout.exerciseQueue.length - 1, index)
-          );
-          return {
-            activeWorkout: { ...state.activeWorkout, currentExerciseIndex: clamped },
-          };
-        });
+        const active = get().activeWorkout;
+        if (!active || active.isPaused || !Number.isInteger(index) || !active.exerciseQueue[index]) return;
+        set({ activeWorkout: { ...active, currentExerciseIndex: index, summaryReady: false, pendingAdvance: false,
+          restRunning: false, restRemainingSeconds: 0, restEndsAtMs: undefined, restToken: undefined } });
       },
 
       togglePauseWorkout: () => {
-        set((state) => {
-          if (!state.activeWorkout) return state;
-          const nowPaused = !state.activeWorkout.isPaused;
-          return {
-            activeWorkout: {
-              ...state.activeWorkout,
-              isPaused: nowPaused,
-              pausedAtMs: nowPaused ? Date.now() : undefined,
-              elapsedPausedSeconds: state.activeWorkout.elapsedPausedSeconds +
-                (!nowPaused && state.activeWorkout.pausedAtMs ? (Date.now() - state.activeWorkout.pausedAtMs) / 1000 : 0),
-              restRunning: nowPaused ? false : state.activeWorkout.restRunning,
-            },
-          };
-        });
+        const active = get().activeWorkout;
+        if (!active) return;
+        const now = Date.now();
+        const paused = !active.isPaused;
+        const remaining = active.restEndsAtMs !== undefined && !active.isPaused
+          ? Math.max(0, Math.ceil((active.restEndsAtMs - now) / 1000)) : active.restRemainingSeconds;
+        set({ activeWorkout: { ...active, isPaused: paused, pausedAtMs: paused ? now : undefined,
+          elapsedPausedSeconds: active.elapsedPausedSeconds + (!paused && active.pausedAtMs ? (now - active.pausedAtMs) / 1000 : 0),
+          restRemainingSeconds: remaining, restRunning: !paused && !!active.pendingAdvance,
+          restEndsAtMs: !paused && active.pendingAdvance ? now + remaining * 1000 : undefined } });
+      },
+
+      setAutoAdvance: (enabled) => {
+        const active = get().activeWorkout;
+        if (active) set({ activeWorkout: { ...active, autoAdvance: enabled } });
       },
 
       startRestTimer: (seconds) => {
-        set((state) => {
-          if (!state.activeWorkout) return state;
-          return {
-            activeWorkout: {
-              ...state.activeWorkout,
-              restRemainingSeconds: Math.max(0, seconds),
-              restRunning: seconds > 0,
-            },
-          };
-        });
+        const active = get().activeWorkout;
+        if (!active || active.isPaused || !Number.isFinite(seconds)) return;
+        set({ activeWorkout: { ...active, restRemainingSeconds: Math.max(0, seconds), restRunning: true,
+          restEndsAtMs: Date.now() + Math.max(0, seconds) * 1000, restToken: generateUuid() } });
       },
 
-      tickRestTimer: () => {
-        set((state) => {
-          if (!state.activeWorkout || !state.activeWorkout.restRunning) return state;
-          const next = Math.max(0, state.activeWorkout.restRemainingSeconds - 1);
-          return {
-            activeWorkout: {
-              ...state.activeWorkout,
-              restRemainingSeconds: next,
-              restRunning: next > 0,
-            },
-          };
-        });
+      tickRestTimer: (sessionId, restToken) => {
+        const active = get().activeWorkout;
+        if (!active || active.isPaused || !active.restRunning || (sessionId && active.sessionId !== sessionId) ||
+          (restToken && active.restToken !== restToken)) return;
+        // Absolute deadlines survive refresh, background throttling and repeated callbacks.
+        const deadline = active.restEndsAtMs ?? Date.now() + active.restRemainingSeconds * 1000;
+        const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        if (remaining > 0 && remaining === active.restRemainingSeconds && active.restEndsAtMs === deadline) return;
+        const updated = { ...active, restEndsAtMs: deadline, restRemainingSeconds: remaining };
+        set({ activeWorkout: remaining === 0 ? finishRest(updated) : updated });
       },
 
       clearRestTimer: () => {
-        set((state) => {
-          if (!state.activeWorkout) return state;
-          return {
-            activeWorkout: {
-              ...state.activeWorkout,
-              restRemainingSeconds: 0,
-              restRunning: false,
-            },
-          };
-        });
+        const active = get().activeWorkout;
+        if (!active || active.isPaused || !active.restRunning) return;
+        set({ activeWorkout: finishRest(active) });
+      },
+
+      advanceAfterRest: () => {
+        const active = get().activeWorkout;
+        if (!active || active.isPaused || active.restRunning || !active.pendingAdvance) return;
+        set({ activeWorkout: progressWorkout(active) });
       },
 
       completeActiveWorkout: (perceivedDifficulty, notes) => {
@@ -618,7 +594,17 @@ export const useAppStore = create<AppState>()(
         return completed;
       },
 
-      discardActiveWorkout: () => set({ activeWorkout: null }),
+      discardActiveWorkout: () => {
+        const active = get().activeWorkout;
+        if (!active) return;
+        const abandoned: WorkoutSessionRecord = { id: active.sessionId, planId: active.planId, dayId: active.dayId,
+          title: active.title, startedAt: new Date(active.startedAtMs).toISOString(), status: 'abandoned',
+          durationSeconds: Math.max(0, Math.round(((active.pausedAtMs ?? Date.now()) - active.startedAtMs) / 1000 - active.elapsedPausedSeconds)),
+          sets: active.loggedSets, totalVolumeKg: calculateSessionVolume({ sets: active.loggedSets }), isDemoSample: get().isDemoMode };
+        set((state) => ({ activeWorkout: null, sessions: [abandoned, ...state.sessions] }));
+        const user = get().profile?.id;
+        if (user && !get().isDemoMode) queueSessionWrite(user, { kind: 'abandon', sessionId: active.sessionId, payload: { durationSeconds: abandoned.durationSeconds } });
+      },
 
       addPoseSummary: (summary) => {
         const id = generateUuid();
@@ -718,6 +704,21 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'fitsim-ai-storage-v1',
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<AppState>;
+        const active = saved.activeWorkout;
+        if (!active) return { ...current, ...saved };
+        // Upgrade old in-progress rests without discarding sessions or set IDs.
+        const item = active.exerciseQueue[active.currentExerciseIndex];
+        const pending = active.pendingAdvance ?? (active.restRunning || active.restRemainingSeconds > 0 ||
+          (!!item && setsForQueueItem(active).length >= item.targetSets));
+        return { ...current, ...saved, activeWorkout: { ...active, autoAdvance: active.autoAdvance ?? true,
+          pendingAdvance: pending,
+          restRunning: !active.isPaused && (active.restRunning || (active.pendingAdvance === undefined && pending)),
+          restEndsAtMs: active.isPaused ? undefined : active.restEndsAtMs ??
+            (pending && active.restRemainingSeconds > 0 ? Date.now() + active.restRemainingSeconds * 1000 : undefined),
+        } };
+      },
     }
   )
 );
@@ -778,4 +779,27 @@ function describeSyncError(error: unknown): string {
 }
 if (typeof window !== 'undefined') {
   window.addEventListener('online', () => { void useAppStore.getState().hydrateFromBackend(); });
+}
+
+// Queue occurrence distinguishes repeated exercises; legacy sets fall back to exercise ID.
+export function setsForQueueItem(active: ActiveWorkoutState, index = active.currentExerciseIndex) {
+  const item = active.exerciseQueue[index];
+  return active.loggedSets.filter((s) => s.exerciseId === item?.exerciseId &&
+    (s.queueIndex === undefined || s.queueIndex === index));
+}
+function moveToNextExercise(active: ActiveWorkoutState): ActiveWorkoutState {
+  const next = active.currentExerciseIndex + 1;
+  return { ...active, currentExerciseIndex: Math.min(next, active.exerciseQueue.length - 1),
+    summaryReady: next >= active.exerciseQueue.length, pendingAdvance: false,
+    restRunning: false, restRemainingSeconds: 0, restEndsAtMs: undefined, restToken: undefined };
+}
+function progressWorkout(active: ActiveWorkoutState): ActiveWorkoutState {
+  const item = active.exerciseQueue[active.currentExerciseIndex];
+  if (item && setsForQueueItem(active).length >= item.targetSets) return moveToNextExercise(active);
+  return { ...active, pendingAdvance: false, restRunning: false, restRemainingSeconds: 0,
+    restEndsAtMs: undefined, restToken: undefined };
+}
+function finishRest(active: ActiveWorkoutState): ActiveWorkoutState {
+  const ready = { ...active, restRunning: false, restRemainingSeconds: 0, restEndsAtMs: undefined, restToken: undefined };
+  return active.pendingAdvance && active.autoAdvance !== false ? progressWorkout(ready) : ready;
 }

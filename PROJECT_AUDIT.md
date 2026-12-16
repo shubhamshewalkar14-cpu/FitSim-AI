@@ -17,7 +17,7 @@ Verified stack: React 18.3.1, TypeScript (upgraded 5.6.3 to 7.0.2), Vite 6.4.6, 
 | /, /login, /register | Landing/demo and auth; unconfigured production auth fails explicitly; hosted auth unverified |
 | /onboarding | Step validation, stable plan/day IDs and queued writes; premature submission fixed |
 | /dashboard | Current schedule and history-derived overview |
-| /workout-planner | Generation/day edits sync; activation/deletion still direct requests |
+| /workout-planner | Generation/day edits/activation/deletion use durable sync commands |
 | /programs | Redirects to planner; no independent program library |
 | /exercise-library, /exercise/:id | Catalog, instructions, filtered alternatives, editorial level checklists |
 | /simulation/:id | Playback/cameras/import; labeled procedural fallback without real models |
@@ -39,11 +39,11 @@ Existing versioned database migrated after rehearsal/backups; all pre-existing v
 
 Durable commands cover profile, plan generation/day edits, sessions/sets/completion, measurements and pose summaries. Stable IDs prevent duplicate retries; Web Locks serialize drains where supported. Account checks and hydration revisions prevent stale responses overwriting newer work. JWT validation requires claims/audience/issuer and supports configured JWKS or legacy HS256.
 
-Remaining: plan activation/deletion are not queued; abandoned workouts may remain remotely in progress; conflicts need manual review/retry; offline timestamps may reflect server receipt. Hosted auth/JWKS/Gemini still require real-service validation.
+Update 2026-12-16: plan activation/deletion are queued with retry-safe deletion. Discarded sessions are marked abandoned remotely while preserving their sets locally; they cannot be completed or appended to. Settings exposes retry/error details and recovery export. Remaining: conflicts still need manual review rather than an automatic merge; offline timestamps may reflect server receipt. Hosted auth/JWKS/Gemini still require real-service validation.
 
 ## Simulation, recommendations and posture
 
-No production avatar/animation/equipment GLBs ship in [models](frontend/public/models). Fixed portal compilation, seeking, unrelated-clip fallback, unknown-exercise squat fallback, socket fallback and helper disposal. Structural checks now require core bones, 80% track matching, finite plausible height/duration. These checks do not validate biomechanics. Retargeting lacks arbitrary rest-pose reconciliation; overlays remain schematic; contacts and GPU/memory performance remain unvalidated.
+No production avatar/animation/equipment GLBs ship in [models](frontend/public/models). Fixed portal compilation, seeking, unrelated-clip fallback, unknown-exercise squat fallback, socket fallback and helper disposal. Structural checks require core bones, 80% track matching, finite plausible height/duration and finite ordered keyframes. Overlays now measure world-space geometry and explicitly label rig versus mannequin measurements; they are not clinical flexion or form scores. Retargeting lacks arbitrary rest-pose reconciliation; contacts and GPU/memory performance remain unvalidated. The asset audit identifies 13 missing referenced files and five unreviewed exercise clips. The local posture benchmark evaluates supplied landmark recordings without saving workout data; no real-camera dataset has been evaluated.
 
 Recommendation fixes cover equipment conjunctions, custom/fallback eligibility, latest per-exercise progression, rounding parity, duration estimates and filtered alternatives. Shared fixtures verify eligibility parity. Level-based checklists are editorial, not professionally reviewed individualized programs. Keyword limitations, estimated timing and absent full readiness/deload/periodization remain gaps.
 

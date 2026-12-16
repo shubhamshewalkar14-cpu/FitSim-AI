@@ -47,6 +47,13 @@ function createMockRiggedAvatar(boneNames: string[], height = 1.78): THREE.Group
 }
 
 describe('Production Skeletal Pipeline (SkinnedMesh, Skeleton, Retargeting, Validation, AnimationMixer)', () => {
+  it('rejects non-finite animation keyframes before playback', () => {
+    const avatar = createMockRiggedAvatar(['Hips', 'Spine', 'Head', 'LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg']);
+    const clip = new THREE.AnimationClip('Invalid', 1, [new THREE.VectorKeyframeTrack('Hips.position', [0, 1], [0, 0, 0, NaN, 0, 0])]);
+    const report = validateAvatarAndAnimation(inspectSkeleton(avatar), clip);
+    expect(report.isStructurallyCompatible).toBe(false);
+    expect(report.issues.some((issue) => issue.includes('invalid keyframes'))).toBe(true);
+  });
   it('normalizes Mixamo, Blender Rigify DEF, MakeHuman, and glTF Humanoid bone names', () => {
     expect(normalizeBoneName('mixamorig:Hips')).toBe('Hips');
     expect(normalizeBoneName('mixamorigLeftForeArm')).toBe('LeftForeArm');

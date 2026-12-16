@@ -16,7 +16,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { EmptyState, Input, Select } from '@/components/ui/Primitives';
 import { EXERCISES, EXERCISE_MAP } from '@/data/exercises';
 import { formatDuration } from '@/lib/utils';
-import { useAppStore } from '@/store/useAppStore';
+import { setsForQueueItem, useAppStore } from '@/store/useAppStore';
 import type { WorkoutSessionRecord } from '@/types/fitness';
 
 export function WorkoutSessionPage() {
@@ -33,23 +33,26 @@ export function WorkoutSessionPage() {
     togglePauseWorkout,
     tickRestTimer,
     clearRestTimer,
+    setAutoAdvance,
+    advanceAfterRest,
     completeActiveWorkout,
     discardActiveWorkout,
   } = useAppStore();
 
   const [repsInput, setRepsInput] = useState(10);
-  const [weightInput, setWeightInput] = useState(20);
+  const [weightInput, setWeightInput] = useState(0);
+  const [weightedVariation, setWeightedVariation] = useState(false);
   const [difficulty, setDifficulty] =
     useState<NonNullable<WorkoutSessionRecord['perceivedDifficulty']>>('moderate');
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
-    if (!activeWorkout?.restRunning) return;
-    const id = window.setInterval(() => {
-      tickRestTimer();
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [activeWorkout?.restRunning, tickRestTimer]);
+    if (!activeWorkout?.restRunning || activeWorkout.isPaused) return;
+    const tick = () => tickRestTimer(activeWorkout.sessionId, activeWorkout.restToken);
+    tick(); // Reconcile an elapsed deadline immediately after refresh or returning to this page.
+    const timer = window.setInterval(tick, 250);
+    return () => window.clearInterval(timer);
+  }, [activeWorkout?.sessionId, activeWorkout?.restToken, activeWorkout?.restRunning, activeWorkout?.isPaused, tickRestTimer]);
 
   const currentItem = activeWorkout
     ? activeWorkout.exerciseQueue[activeWorkout.currentExerciseIndex]
@@ -57,10 +60,13 @@ export function WorkoutSessionPage() {
   const currentExercise = currentItem ? EXERCISE_MAP[currentItem.exerciseId] : undefined;
 
   useEffect(() => {
-    if (currentItem) {
-      setRepsInput(currentItem.targetReps);
-    }
-  }, [currentItem?.exerciseId, currentItem?.targetReps]);
+    if (!currentItem) return;
+    const active = useAppStore.getState().activeWorkout;
+    const last = active ? setsForQueueItem(active).at(-1) : undefined;
+    setRepsInput(last?.durationSeconds ?? last?.reps ?? currentItem.targetReps);
+    setWeightInput(last?.weightKg ?? 0);
+    setWeightedVariation(!!last && last.weightKg > 0);
+  }, [activeWorkout?.sessionId, activeWorkout?.currentExerciseIndex, currentItem?.exerciseId, currentItem?.targetReps]);
 
   const previousSetsForExercise = useMemo(() => {
     if (!currentExercise) return [];
@@ -112,9 +118,9 @@ export function WorkoutSessionPage() {
     );
   }
 
-  const setsDoneForCurrent = activeWorkout.loggedSets.filter(
-    (s) => s.exerciseId === currentExercise.id
-  );
+  const setsDoneForCurrent = setsForQueueItem(activeWorkout);
+  const currentDone = setsDoneForCurrent.length >= currentItem.targetSets;
+  const nextLabel = !currentDone ? 'Next set' : activeWorkout.currentExerciseIndex < activeWorkout.exerciseQueue.length - 1 ? 'Next exercise' : 'Workout summary';
 
   const handleCompleteSet = () => {
     const timed = currentExercise.movementPattern === 'core_stability';
@@ -123,7 +129,7 @@ export function WorkoutSessionPage() {
       setNumber: setsDoneForCurrent.length + 1,
       reps: timed ? 0 : Math.max(1, repsInput),
       durationSeconds: timed ? Math.max(1, repsInput) : undefined,
-      weightKg: timed ? 0 : Math.max(0, weightInput),
+      weightKg: currentExercise.isBodyweight && !weightedVariation ? 0 : Math.max(0, weightInput),
       trackingSource: 'manual',
     });
   };
@@ -132,6 +138,25 @@ export function WorkoutSessionPage() {
     completeActiveWorkout(difficulty, notes);
     navigate('/progress');
   };
+
+  if (activeWorkout.summaryReady) return (
+    <Card className="space-y-4">
+      <h1 className="font-heading text-2xl font-bold">Workout completion summary</h1>
+      <CardTitle>{activeWorkout.title}</CardTitle>
+      <p>{activeWorkout.loggedSets.length} sets completed. Review and save your workout.</p>
+      {activeWorkout.loggedSets.map((logged) => <p key={logged.id}>
+        {EXERCISE_MAP[logged.exerciseId]?.name} — Set {logged.setNumber}: {' '}
+        {logged.durationSeconds !== undefined ? `${logged.durationSeconds}s hold · ${logged.weightKg}kg external load` : `${logged.reps} reps × ${logged.weightKg}kg`}
+      </p>)}
+      <Select aria-label="Session difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value as typeof difficulty)}>
+        <option value="easy">Easy</option><option value="moderate">Moderate</option>
+        <option value="hard">Hard</option><option value="very_hard">Very Hard</option>
+      </Select>
+      <Input aria-label="Session notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional form or energy notes..." />
+      <Button onClick={handleFinish}>Complete & Save Workout</Button>
+      <Button variant="secondary" onClick={() => setActiveExerciseIndex(0)}>Review exercises</Button>
+    </Card>
+  );
 
   return (
     <div className="space-y-6">
@@ -149,6 +174,8 @@ export function WorkoutSessionPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={activeWorkout.autoAdvance !== false}
+            onChange={(e) => setAutoAdvance(e.target.checked)} /> Auto Advance</label>
           <Button variant="secondary" size="sm" onClick={togglePauseWorkout}>
             {activeWorkout.isPaused ? (
               <>
@@ -178,9 +205,7 @@ export function WorkoutSessionPage() {
       <div className="flex flex-wrap gap-2">
         {activeWorkout.exerciseQueue.map((item, idx) => {
           const ex = EXERCISE_MAP[item.exerciseId];
-          const doneCount = activeWorkout.loggedSets.filter(
-            (s) => s.exerciseId === item.exerciseId
-          ).length;
+          const doneCount = setsForQueueItem(activeWorkout, idx).length;
           return (
             <button
               key={`${item.exerciseId}-${idx}`}
@@ -211,23 +236,27 @@ export function WorkoutSessionPage() {
                 <CardTitle className="text-xl">{currentExercise.name}</CardTitle>
               </div>
               <Badge variant="accent">
-                Set {setsDoneForCurrent.length + 1} / {currentItem.targetSets}
+                Set {Math.min(currentItem.targetSets, setsDoneForCurrent.length + (activeWorkout.pendingAdvance ? 0 : 1))} / {currentItem.targetSets}
               </Badge>
             </CardHeader>
 
             {/* Rest Timer Banner */}
-            {activeWorkout.restRemainingSeconds > 0 ? (
+            {activeWorkout.restRunning || (activeWorkout.isPaused && activeWorkout.pendingAdvance) ? (
               <div className="flex items-center justify-between rounded-xl border border-accent/35 bg-accent/10 px-4 py-2.5 text-sm">
                 <span className="flex items-center gap-2 font-medium text-accent">
                   <Timer className="h-4 w-4" />
-                  Rest Timer: {formatDuration(activeWorkout.restRemainingSeconds)}
+                  {activeWorkout.autoAdvance === false ? 'Rest ends in' : `${nextLabel} starts in`} {formatDuration(activeWorkout.restRemainingSeconds)}{activeWorkout.isPaused ? ' (paused)' : ''}
                 </span>
-                <Button size="sm" variant="ghost" onClick={clearRestTimer}>
+                <Button size="sm" variant="ghost" onClick={clearRestTimer} disabled={activeWorkout.isPaused}>
                   Skip Rest
                 </Button>
               </div>
             ) : null}
 
+            {activeWorkout.pendingAdvance && !activeWorkout.restRunning && !activeWorkout.isPaused && (
+              <Button onClick={advanceAfterRest}>Continue to {nextLabel.toLowerCase()}</Button>
+            )}
+            <p className="text-xs text-muted">Rest between sets: {currentItem.restSeconds}s</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs text-muted">
@@ -249,18 +278,23 @@ export function WorkoutSessionPage() {
                   min={0}
                   step="0.5"
                   aria-label="External load in kilograms" className="h-16 text-2xl font-heading tabular-nums" value={weightInput}
-                  disabled={currentExercise.movementPattern === 'core_stability'}
+                  disabled={currentExercise.isBodyweight && !weightedVariation}
                   onChange={(e) => setWeightInput(Number(e.target.value))}
                 />
               </div>
             </div>
 
+            {currentExercise.isBodyweight && <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={weightedVariation} onChange={(e) => {
+                setWeightedVariation(e.target.checked); if (!e.target.checked) setWeightInput(0);
+              }} /> Weighted variation
+            </label>}
             <div className="flex flex-wrap gap-2">
-              <Button onClick={handleCompleteSet} disabled={activeWorkout.isPaused || !Number.isFinite(repsInput) || repsInput < 1 || !Number.isInteger(repsInput) || !Number.isFinite(weightInput) || weightInput < 0}>
+              <Button onClick={handleCompleteSet} disabled={activeWorkout.isPaused || activeWorkout.restRunning || activeWorkout.pendingAdvance || currentDone || repsInput > (currentExercise.movementPattern === 'core_stability' ? 3600 : 500) || weightInput > 1000 || !Number.isFinite(repsInput) || repsInput < 1 || !Number.isInteger(repsInput) || !Number.isFinite(weightInput) || weightInput < 0}>
                 <CheckCircle2 className="h-4 w-4" />
                 Complete Set
               </Button>
-              <Button variant="secondary" onClick={skipActiveExercise}>
+              <Button variant="secondary" onClick={skipActiveExercise} disabled={activeWorkout.isPaused}>
                 <SkipForward className="h-4 w-4" />
                 Skip / Next Exercise
               </Button>
@@ -357,8 +391,10 @@ export function WorkoutSessionPage() {
         <div className="lg:col-span-5 lg:sticky lg:top-24 lg:self-start">
           <Card className="space-y-3">
             <CardTitle>3D Form Preview</CardTitle>
-            <div className="studio-surface rounded-2xl"><SimulationCanvas exercise={currentExercise} compact /></div>
-            <p className="text-sm leading-relaxed text-muted">{currentExercise.instructions[0]}</p>
+            <div className="studio-surface rounded-2xl"><SimulationCanvas key={`${activeWorkout.currentExerciseIndex}:${currentExercise.id}`} exercise={currentExercise} compact /></div>
+            <ol className="list-decimal pl-5 text-sm leading-relaxed text-muted">{currentExercise.instructions.map((instruction) => <li key={instruction}>{instruction}</li>)}</ol>
+            <p className="text-xs text-muted">Primary muscles: {currentExercise.primaryMuscles.join(', ')}</p>
+            <p className="text-xs text-muted">Secondary muscles: {currentExercise.secondaryMuscles.join(', ') || 'None'}</p>
           </Card>
         </div>
       </div>

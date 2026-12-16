@@ -21,7 +21,8 @@ import {
   type LandmarkPoint,
   type PoseEvaluationResult,
 } from '@/engine/poseAnalysis';
-import { useAppStore } from '@/store/useAppStore';
+import { setsForQueueItem, useAppStore } from '@/store/useAppStore';
+import { PoseBenchmarkPanel } from '@/components/PoseBenchmarkPanel';
 
 const POSE_CONNECTIONS: Array<[number, number]> = [
   [11, 12],
@@ -585,16 +586,18 @@ export function LiveTrainerPage() {
                 variant="secondary"
                 className="mt-2 w-full"
                 onClick={() => {
-                  const setsForEx = activeWorkout.loggedSets.filter(
-                    (s) => s.exerciseId === exercise.id
-                  ).length;
-                  logWorkoutSet({
+                  const setsForEx = setsForQueueItem(activeWorkout).length;
+                  const accepted = logWorkoutSet({
                     exerciseId: exercise.id,
                     setNumber: setsForEx + 1,
                     reps: evalResult.repCount - loggedRepCount,
                     weightKg: 0,
                     trackingSource: 'live_pose',
                   });
+                  if (!accepted) {
+                    setSessionSavedMsg('Finish rest and select this exercise in the active workout before logging another set.');
+                    return;
+                  }
                   setLoggedRepCount(evalResult.repCount);
                   setSessionSavedMsg(
                     `Logged ${evalResult.repCount} live-pose reps to "${activeWorkout.title}".`
@@ -626,6 +629,7 @@ export function LiveTrainerPage() {
               </ul>
             ) : null}
           </Card>
+          <PoseBenchmarkPanel />
         </div>
       </div>
     </div>

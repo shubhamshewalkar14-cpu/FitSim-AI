@@ -4,6 +4,7 @@ import { Download, ShieldCheck, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { useAppStore } from '@/store/useAppStore';
+import { WorkoutOutbox } from '@/lib/workoutOutbox';
 
 export function SettingsPage() {
   const navigate = useNavigate();
@@ -12,6 +13,7 @@ export function SettingsPage() {
     setReducedMotionOverride,
     exportAllDataJson,
     wipeAllUserData,
+    profile, isDemoMode, backendSyncStatus, backendSyncError, hydrateFromBackend,
   } = useAppStore();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -63,6 +65,17 @@ export function SettingsPage() {
         <p className="text-xs text-muted">
           Live AI Trainer video streams are processed exclusively inside your local browser memory via WebAssembly/WebGL MediaPipe inference. FitSim AI never records or uploads raw webcam video.
         </p>
+      </Card>
+
+      <Card className="space-y-4">
+        <CardTitle>Sync recovery</CardTitle>
+        <p className="text-sm text-muted">{isDemoMode ? 'Demo data stays on this device.' : backendSyncError || `Sync status: ${backendSyncStatus}`}</p>
+        {!isDemoMode && <>
+          <p className="text-xs text-muted">{profile ? new WorkoutOutbox().read(profile.id).length : 0} changes waiting to sync. Your local workout can continue while the API is unavailable.</p>
+          <p className="text-xs text-muted">If a conflict persists, export your data before reviewing account details. Retrying preserves record IDs; it does not discard rejected changes.</p>
+          <Button variant="secondary" disabled={backendSyncStatus === 'syncing'} onClick={() => void hydrateFromBackend()}>Retry saved changes</Button>
+          <Button variant="ghost" onClick={handleExport}>Export recovery copy</Button>
+        </>}
       </Card>
 
       <Card className="space-y-4">

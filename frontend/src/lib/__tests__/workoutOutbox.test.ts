@@ -1,8 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { apiClient } from '../api';
+import { apiClient, ApiError } from '../api';
 import { WorkoutOutbox } from '../workoutOutbox';
 
-vi.mock('../api', () => ({ apiClient: { createSession: vi.fn(), addSessionSet: vi.fn(), completeSession: vi.fn() } }));
+vi.mock('../api', async (importOriginal) => ({ ...(await importOriginal<typeof import('../api')>()),
+  apiClient: { createSession: vi.fn(), addSessionSet: vi.fn(), completeSession: vi.fn(), updateWorkoutPlan: vi.fn(), deleteWorkoutPlan: vi.fn() } }));
 beforeEach(() => { localStorage.clear(); vi.resetAllMocks(); });
 
 it('retains failed work across reload and replays create, set, complete in order', async () => {
@@ -27,4 +28,26 @@ it('does not replay another account while signed out or switched', async () => {
   expect(apiClient.createSession).not.toHaveBeenCalled();
   expect(box.read('alice')).toHaveLength(1);
   expect(box.read('bob')).toEqual([]);
+});
+
+it('retries plan activation/deletion across reload; an acknowledged-late deletion is idempotent', async () => {
+  const box = new WorkoutOutbox();
+  box.add('alice', { kind: 'activate-plan', sessionId: 'p', payload: { planId: 'p' } });
+  box.add('alice', { kind: 'delete-plan', sessionId: 'p', payload: { planId: 'p' } });
+  vi.mocked(apiClient.updateWorkoutPlan).mockRejectedValueOnce(new Error('offline'));
+  await expect(box.flush('alice', () => true)).rejects.toThrow('offline');
+  expect(box.read('alice')).toHaveLength(2);
+  vi.mocked(apiClient.deleteWorkoutPlan).mockRejectedValueOnce(new ApiError('Already deleted', 404));
+  const reloaded = new WorkoutOutbox();
+  await reloaded.flush('alice', () => true);
+  expect(reloaded.read('alice')).toEqual([]);
+  expect(apiClient.updateWorkoutPlan).toHaveBeenLastCalledWith('p', { isActive: true }, 'alice');
+});
+
+it('never drops a deletion rejected for authentication or conflict', async () => {
+  const box = new WorkoutOutbox();
+  box.add('alice', { kind: 'delete-plan', sessionId: 'p', payload: { planId: 'p' } });
+  vi.mocked(apiClient.deleteWorkoutPlan).mockRejectedValue(new ApiError('Sign in', 401));
+  await expect(box.flush('alice', () => true)).rejects.toThrow('Sign in');
+  expect(box.read('alice')).toHaveLength(1);
 });

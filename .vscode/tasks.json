@@ -1,23 +1,41 @@
-{
-	"version": "2.0.0",
-	"tasks": [
-		{
-			"label": "FitSim frontend",
-			"type": "shell",
-			"command": "npm.cmd",
-			"args": [
-				"--prefix",
-				"frontend",
-				"run",
-				"dev",
-				"--",
-				"--host",
-				"127.0.0.1",
-				"--port",
-				"5173"
-			],
-			"isBackground": true,
-			"problemMatcher": []
-		}
-	]
+﻿{
+    "version":  "2.0.0",
+    "tasks":  [
+                  {
+                      "label":  "FitSim frontend",
+                      "type":  "shell",
+                      "command":  "npm.cmd",
+                      "args":  [
+                                   "--prefix",
+                                   "frontend",
+                                   "run",
+                                   "dev",
+                                   "--",
+                                   "--host",
+                                   "127.0.0.1",
+                                   "--port",
+                                   "5173"
+                               ],
+                      "isBackground":  true,
+                      "problemMatcher":  [
+
+                                         ]
+                  },
+                  {
+                      "label":  "FitSim backend",
+                      "type":  "shell",
+                      "command":  "powershell",
+                      "args":  [
+                                   "-NoProfile",
+                                   "-ExecutionPolicy",
+                                   "Bypass",
+                                   "-File",
+                                   "scripts/Run-Backend.ps1"
+                               ],
+                      "isBackground":  true,
+                      "problemMatcher":  [
+
+                                         ]
+                  }
+              ]
 }

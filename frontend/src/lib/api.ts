@@ -126,7 +126,7 @@ interface BackendSessionDto {
   notes?: string;
   id: string;
   title: string;
-  status: 'in_progress' | 'paused' | 'completed';
+  status: 'in_progress' | 'paused' | 'completed' | 'abandoned';
   started_at: string;
   completed_at: string | null;
   duration_seconds: number;
@@ -405,6 +405,10 @@ export const apiClient = {
       undefined,
       devUserId
     ),
+
+  abandonSession: (sessionId: string, durationSeconds: number, devUserId?: string) =>
+    request<{ id: string; status: string }>(`/workout-sessions/${sessionId}/abandon`,
+      { method: 'POST', body: JSON.stringify({ duration_seconds: durationSeconds }) }, undefined, devUserId),
 
   completeSession: (
     sessionId: string,

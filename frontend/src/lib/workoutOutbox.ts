@@ -1,6 +1,9 @@
-import { apiClient } from './api';
+import { apiClient, ApiError } from './api';
 
 export type WorkoutWrite =
+  | { kind: 'abandon'; sessionId: string; payload: { durationSeconds: number } }
+  | { kind: 'activate-plan'; sessionId: string; payload: { planId: string } }
+  | { kind: 'delete-plan'; sessionId: string; payload: { planId: string } }
   | { kind: 'plan'; sessionId: string; payload: Parameters<typeof apiClient.generateWorkoutPlan>[0] }
   | { kind: 'profile'; sessionId: string; payload: Parameters<typeof apiClient.updateProfile>[0] }
   | { kind: 'day'; sessionId: string; payload: { planId: string; day: Parameters<typeof apiClient.updateWorkoutDay>[1] } }
@@ -53,7 +56,16 @@ export class WorkoutOutbox {
         const entry = this.entries(user)[0];
         if (!entry) return;
         const next = entry.write;
-        if (next.kind === 'create') await apiClient.createSession(next.payload, user);
+        if (next.kind === 'abandon') await apiClient.abandonSession(next.sessionId, next.payload.durationSeconds, user);
+        else if (next.kind === 'activate-plan') await apiClient.updateWorkoutPlan(next.payload.planId, { isActive: true }, user);
+        else if (next.kind === 'delete-plan') {
+          try { await apiClient.deleteWorkoutPlan(next.payload.planId, user); }
+          catch (error) {
+            // A lost acknowledgement may be retried after the plan is already gone.
+            if (!(error instanceof ApiError) || error.status !== 404) throw error;
+          }
+        }
+        else if (next.kind === 'create') await apiClient.createSession(next.payload, user);
         else if (next.kind === 'plan') await apiClient.generateWorkoutPlan(next.payload, user);
         else if (next.kind === 'profile') await apiClient.updateProfile(next.payload, user);
         else if (next.kind === 'day') await apiClient.updateWorkoutDay(next.payload.planId, next.payload.day, user);

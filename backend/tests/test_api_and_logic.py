@@ -305,6 +305,43 @@ def test_timed_hold_is_not_repetitions_or_weighted_volume():
         assert client.post(f'/api/v1/workout-sessions/{sid}/sets', json={**payload, 'reps': 40}, headers=headers).status_code == 422
 
 
+def test_weighted_hold_retries_preserve_actual_load_without_duplicate_records():
+    headers = make_bearer(uuid.uuid4())
+    with TestClient(app) as client:
+        sid = client.post('/api/v1/workout-sessions', json={'title': 'Weighted hold'}, headers=headers).json()['id']
+        payload = {'id': str(uuid.uuid4()), 'exercise_slug': 'plank', 'set_number': 1,
+                   'reps': 0, 'duration_seconds': 35, 'weight_kg': 5}
+        for _ in range(2):
+            response = client.post(f'/api/v1/workout-sessions/{sid}/sets', json=payload, headers=headers)
+            assert response.status_code == 201, response.text
+        assert client.post(f'/api/v1/workout-sessions/{sid}/sets', json={**payload, 'weight_kg': 10}, headers=headers).status_code == 409
+        for _ in range(2):
+            assert client.post(f'/api/v1/workout-sessions/{sid}/complete', json={'duration_seconds': 45}, headers=headers).status_code == 200
+        saved = client.get('/api/v1/workout-sessions', headers=headers).json()[0]
+        assert len(saved['sets']) == 1
+        assert saved['sets'][0]['duration_seconds'] == 35
+        assert saved['sets'][0]['weight_kg'] == 5
+        assert saved['total_volume_kg'] == 0  # Hold seconds are not repetition volume.
+
+
+def test_abandon_is_owned_idempotent_and_preserves_logged_sets():
+    headers = make_bearer(uuid.uuid4())
+    with TestClient(app) as client:
+        sid = client.post('/api/v1/workout-sessions', json={'title': 'Stopped early'}, headers=headers).json()['id']
+        data = {'id': str(uuid.uuid4()), 'exercise_slug': 'push-up', 'set_number': 1, 'reps': 8, 'weight_kg': 0}
+        assert client.post(f'/api/v1/workout-sessions/{sid}/sets', json=data, headers=headers).status_code == 201
+        url = f'/api/v1/workout-sessions/{sid}/abandon'
+        assert client.post(url, json={'duration_seconds': 30}, headers=make_bearer(uuid.uuid4())).status_code == 404
+        for _ in range(2):
+            assert client.post(url, json={'duration_seconds': 30}, headers=headers).status_code == 200
+        assert client.post(f'/api/v1/workout-sessions/{sid}/complete', json={'duration_seconds': 30}, headers=headers).status_code == 409
+        assert client.post(f'/api/v1/workout-sessions/{sid}/sets', json={**data, 'id': str(uuid.uuid4()), 'set_number': 2}, headers=headers).status_code == 409
+        history = client.get('/api/v1/workout-sessions', headers=headers).json()[0]
+        assert history['status'] == 'abandoned' and len(history['sets']) == 1
+        assert history['duration_seconds'] == 30
+        assert client.get('/api/v1/analytics/overview', headers=headers).json()['completed_workouts'] == 0
+
+
 def test_shared_recommendation_contract():
     import json
     from app.services.recommendation import build_deterministic_plan

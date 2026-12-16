@@ -76,6 +76,13 @@ export function validateAvatarAndAnimation(
   if (!clip) {
     issues.push('No AnimationClip found in avatar or animation GLB.');
   } else {
+    for (const track of clip.tracks) {
+      const times = Array.from(track.times);
+      if (times.length === 0 || times.some((time, index) => !Number.isFinite(time) || time < 0 ||
+        (index > 0 && time < times[index - 1])) || !Array.from(track.values).every(Number.isFinite)) {
+        issues.push(`Animation track "${track.name}" contains invalid keyframes.`);
+      }
+    }
     if (!Number.isFinite(clip.duration) || clip.duration <= 0.05) {
       issues.push(`AnimationClip "${clip.name}" has zero/invalid duration (${clip.duration.toFixed(3)}s).`);
     }

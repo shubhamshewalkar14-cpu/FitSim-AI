@@ -1,6 +1,32 @@
 ﻿# FitSim AI — development status
 
-Verified 2026-12-15. Replaces earlier stale status. See [audit](PROJECT_AUDIT.md) and [plan](UPGRADE_PLAN.md).
+## Workout progression fix — 2026-12-16
+
+### Subsequent demonstration/validation foundations
+
+- Replaced playback-derived pretend joint angles with measured left/right world-space geometry for both loaded rigs and the procedural mannequin. Missing/invalid joints are omitted; labels explicitly distinguish mannequin geometry from form assessment. Measurements are throttled to 10 Hz and disabled when hidden.
+- Added finite-keyframe rejection, an asset-file/provenance/review audit, and a local annotated-landmark benchmark using the production posture FSM. Reports include count error, missed/extra detections, timing precision/recall and tracking coverage. Synthetic data is never presented as real-camera validation or saved as workout history.
+- Queued plan activation/deletion with durable retry and idempotent handling of already-deleted plans. Added a Settings recovery panel with pending-write count, actionable errors, retry and recovery export. Discard now retains sets in an abandoned session and queues an owned, idempotent abandonment request; completed/abandoned states reject incompatible transitions.
+- Added a verified Windows startup helper to reuse healthy servers or start hidden background processes without resetting data.
+
+Current verification: **55 frontend tests passed**, production build/typecheck passed; **5 browser flows passed** including local benchmark import; **20 backend tests passed, 1 PostgreSQL test skipped**. Asset audit intentionally remains non-green: **13 missing files, 13 incomplete license records, 5 exercises without recorded review**. See [validation workflow](docs/VALIDATION_WORKFLOW.md).
+
+This is a foundation phase, not completion of all eight roadmap items. Realistic licensed assets, reviewed contact/retargeting and real-camera datasets are still absent. Professionally reviewed multi-week curriculum, readiness/deload implementation, broader visual polish, hosted/PostgreSQL/Docker verification, mobile profiling and module decomposition remain open. No professional-review or accuracy claim is made; prior working features and user data remain intact.
+
+The active workout now saves actual values, starts a persisted deadline-based rest, and transitions to the next set/exercise or completion summary. Skip Rest shares the same transition. Auto Advance defaults on; turning it off requires Continue after rest. Manual exercise navigation remains available. Pausing freezes rest; refresh reconciles elapsed time without replaying transitions. Legacy workouts stuck after their final set are recovered without discarding records.
+
+Set logging rejects duplicate, stale, paused, resting and over-target submissions before creating IDs or sync commands. Queue-position tracking separates repeated exercises. Exercise changes reset inputs and update the keyed simulation, instructions, muscles, targets and counters. Bodyweight load defaults to zero with explicit weighted variation selection; the backend accepts weighted holds while preserving zero repetition volume.
+
+Local progression never awaits backend acknowledgement. Existing durable outbox commands retain stable set/session IDs for retries. The browser regression completes offline, refreshes during rest and at summary, reconnects and verifies exactly three backend sets. The normal developer servers were stopped at verification and were restarted; a stopped API can explain Retry sync, but account-specific conflicts still require the displayed error to be reviewed.
+
+Verification: full frontend suite **44 passed**; focused progression suite **11 passed** after adding one additional legacy-recovery case (45 distinct frontend tests total). Full browser suite **4 passed**. Backend **19 passed, 1 PostgreSQL test skipped**. Production build/typecheck passed; editor reported no errors. Existing bundle/annotation and Alembic warnings remain. Tests use disposable storage; no database migration or user-data reset in this fix.
+
+Implementation: [session state](frontend/src/store/useAppStore.ts), [workout page](frontend/src/pages/WorkoutSessionPage.tsx), [live trainer](frontend/src/pages/LiveTrainerPage.tsx), [set type](frontend/src/types/fitness.ts), [backend validation](backend/app/schemas/fitness.py).
+Regression coverage: [state tests](frontend/src/store/workoutProgression.test.ts), [page tests](frontend/src/pages/WorkoutSessionPage.test.tsx), [browser flow](frontend/e2e/workout-progression.spec.ts), [backend tests](backend/tests/test_api_and_logic.py).
+
+## Prior foundation verification — 2026-12-15
+
+The following records the preceding checkpoint, not the later progression patch. See [audit](PROJECT_AUDIT.md) and [plan](UPGRADE_PLAN.md).
 
 ## Completed
 

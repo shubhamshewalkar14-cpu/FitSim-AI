@@ -95,8 +95,8 @@ class SetCreateRequest(BaseModel):
     @model_validator(mode='after')
     def validate_measurement(self):
         if self.duration_seconds is not None:
-            if self.reps != 0 or self.weight_kg != 0:
-                raise ValueError('Timed holds require zero reps and external load.')
+            if self.reps != 0:
+                raise ValueError('Timed holds require zero reps.')
         elif self.reps < 1:
             raise ValueError('Repetition sets require at least one rep.')
         return self

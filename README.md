@@ -25,6 +25,10 @@ Fit_slim_Ai/
 
 ## Quick Start
 
+On Windows with dependencies already installed, run `powershell -ExecutionPolicy Bypass -File scripts/Start-FitSim.ps1` from the project root. This reuses healthy local servers or starts hidden background services, preserves SQLite data, and prints diagnostic log paths. Open http://127.0.0.1:5173 afterwards.
+
+For asset provenance checks and the recorded posture benchmark, see [validation workflow](docs/VALIDATION_WORKFLOW.md).
+
 ### 1. Frontend Setup
 
 Use Node.js 22.12+ (or 24+) for the patched test runner.

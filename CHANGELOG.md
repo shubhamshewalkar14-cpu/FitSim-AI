@@ -1,0 +1,29 @@
+# Changelog
+
+## 2026-12-16 — Professional-upgrade brief, stability and workspace UI pass
+
+### Behavior and interface
+
+- Starting a scheduled or quick workout resumes an existing unfinished session. Logged sets, rest deadlines and completion-summary state are not overwritten by another entry point.
+- Desktop sidebar collapses to an accessible icon rail and remembers its preference. Mobile drawer retains full labels, focus restoration and Escape handling independently of the desktop preference.
+- Dashboard presents actual completed-session statistics for the local Monday–Sunday week, excluding abandoned and future-dated sessions. Multiple sessions on one day count as one training day. Bodyweight/holds remain visible in set counts without fabricated external-load volume.
+- Weekly training-day progress reflects the configured schedule, with recovery-oriented wording.
+- Consistent workspace headings, announced route loading, styled error recovery, readable primary buttons in both themes, and larger shared action targets.
+- Theme is restored before React renders, including public routes; unavailable preference storage does not crash the toggle or sidebar.
+- Active workout has an explicit Previous Exercise action, a full-width mobile Complete Set action, current-step semantics and larger queue controls. Existing state-machine protections remain unchanged.
+- Fixed Live Trainer horizontal overflow from the benchmark file input and protected its small-screen camera controls from clipping.
+- Fixed the public document title separator. No new dependencies or database migrations.
+
+### Files changed
+
+- Navigation/theme/layout: [AppShell](frontend/src/components/layout/AppShell.tsx), [ThemeToggle](frontend/src/components/ui/ThemeToggle.tsx), [Button](frontend/src/components/ui/Button.tsx), [styles](frontend/src/index.css), [entry point](frontend/src/main.tsx), [document](frontend/index.html), [route loading](frontend/src/App.tsx), [error boundary](frontend/src/components/AppErrorBoundary.tsx).
+- Dashboard: [page](frontend/src/pages/DashboardPage.tsx), new [calendar-week summarizer](frontend/src/engine/dashboardSummary.ts) and [tests](frontend/src/engine/dashboardSummary.test.ts).
+- Workout safety: [store](frontend/src/store/useAppStore.ts), [regression](frontend/src/store/workoutProgression.test.ts), [workout page](frontend/src/pages/WorkoutSessionPage.tsx).
+- Responsive trainer: [LiveTrainerPage](frontend/src/pages/LiveTrainerPage.tsx), [benchmark panel](frontend/src/components/PoseBenchmarkPanel.tsx).
+- Heading consistency: [coach](frontend/src/pages/AiCoachPage.tsx), [library](frontend/src/pages/ExerciseLibraryPage.tsx), [muscle explorer](frontend/src/pages/MuscleExplorerPage.tsx), [profile](frontend/src/pages/ProfilePage.tsx), [progress](frontend/src/pages/ProgressPage.tsx), [settings](frontend/src/pages/SettingsPage.tsx), [studio](frontend/src/pages/SimulationStudioPage.tsx), [planner](frontend/src/pages/WorkoutPlannerPage.tsx).
+- New [workspace browser regression](frontend/e2e/workspace.spec.ts): sidebar/theme refresh, desktop/tablet/mobile navigation, focus restoration, empty-state reset, all workspace route widths and light-theme button contrast. Screenshots are local ignored test outputs, not tracked assets.
+- Documentation: this changelog, [plan](UPGRADE_PLAN.md), [status](DEVELOPMENT_STATUS.md), [audit](PROJECT_AUDIT.md), [README](README.md).
+
+### Validation and open gates
+
+See [development status](DEVELOPMENT_STATUS.md) for final run results. Realistic GLBs, reviewed animations and camera accuracy are not delivered by this UI pass. Nutrition, expanded curriculum, hosted deployment and other later-phase requirements remain explicitly open in the plan. Original user databases and environment files were not changed.

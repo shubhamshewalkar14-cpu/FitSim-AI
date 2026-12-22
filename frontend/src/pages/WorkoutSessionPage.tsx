@@ -391,11 +391,23 @@ export function WorkoutSessionPage() {
         </div>
 
         {/* Right: Compact 3D Exercise Preview */}
-        <div className="lg:col-span-5 lg:sticky lg:top-24 lg:self-start">
+        <div className="min-w-0 lg:col-span-5 lg:sticky lg:top-24 lg:self-start">
           <Card className="space-y-3">
             <CardTitle>3D Form Preview</CardTitle>
-            <div className="studio-surface rounded-2xl"><SimulationCanvas key={`${activeWorkout.currentExerciseIndex}:${currentExercise.id}`} exercise={currentExercise} compact /></div>
+            <p className="text-sm font-medium">
+              {currentItem.targetSets} sets × {currentItem.targetReps}{currentExercise.movementPattern === 'core_stability' ? 's hold' : ' reps'}
+              {' · '}{currentExercise.equipment.map(name => name.replaceAll('_', ' ')).join(', ') || 'Bodyweight'}
+            </p>
+            <SimulationCanvas
+              key={`${activeWorkout.sessionId}:${activeWorkout.currentExerciseIndex}:${currentExercise.id}`}
+              exercise={currentExercise}
+              compact
+              setKey={setsDoneForCurrent.length}
+              holdSeconds={currentItem.targetReps}
+              suspended={activeWorkout.isPaused || !!activeWorkout.pendingAdvance || activeWorkout.restRunning || currentDone}
+            />
             <ol className="list-decimal pl-5 text-sm leading-relaxed text-muted">{currentExercise.instructions.map((instruction) => <li key={instruction}>{instruction}</li>)}</ol>
+            <p className="text-sm"><strong>Breathing:</strong> {currentExercise.breathingGuidance}</p>
             <p className="text-xs text-muted">Primary muscles: {currentExercise.primaryMuscles.join(', ')}</p>
             <p className="text-xs text-muted">Secondary muscles: {currentExercise.secondaryMuscles.join(', ') || 'None'}</p>
           </Card>

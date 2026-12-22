@@ -19,7 +19,11 @@ describe('FitSim AI Core User Flows', () => {
       expect(ex.id).toBeTruthy();
       expect(ex.instructions.length).toBeGreaterThanOrEqual(3);
       expect(ex.primaryMuscles.length).toBeGreaterThanOrEqual(1);
-      expect(ex.animationAsset.phases.length).toBeGreaterThanOrEqual(3);
+      if (ex.id === 'plank') {
+        expect(ex.animationAsset.phases).toEqual([expect.objectContaining({ id:'hold', startNorm:0, endNorm:1 })]);
+      } else {
+        expect(ex.animationAsset.phases.length).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 

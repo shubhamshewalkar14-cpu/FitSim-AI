@@ -1,46 +1,19 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import type { MuscleGroupId } from '@/types/fitness';
 
 export const MUSCLE_HIGHLIGHT_COLOR = '#B5F23D';
 export const SECONDARY_MUSCLE_COLOR = '#4ADE80';
-export const BASE_BODY_COLOR = '#2C3748';
 
-export function useMuscleMaterialColor(
-  meshId: string,
-  highlightedMuscles: string[],
-  showHighlights: boolean,
-  secondaryMuscles: string[] = []
-): { color: string; emissive: string; emissiveIntensity: number } {
-  if (!showHighlights) {
-    return { color: BASE_BODY_COLOR, emissive: '#000000', emissiveIntensity: 0 };
-  }
-  if (highlightedMuscles.includes(meshId)) {
-    return {
-      color: MUSCLE_HIGHLIGHT_COLOR,
-      emissive: MUSCLE_HIGHLIGHT_COLOR,
-      emissiveIntensity: 0.34,
-    };
-  }
-  if (secondaryMuscles.includes(meshId)) {
-    return {
-      color: SECONDARY_MUSCLE_COLOR,
-      emissive: SECONDARY_MUSCLE_COLOR,
-      emissiveIntensity: 0.16,
-    };
-  }
-  return { color: BASE_BODY_COLOR, emissive: '#000000', emissiveIntensity: 0 };
-}
-
-function matchesMusclePattern(
+export function matchesMusclePattern(
   name: string,
   muscleIds: MuscleGroupId[],
-  mappings?: Record<MuscleGroupId, string[]>
+  mappings?: Record<MuscleGroupId, string[]>,
 ): boolean {
   const lower = name.toLowerCase();
   return muscleIds.some((id) => {
     const patterns = mappings?.[id] ?? [id];
-    return patterns.some((p) => lower.includes(p.toLowerCase()));
+    return patterns.some((p) => lower === p.toLowerCase());
   });
 }
 
@@ -62,59 +35,32 @@ export function MuscleHighlightLayer({
   muscleMeshMappings?: Record<MuscleGroupId, string[]>;
   enabled: boolean;
 }) {
-  useEffect(() => {
-    if (!targetObject) return;
-
-    const saveOriginals = (mat: THREE.MeshStandardMaterial) => {
-      if (!mat.userData.__origEmissiveSaved) {
-        mat.userData.__origEmissive = mat.emissive.clone();
-        mat.userData.__origEmissiveIntensity = mat.emissiveIntensity;
-        mat.userData.__origEmissiveSaved = true;
-      }
-    };
-
-    const restoreOriginals = (mat: THREE.MeshStandardMaterial) => {
-      if (mat.userData.__origEmissiveSaved) {
-        mat.emissive.copy(mat.userData.__origEmissive as THREE.Color);
-        mat.emissiveIntensity = mat.userData.__origEmissiveIntensity as number;
-      }
-    };
-
+  useLayoutEffect(() => {
+    if (!targetObject || !enabled) return;
+    const restore: Array<() => void> = [];
     targetObject.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-      const mats = Array.isArray(child.material) ? child.material : [child.material];
-      for (const mat of mats) {
-        if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
-        saveOriginals(mat);
-        const searchLabel = `${child.name} ${mat.name}`;
-        if (!enabled) {
-          restoreOriginals(mat);
-          continue;
-        }
-        if (matchesMusclePattern(searchLabel, targetMuscleMeshIds, muscleMeshMappings)) {
-          mat.emissive.set(MUSCLE_HIGHLIGHT_COLOR);
-          mat.emissiveIntensity = 0.42;
-        } else if (matchesMusclePattern(searchLabel, secondaryMuscleMeshIds, muscleMeshMappings)) {
-          mat.emissive.set(SECONDARY_MUSCLE_COLOR);
-          mat.emissiveIntensity = 0.2;
-        } else {
-          restoreOriginals(mat);
-        }
-      }
-    });
-
-    return () => {
-      targetObject.traverse((child) => {
-        if (!(child instanceof THREE.Mesh)) return;
-        const mats = Array.isArray(child.material) ? child.material : [child.material];
-        for (const mat of mats) {
-          if (mat instanceof THREE.MeshStandardMaterial) {
-            restoreOriginals(mat);
-          }
-        }
+      if (!(child instanceof THREE.SkinnedMesh)) return;
+      const original = child.material;
+      // Imported regions can share a material with the whole body. Never tint
+      // the original, otherwise unmapped skin and clothing can light up too.
+      const materials = [original].flat().map((mat) => {
+        if (!(mat instanceof THREE.MeshStandardMaterial)) return mat;
+        const matches = (ids: MuscleGroupId[]) =>
+          [child.name, mat.name].some((name) => matchesMusclePattern(name, ids, muscleMeshMappings));
+        const primary = matches(targetMuscleMeshIds);
+        if (!primary && !matches(secondaryMuscleMeshIds)) return mat;
+        const highlight = mat.clone();
+        highlight.emissive.set(primary ? MUSCLE_HIGHLIGHT_COLOR : SECONDARY_MUSCLE_COLOR);
+        highlight.emissiveIntensity = primary ? 0.42 : 0.2;
+        restore.push(() => highlight.dispose());
+        return highlight;
       });
-    };
+      child.material = Array.isArray(original) ? materials : materials[0];
+      restore.push(() => {
+        child.material = original;
+      });
+    });
+    return () => restore.forEach((reset) => reset());
   }, [targetObject, targetMuscleMeshIds, secondaryMuscleMeshIds, muscleMeshMappings, enabled]);
-
   return null;
 }

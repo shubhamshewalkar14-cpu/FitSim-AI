@@ -96,7 +96,7 @@ export interface PoseLandmarkRule {
 }
 
 export interface SimulationPhase {
-  id: 'starting' | 'eccentric' | 'bottom' | 'concentric' | 'completion';
+  id: 'starting' | 'eccentric' | 'bottom' | 'concentric' | 'completion' | 'hold';
   label: string;
   startNorm: number; // 0..1
   endNorm: number; // 0..1
@@ -113,8 +113,8 @@ export interface JointAngleDefinition {
 
 export interface ExerciseAnimationAsset {
   exerciseSlug: string;
-  assetStatus: 'procedural_demo' | 'glb_ready';
-  glbModelPath: string;
+  assetStatus: 'unavailable' | 'glb_ready';
+  glbModelPath?: string;
   glbClipName: string;
   equipmentModel: 'none' | 'barbell' | 'dumbbells' | 'bench_barbell' | 'cable_stack' | 'pullup_rig' | 'leg_press_sled';
   durationSeconds: number;

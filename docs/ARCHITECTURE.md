@@ -7,7 +7,7 @@ FitSim AI separates latency-sensitive rendering and computer vision in the brows
 ```text
 Browser (React + Vite)
  ├── UI & State: Zustand (persisted active workout & local state) + TanStack Query
- ├── 3D Studio: React Three Fiber + Three.js + GLTFLoader/AnimationMixer + Procedural Kinematics
+ ├── 3D Studio: React Three Fiber + Three.js + GLTFLoader/AnimationMixer + baked skeletal clips
  ├── Live CV: MediaPipe Tasks Vision Pose Landmarker (100% browser-local video)
  └── REST Client (Supabase JWT Bearer) ──────────────────────────┐
                                                                  ▼
@@ -22,9 +22,9 @@ Browser (React + Vite)
 
 - **Design System**: Dark SaaS palette (`#0B0F14` base, `#151B23` surface, `#1D2630` elevated, `#B5F23D` primary accent, `#F8FAFC` / `#94A3B8` typography in Space Grotesk + Inter).
 - **Code Splitting**: All 16 routes use `React.lazy` + `Suspense` with manual vendor chunks (`three-vendor`, `charts-vendor`, `motion-vendor`).
-- **Dual 3D Simulation Architecture**:
+- **Shared 3D simulation**:
   - `GlbProductionAvatar` (`SimulationAssetLoader.tsx` + `HumanAvatar.tsx`): Loads rigged `.glb` files via `GLTFLoader` and drives clips with `THREE.AnimationMixer`.
-  - `ProceduralDemoAvatar` (`proceduralPoses.ts` + `HumanAvatar.tsx`): Separate articulated joint hierarchy driven by smoothstep + quaternion `SLERP` keyframes, clearly labeled as a non-anatomically-validated demonstration when GLB assets are not hosted.
+  - The [shared player](../frontend/src/components/simulation/SimulationCanvas.tsx) selects exact clips, pauses on rest and renders written guidance if unavailable. See [the asset pipeline](3D_ASSET_GUIDE.md).
 - **Browser-Local Pose Pipeline (`poseAnalysis.ts`, `LiveTrainerPage.tsx`)**:
   - Acquires webcam stream via `navigator.mediaDevices.getUserMedia` only on explicit user action and stops all media tracks on unmount.
   - Guards `requestAnimationFrame` with `inferenceBusyRef` to prevent overlapping MediaPipe calls.

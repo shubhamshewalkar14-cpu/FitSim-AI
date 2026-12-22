@@ -8,17 +8,13 @@ import { Button } from '@/components/ui/Button';
 import { CardTitle } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Primitives';
 import { EXERCISES, EXERCISE_MAP } from '@/data/exercises';
-import type { AvatarGender } from '@/engine/modelManifest';
 import type { SimulationPhase } from '@/types/fitness';
 
 export function SimulationStudioPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const exercise = (id && EXERCISE_MAP[id]) || EXERCISES[0];
-  const [activePhase, setActivePhase] = useState<SimulationPhase | undefined>(
-    exercise.animationAsset.phases[0]
-  );
-  const [avatarGender, setAvatarGender] = useState<AvatarGender>('male');
+  const [activePhase, setActivePhase] = useState<SimulationPhase | undefined>(undefined);
   const [customAvatarUrl, setCustomAvatarUrl] = useState<string | null>(null);
   const [customAnimationUrl, setCustomAnimationUrl] = useState<string | null>(null);
 
@@ -36,7 +32,7 @@ export function SimulationStudioPage() {
 
   const handleFileUpload = (
     file: File | undefined,
-    setter: React.Dispatch<React.SetStateAction<string | null>>
+    setter: React.Dispatch<React.SetStateAction<string | null>>,
   ) => {
     if (!file) return;
     const url = URL.createObjectURL(file);
@@ -46,12 +42,20 @@ export function SimulationStudioPage() {
     });
   };
 
+  if (id && !EXERCISE_MAP[id])
+    return (
+      <div role="alert" className="space-y-4">
+        <h1 className="page-heading">Exercise not found</h1>
+        <p>Animation unavailable. Select an exercise from the library.</p>
+        <Button onClick={() => navigate('/exercise-library')}>Browse exercises</Button>
+      </div>
+    );
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-          <h1 className="page-heading">3D Workout Simulation Studio</h1>
+            <h1 className="page-heading">3D Workout Simulation Studio</h1>
             <Badge variant="outline">Interactive movement guide</Badge>
           </div>
           <p className="mt-1 text-sm text-muted">
@@ -74,19 +78,13 @@ export function SimulationStudioPage() {
           </Select>
 
           {exercise.poseConfig.supported ? (
-            <Button
-              variant="secondary"
-              onClick={() => navigate(`/live-trainer?exercise=${exercise.id}`)}
-            >
+            <Button variant="secondary" onClick={() => navigate(`/live-trainer?exercise=${exercise.id}`)}>
               <Camera className="h-4 w-4 text-accent" />
               Live Camera Mode
             </Button>
           ) : null}
 
-          <Button
-            variant="outline"
-            onClick={() => navigate(`/exercise/${exercise.id}`)}
-          >
+          <Button variant="outline" onClick={() => navigate(`/exercise/${exercise.id}`)}>
             <Dumbbell className="h-4 w-4" />
             Guide
           </Button>
@@ -94,66 +92,71 @@ export function SimulationStudioPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7 space-y-4">
-          <div className="studio-surface rounded-2xl"><SimulationCanvas
-            exercise={exercise}
-            avatarGender={avatarGender}
-            onAvatarGenderChange={setAvatarGender}
-            customAvatarUrl={customAvatarUrl}
-            customAnimationUrl={customAnimationUrl}
-            onPhaseChange={setActivePhase}
-          /></div>
+        <div className="min-w-0 lg:col-span-8 space-y-4">
+          <div className="studio-surface rounded-2xl">
+            <SimulationCanvas
+              exercise={exercise}
+              customAvatarUrl={customAvatarUrl}
+              customAnimationUrl={customAnimationUrl}
+              onPhaseChange={setActivePhase}
+            />
+          </div>
 
           {/* Local GLB Asset Tester */}
-          <details className="rounded-2xl border border-line bg-panel p-5"><summary className="cursor-pointer text-sm font-medium">Import your own 3D assets</summary><div className="mt-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="text-sm">Local Rigged GLB Asset Tester</CardTitle>
-              {(customAvatarUrl || customAnimationUrl) ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setCustomAvatarUrl(null);
-                    setCustomAnimationUrl(null);
-                  }}
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Clear Local GLBs
-                </Button>
-              ) : null}
-            </div>
-            <p className="text-xs text-muted">
-              Test your own Blender, MakeHuman, or Mixamo <code className="text-ink">.glb</code> avatar and/or separate animation clip directly in the browser without copying files first.
-            </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex cursor-pointer items-center justify-center gap-2 focus-within:ring-2 focus-within:ring-accent rounded-xl border border-dashed border-line bg-canvas/70 px-3 py-2.5 text-xs text-ink hover:border-accent/50">
-                <Upload className="h-4 w-4 text-accent" />
-                <span>{customAvatarUrl ? 'Avatar GLB Loaded ✓' : 'Load Rigged Avatar (.glb)'}</span>
-                <input
-                  type="file"
-                  accept=".glb,.gltf"
-                  className="sr-only"
-                  onChange={(e) => handleFileUpload(e.target.files?.[0], setCustomAvatarUrl)}
-                />
-              </label>
+          <details className="rounded-2xl border border-line bg-panel p-5">
+            <summary className="cursor-pointer text-sm font-medium">Import your own 3D assets</summary>
+            <div className="mt-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-sm">Local Rigged GLB Asset Tester</CardTitle>
+                {customAvatarUrl || customAnimationUrl ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setCustomAvatarUrl(null);
+                      setCustomAnimationUrl(null);
+                    }}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Clear Local GLBs
+                  </Button>
+                ) : null}
+              </div>
+              <p className="text-xs text-muted">
+                Match the exercise clip name exactly: <strong>{exercise.animationAsset.glbClipName}</strong>.
+                Test your own Blender, MakeHuman, or Mixamo <code className="text-ink">.glb</code> avatar
+                and/or separate animation clip directly in the browser without copying files first.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-center justify-center gap-2 focus-within:ring-2 focus-within:ring-accent rounded-xl border border-dashed border-line bg-canvas/70 px-3 py-2.5 text-xs text-ink hover:border-accent/50">
+                  <Upload className="h-4 w-4 text-accent" />
+                  <span>{customAvatarUrl ? 'Avatar file selected' : 'Load Rigged Avatar (.glb)'}</span>
+                  <input
+                    type="file"
+                    accept=".glb,.gltf"
+                    className="sr-only"
+                    onChange={(e) => handleFileUpload(e.target.files?.[0], setCustomAvatarUrl)}
+                  />
+                </label>
 
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-canvas/70 px-3 py-2.5 text-xs text-ink hover:border-accent/50">
-                <Upload className="h-4 w-4 text-accent" />
-                <span>
-                  {customAnimationUrl ? 'Animation GLB Loaded ✓' : 'Load Exercise Clip (.glb optional)'}
-                </span>
-                <input
-                  type="file"
-                  accept=".glb,.gltf"
-                  className="hidden"
-                  onChange={(e) => handleFileUpload(e.target.files?.[0], setCustomAnimationUrl)}
-                />
-              </label>
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-canvas/70 px-3 py-2.5 text-xs text-ink hover:border-accent/50">
+                  <Upload className="h-4 w-4 text-accent" />
+                  <span>
+                    {customAnimationUrl ? 'Animation file selected' : 'Load Exercise Clip (.glb optional)'}
+                  </span>
+                  <input
+                    type="file"
+                    accept=".glb,.gltf"
+                    className="sr-only"
+                    onChange={(e) => handleFileUpload(e.target.files?.[0], setCustomAnimationUrl)}
+                  />
+                </label>
+              </div>
             </div>
-          </div></details>
+          </details>
         </div>
 
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-4">
           <ExerciseInstructionPanel exercise={exercise} activePhase={activePhase} />
         </div>
       </div>

@@ -27,3 +27,8 @@
 ### Validation and open gates
 
 See [development status](DEVELOPMENT_STATUS.md) for final run results. Realistic GLBs, reviewed animations and camera accuracy are not delivered by this UI pass. Nutrition, expanded curriculum, hosted deployment and other later-phase requirements remain explicitly open in the plan. Original user databases and environment files were not changed.
+## 2026-12-16 — Skeletal workout studio and session preview
+
+- Replaced the procedural mannequin with two locally bundled skinned athletes and five custom-baked exercise actions. The other exercises show written guidance.
+- Added frame stepping, scrubbing, zoom, fullscreen, studio views, measured joint readings, stable timed holds and an expandable preview synchronized with workout progression.
+- Added clip/contact regression checks, Chromium coverage, [asset instructions](docs/3D_ASSET_GUIDE.md) and [verification results](SIMULATION_STATUS.md). No session schema or user data migration.

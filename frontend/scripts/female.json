@@ -1,0 +1,15 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "Athletic woman",
+  "params": {
+    "name": "Athletic_woman",
+    "outfit": "none",
+    "top": "tank_top",
+    "bottom": "resort_shorts",
+    "shoes": "sneakers",
+    "muscle": 0.68,
+    "faceShapes": false,
+    "speechShapes": false
+  }
+}

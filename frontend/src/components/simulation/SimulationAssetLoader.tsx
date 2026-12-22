@@ -2,11 +2,7 @@ import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { clone as cloneSkinnedScene } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import {
-  validateAvatarAndAnimation,
-  type AssetValidationReport,
-} from '@/engine/animationValidator';
+import { validateAvatarAndAnimation, type AssetValidationReport } from '@/engine/animationValidator';
 import {
   loadModelsManifest,
   resolveExerciseManifest,
@@ -14,15 +10,11 @@ import {
   type ExerciseModelManifestEntry,
   type ModelsManifest,
 } from '@/engine/modelManifest';
-import {
-  inspectSkeleton,
-  retargetAnimationClip,
-  type InspectedSkeleton,
-} from '@/engine/skeletonRetargeting';
+import { inspectSkeleton, retargetAnimationClip, type InspectedSkeleton } from '@/engine/skeletonRetargeting';
 import type { MuscleGroupId } from '@/types/fitness';
 
 export interface LoadedSkeletalSimulationAsset {
-  status: 'loading' | 'glb_loaded' | 'procedural_fallback' | 'error';
+  status: 'loading' | 'glb_loaded' | 'error';
   progressPercent: number;
   avatarScene: THREE.Object3D | null;
   skeletonInfo: InspectedSkeleton | null;
@@ -34,7 +26,10 @@ export interface LoadedSkeletalSimulationAsset {
   errorMessage?: string;
 }
 
-const EMPTY_VALIDATION = (reason: string, status: AssetValidationReport['status'] = 'not_found'): AssetValidationReport => ({
+const EMPTY_VALIDATION = (
+  reason: string,
+  status: AssetValidationReport['status'] = 'not_found',
+): AssetValidationReport => ({
   status,
   isStructurallyCompatible: false,
   issues: [reason],
@@ -64,10 +59,12 @@ function createConfiguredGltfLoader(): { loader: GLTFLoader; draco: DRACOLoader 
 /**
  * Safely fetches a GLB/GLTF binary or blob URL without triggering Vite SPA HTML fallback parse errors.
  */
+const buffers = new Map<string, ArrayBuffer>();
 async function fetchValidGltfBuffer(
   url: string,
-  signal: AbortSignal
+  signal: AbortSignal,
 ): Promise<{ buffer: ArrayBuffer | null; missingReason?: string }> {
+  if (buffers.has(url)) return { buffer: buffers.get(url)! };
   const res = await fetch(url, { signal });
   if (!res.ok) {
     return { buffer: null, missingReason: `Asset not found at ${url} (HTTP ${res.status}).` };
@@ -89,13 +86,14 @@ async function fetchValidGltfBuffer(
   if (magic !== 'glTF' && firstChar !== '{') {
     return { buffer: null, missingReason: `File at ${url} is not a valid binary .glb or .gltf.` };
   }
+  if (url.startsWith('/models/avatars/') && !signal.aborted && buffers.size < 2) buffers.set(url, buffer);
   return { buffer };
 }
 
 async function parseGltfFromUrl(
   loader: GLTFLoader,
   url: string,
-  signal: AbortSignal
+  signal: AbortSignal,
 ): Promise<{ gltf: GLTF | null; missingReason?: string }> {
   const { buffer, missingReason } = await fetchValidGltfBuffer(url, signal);
   if (!buffer) return { gltf: null, missingReason };
@@ -106,14 +104,22 @@ async function parseGltfFromUrl(
       buffer,
       basePath,
       (gltf) => resolve({ gltf }),
-      (err) => reject(err)
+      (err) => reject(err),
     );
   });
 }
 
 function calibrateAvatarScene(root: THREE.Object3D): void {
   root.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(root);
+  const box = new THREE.Box3();
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.SkinnedMesh)) return;
+    const geometry = obj.geometry;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    obj.boundingBox = geometry.boundingBox!.clone();
+    obj.frustumCulled = false;
+    box.union(obj.boundingBox.clone().applyMatrix4(obj.matrixWorld));
+  });
   if (Number.isFinite(box.min.y)) {
     root.position.y -= box.min.y;
   }
@@ -136,6 +142,7 @@ export function disposeThreeObject(root: THREE.Object3D | null): void {
   if (!root) return;
   root.traverse((obj) => {
     if (obj instanceof THREE.Mesh) {
+      if (obj instanceof THREE.SkinnedMesh) obj.skeleton.dispose();
       obj.geometry?.dispose();
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const m of mats) {
@@ -144,6 +151,7 @@ export function disposeThreeObject(root: THREE.Object3D | null): void {
           const val = (m as unknown as Record<string, unknown>)[key];
           if (val instanceof THREE.Texture) {
             val.dispose();
+            val.image?.close?.();
           }
         }
         m.dispose();
@@ -166,7 +174,7 @@ export interface UseSimulationAssetLoaderOptions {
  * - Loads rigged male/female GLB avatar via GLTFLoader + DRACOLoader
  * - Loads & retargets external or embedded AnimationClip via skeletonRetargeting
  * - Runs runtime skeletal & clip validation via animationValidator
- * - Falls back cleanly to the clearly labeled procedural mannequin when assets are absent/invalid
+ * - Reports unavailable demonstrations when assets are absent/invalid
  */
 export function useSimulationAssetLoader({
   exerciseSlug,
@@ -205,6 +213,8 @@ export function useSimulationAssetLoader({
       if (controller.signal.aborted) return;
 
       const exerciseManifest = resolveExerciseManifest(manifest, exerciseSlug, primaryMuscles);
+      if (!manifest.exercises[exerciseSlug] && !customAvatarUrl && !customAnimationUrl)
+        throw Error('No exercise-specific clip is installed. Follow the written instructions.');
       const avatarEntry = manifest.avatars[avatarGender];
       const avatarUrl = customAvatarUrl || avatarEntry.modelPath;
 
@@ -216,11 +226,14 @@ export function useSimulationAssetLoader({
       }));
 
       const avatarFetch = await parseGltfFromUrl(loader, avatarUrl, controller.signal);
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) {
+        disposeThreeObject(avatarFetch.gltf?.scene ?? null);
+        return;
+      }
 
       if (!avatarFetch.gltf) {
         setState({
-          status: 'procedural_fallback',
+          status: 'error',
           progressPercent: 100,
           avatarScene: null,
           skeletonInfo: null,
@@ -230,82 +243,79 @@ export function useSimulationAssetLoader({
           manifest,
           validation: EMPTY_VALIDATION(
             avatarFetch.missingReason ?? `Missing avatar GLB at ${avatarUrl}.`,
-            'not_found'
+            'not_found',
           ),
           errorMessage: avatarFetch.missingReason,
         });
         return;
       }
 
-      const clonedAvatar = cloneSkinnedScene(avatarFetch.gltf.scene);
+      const clonedAvatar = avatarFetch.gltf.scene;
       calibrateAvatarScene(clonedAvatar);
       activeAvatarRoot = clonedAvatar;
       const skeletonInfo = inspectSkeleton(clonedAvatar);
+      for (const mesh of skeletonInfo.skinnedMeshes) {
+        const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+        if (/^Kettlebell/.test(material.name)) mesh.visible = false;
+        if (/^Dumbbell/.test(material.name)) mesh.visible = exerciseSlug === 'bicep-curl';
+        if (/^Barbell/.test(material.name))
+          mesh.visible = ['barbell-squat', 'bench-press'].includes(exerciseSlug);
+        if (material instanceof THREE.MeshStandardMaterial) {
+          if (/^Loose shorts (fabric|elastic|gathered)/.test(material.name)) material.color.set('#263147');
+          if (material.name === 'Tank top')
+            material.color.set(avatarGender === 'male' ? '#357480' : '#6653b3');
+        }
+      }
 
       setState((prev) => ({ ...prev, progressPercent: 65 }));
 
       // Resolve AnimationClip (external clip URL > embedded avatar GLB clip)
       let rawClip: THREE.AnimationClip | null = null;
       let sourceHeight: number | undefined;
-      const animUrl = customAnimationUrl || exerciseManifest.animationPath;
+      const animUrl =
+        customAnimationUrl || (manifest.exercises[exerciseSlug] && exerciseManifest.animationPath);
 
       if (animUrl) {
         try {
           const animFetch = await parseGltfFromUrl(loader, animUrl, controller.signal);
-          if (controller.signal.aborted) return;
+          if (controller.signal.aborted) {
+            disposeThreeObject(animFetch.gltf?.scene ?? null);
+            return;
+          }
           if (animFetch.gltf && animFetch.gltf.animations.length > 0) {
             rawClip =
               animFetch.gltf.animations.find((c) =>
-                exerciseManifest.animationNames.some(
-                  (name) => c.name.toLowerCase() === name.toLowerCase()
-                )
+                exerciseManifest.animationNames.some((name) => c.name.toLowerCase() === name.toLowerCase()),
               ) ?? null;
             const srcInspect = inspectSkeleton(animFetch.gltf.scene);
             if (srcInspect.heightMeters > 0.4) {
               sourceHeight = srcInspect.heightMeters;
             }
           }
+          disposeThreeObject(animFetch.gltf?.scene ?? null);
         } catch {
-          // Fall through to embedded avatar clips if external clip failed
+          if (customAnimationUrl) throw Error('Cannot read the selected exercise clip.');
         }
       }
 
-      if (!rawClip && avatarFetch.gltf.animations.length > 0) {
+      if (!customAnimationUrl && !rawClip && avatarFetch.gltf.animations.length > 0) {
         rawClip =
           avatarFetch.gltf.animations.find((c) =>
-            exerciseManifest.animationNames.some(
-              (name) => c.name.toLowerCase() === name.toLowerCase()
-            )
+            exerciseManifest.animationNames.some((name) => c.name.toLowerCase() === name.toLowerCase()),
           ) ?? null;
       }
 
-      const retargeted = rawClip
-        ? retargetAnimationClip(rawClip, skeletonInfo, { sourceHeightMeters: sourceHeight })
-        : undefined;
-      const finalClip = retargeted?.clip ?? null;
+      if (!rawClip)
+        throw Error('Expected an exercise clip named ' + exerciseManifest.animationNames.join(' or ') + '.');
+      const retargeted = retargetAnimationClip(rawClip, skeletonInfo, { sourceHeightMeters: sourceHeight });
+      const finalClip = retargeted.clip;
       const validation = validateAvatarAndAnimation(skeletonInfo, finalClip, retargeted);
-
-      // Attempt optional equipment GLB loading
-      for (const att of exerciseManifest.equipmentAttachments) {
-        const eqMeta = manifest.equipment[att.equipmentId];
-        if (!eqMeta || activeEquipment[att.equipmentId]) continue;
-        try {
-          const eqFetch = await parseGltfFromUrl(loader, eqMeta.modelPath, controller.signal);
-          if (eqFetch.gltf) {
-            activeEquipment[att.equipmentId] = eqFetch.gltf.scene;
-          }
-        } catch {
-          // Equipment falls back to PBR primitive prop
-        }
-      }
-
-      if (controller.signal.aborted) return;
 
       if (!validation.isStructurallyCompatible) {
         disposeThreeObject(clonedAvatar);
         activeAvatarRoot = null;
         setState({
-          status: 'procedural_fallback',
+          status: 'error',
           progressPercent: 100,
           avatarScene: null,
           skeletonInfo,
@@ -317,6 +327,23 @@ export function useSimulationAssetLoader({
           errorMessage: validation.issues.join(' '),
         });
         return;
+      }
+
+      // Separate socket assets are optional for imported manifests. Shipped
+      // weights are already skinned to the athlete and need no other fetch.
+      for (const { equipmentId } of exerciseManifest.equipmentAttachments) {
+        const prop =
+          manifest.equipment[equipmentId] ??
+          Object.values(manifest.equipment).find((e) => e.id === equipmentId);
+        if (!prop?.modelPath || activeEquipment[equipmentId]) continue;
+        const result = await parseGltfFromUrl(loader, prop.modelPath, controller.signal);
+        if (controller.signal.aborted) {
+          disposeThreeObject(result.gltf?.scene ?? null);
+          return;
+        }
+        if (result.gltf) activeEquipment[equipmentId] = result.gltf.scene;
+        else if (!['barbell', 'olympic_barbell', 'dumbbells', 'dumbbell'].includes(equipmentId))
+          throw Error(result.missingReason || 'Missing equipment: ' + equipmentId);
       }
 
       setState({
@@ -334,10 +361,12 @@ export function useSimulationAssetLoader({
 
     run().catch((err) => {
       if (controller.signal.aborted) return;
+      disposeThreeObject(activeAvatarRoot);
+      activeAvatarRoot = null;
       const msg = err instanceof Error ? err.message : 'Failed to load 3D GLB assets.';
       setState((prev) => ({
         ...prev,
-        status: 'procedural_fallback',
+        status: 'error',
         progressPercent: 100,
         avatarScene: null,
         clip: null,

@@ -52,3 +52,4 @@ Expand professionally reviewed regressions, prerequisites, progression, deload/r
 ## Release gate
 
 Relevant CI passes; deployment verified; secret/data exclusions retained; migration backups/rehearsal verified; no account-isolation/data-loss defect; movement/accuracy claims match evidence. No push or deployment performed.
+> **Simulator update, 2026-12-16:** [Simulation status](SIMULATION_STATUS.md) supersedes the earlier 3D inventory and fallback notes below. Two athletes and five embedded actions now ship; qualified movement review is still outstanding.

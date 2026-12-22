@@ -93,3 +93,4 @@ From [backend](backend): .venv/Scripts/python.exe -m pytest -q (Windows), or pyt
 ## Remaining
 
 Realistic licensed GLBs and reviewed movement/contact/retargeting; measured angle overlays; real-camera benchmarks; complete reviewed periodization/readiness curriculum; durable activation/deletion and conflict resolution; hosted services/PostgreSQL/Docker/deployment verification; bundle/performance profiling and catalog-update policy. These are not claimed complete. No UI redesign undertaken.
+> **Simulator update, 2026-12-16:** [Simulation status](SIMULATION_STATUS.md) supersedes the earlier 3D inventory and fallback notes below. Two athletes and five embedded actions now ship; qualified movement review is still outstanding.

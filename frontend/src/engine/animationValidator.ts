@@ -61,7 +61,7 @@ export function validateAvatarAndAnimation(
 
   if (!Number.isFinite(skeletonInfo.heightMeters) || skeletonInfo.heightMeters < 0.8 || skeletonInfo.heightMeters > 2.4) {
     issues.push(
-      `Avatar bounding height is ${skeletonInfo.heightMeters}m (expected 1.4m–2.1m in meters scale).`
+      `Avatar bounding height is ${skeletonInfo.heightMeters}m (expected 0.8m–2.4m in meters scale).`
     );
   }
 

@@ -2,11 +2,11 @@
 
 ## What is implemented
 
-Joint overlays now measure actual world-space avatar geometry after animation evaluation, rather than interpolating configured ranges. Both sides are measured; missing/degenerate joints are omitted. The labels distinguish a real rig from the schematic mannequin. These are interior geometric angles, not clinical flexion measurements, correct-technique scores, or measured camera posture.
+Joint overlays now measure actual world-space avatar geometry after animation evaluation, rather than interpolating configured ranges. Both sides are measured; missing/degenerate joints are omitted. These are interior geometric angles, not clinical flexion measurements, correct-technique scores, or measured camera posture.
 
 Measurements publish at most ten times per second and are disabled when the overlay is hidden. This limits new UI updates; it is not evidence of mobile GPU performance.
 
-Run `npm run audit:models` from the frontend directory. A nonzero exit means missing files/license metadata/review evidence, not an application compilation failure. Current baseline: 13 referenced files absent; all 13 have incomplete provenance; all five configured exercise clips lack recorded review evidence. No assets were downloaded or falsely marked reviewed.
+Run `npm run audit:models` from the frontend directory. A nonzero exit means missing files/license metadata/review evidence, not an application compilation failure. Current baseline: two athletes, two embedded equipment families and five clips present with provenance. All five actions lack professional review evidence. See [simulation status](../SIMULATION_STATUS.md).
 
 For each asset in the existing model manifest, supply an actual file, source URL and license. For each exercise entry, add review metadata:
 

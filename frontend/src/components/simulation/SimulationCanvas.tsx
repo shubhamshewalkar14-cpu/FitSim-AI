@@ -1,62 +1,31 @@
-import type { AvatarAngleReading } from '@/engine/avatarMeasurements';
-import { Component, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import {
-  AlertCircle,
-  Box,
-  CheckCircle2,
-  Eye,
-  Layers,
-  Loader2,
-  Sparkles,
-  User,
-} from 'lucide-react';
-import { AnimationTimeline } from '@/components/simulation/AnimationTimeline';
-import { CameraController, type CameraPreset } from '@/components/simulation/CameraController';
-import { EquipmentModel } from '@/components/simulation/EquipmentModel';
-import {
-  ExerciseAnimationController,
-  getActiveSimulationPhase,
-} from '@/components/simulation/ExerciseAnimationController';
-import { HumanAvatar, resolveSocketBone } from '@/components/simulation/HumanAvatar';
-import {
-
-  JointAngleOverlay,
-} from '@/components/simulation/JointAngleOverlay';
-import { PlaybackControls } from '@/components/simulation/PlaybackControls';
-import { useSimulationAssetLoader } from '@/components/simulation/SimulationAssetLoader';
-import { StudioEnvironment } from '@/components/simulation/StudioEnvironment';
-import { Badge } from '@/components/ui/Badge';
+import { Expand, Minimize, ZoomIn, ZoomOut, StepBack, StepForward, Loader2 } from 'lucide-react';
+import { AnimationTimeline } from './AnimationTimeline';
+import { CameraController, type CameraPreset } from './CameraController';
+import { FlatBench } from './EquipmentModel';
+import { ExerciseAnimationController, getActiveSimulationPhase } from './ExerciseAnimationController';
+import { ExerciseInstructionPanel } from './ExerciseInstructionPanel';
+import { HumanAvatar } from './HumanAvatar';
+import { JointAngleOverlay } from './JointAngleOverlay';
+import { matchesMusclePattern } from './MuscleHighlightLayer';
+import { PlaybackControls } from './PlaybackControls';
+import { useSimulationAssetLoader } from './SimulationAssetLoader';
+import { StudioEnvironment } from './StudioEnvironment';
+import type { AvatarAngleReading } from '@/engine/avatarMeasurements';
 import type { AvatarGender } from '@/engine/modelManifest';
-import { cn } from '@/lib/utils';
 import type { Exercise, SimulationPhase } from '@/types/fitness';
 
-function detectWebGLSupport(): boolean {
-  try {
-    const canvas = document.createElement('canvas');
-    return Boolean(
-      window.WebGLRenderingContext &&
-        (canvas.getContext('webgl2') || canvas.getContext('webgl'))
-    );
-  } catch {
-    return false;
-  }
-}
-
-class CanvasErrorBoundary extends Component<
-  { fallback: React.ReactNode; children: React.ReactNode },
-  { hasError: boolean }
-> {
-  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
-    super(props);
-    this.state = { hasError: false };
+class CanvasErrorBoundary extends Component<{ onError: () => void; children: React.ReactNode }> {
+  state = { failed: false };
+  componentDidCatch() {
+    this.props.onError();
   }
   static getDerivedStateFromError() {
-    return { hasError: true };
+    return { failed: true };
   }
   render() {
-    if (this.state.hasError) return this.props.fallback;
-    return this.props.children;
+    return this.state.failed ? null : this.props.children;
   }
 }
 
@@ -68,373 +37,478 @@ export interface SimulationCanvasProps {
   customAvatarUrl?: string | null;
   customAnimationUrl?: string | null;
   onPhaseChange?: (phase: SimulationPhase | undefined) => void;
+  suspended?: boolean;
+  holdSeconds?: number;
+  setKey?: number;
 }
 
-export function SimulationCanvas({
+export function SimulationCanvas(props: SimulationCanvasProps) {
+  const [gender, setGender] = useState<AvatarGender>(() => {
+    try {
+      return sessionStorage.getItem('fitsim-studio-athlete') === 'female' ? 'female' : 'male';
+    } catch {
+      return 'male';
+    }
+  });
+  const selectAthlete = (next: AvatarGender) => {
+    setGender(next);
+    try {
+      sessionStorage.setItem('fitsim-studio-athlete', next);
+    } catch {
+      // Storage is optional; the current player still supports switching.
+    }
+    props.onAvatarGenderChange?.(next);
+  };
+  const selected = props.avatarGender ?? gender;
+  return (
+    <Player
+      key={[props.exercise.id, selected, props.customAnimationUrl, props.customAvatarUrl].join(':')}
+      {...props}
+      avatarGender={selected}
+      onAvatarGenderChange={selectAthlete}
+    />
+  );
+}
+
+function Player({
   exercise,
   compact = false,
-  avatarGender: controlledGender,
+  avatarGender = 'male',
   onAvatarGenderChange,
-  customAvatarUrl = null,
-  customAnimationUrl = null,
+  customAvatarUrl,
+  customAnimationUrl,
   onPhaseChange,
+  suspended = false,
+  holdSeconds,
+  setKey,
 }: SimulationCanvasProps) {
-  const [internalGender, setInternalGender] = useState<AvatarGender>('male');
-  const avatarGender = controlledGender ?? internalGender;
-  const handleGenderChange = (g: AvatarGender) => {
-    setInternalGender(g);
-    onAvatarGenderChange?.(g);
-  };
-
-  const [angleReadings, setAngleReadings] = useState<AvatarAngleReading[]>([]);
-  const [isPlaying, setIsPlaying] = useState(true);
-  const [speed, setSpeed] = useState(1);
-  const [progress, setProgress] = useState(0);
-  const progressRef = useRef(0);
-  const [cameraPreset, setCameraPreset] = useState<CameraPreset>(
-    exercise.animationAsset.defaultCameraPreset
-  );
-  const [showMuscles, setShowMuscles] = useState(true);
-  const [showAngles, setShowAngles] = useState(!compact);
-  const [showSkeleton, setShowSkeleton] = useState(false);
-
-  const webglAvailable = useMemo(() => detectWebGLSupport(), []);
-  const loadedAsset = useSimulationAssetLoader({
+  const { animationAsset: asset, primaryMuscles, secondaryMuscles } = exercise;
+  const timed = exercise.id === 'plank';
+  const loaded = useSimulationAssetLoader({
     exerciseSlug: exercise.slug,
-    primaryMuscles: exercise.primaryMuscles,
+    primaryMuscles,
     avatarGender,
     customAvatarUrl,
     customAnimationUrl,
   });
-
-  useEffect(() => {
-    progressRef.current = 0;
-    setProgress(0);
-    setAngleReadings([]);
-    setCameraPreset(exercise.animationAsset.defaultCameraPreset);
-  }, [exercise.id, exercise.animationAsset.defaultCameraPreset]);
-
-  const activePhase = useMemo(
-    () => getActiveSimulationPhase(exercise.animationAsset.phases, progress),
-    [exercise.animationAsset.phases, progress]
+  const { avatarScene, clip, skeletonInfo, manifest, exerciseManifest } = loaded;
+  const [angles, setAngles] = useState<AvatarAngleReading[]>([]);
+  const [playing, setPlaying] = useState(!timed || !compact);
+  const [speed, setSpeed] = useState(1);
+  const [economy, setEconomy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [holdRun, setHoldRun] = useState(0);
+  const progressRef = useRef(0);
+  const [camera, setCamera] = useState<CameraPreset>(asset.defaultCameraPreset);
+  const [zoom, setZoom] = useState(1);
+  const [reset, setReset] = useState(0);
+  const [muscles, setMuscles] = useState(false);
+  const [showAngles, setShowAngles] = useState(false);
+  const [skeleton, setSkeleton] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const detailed = !compact || fullscreen;
+  const [contextLost, setContextLost] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const panel = useRef<HTMLDivElement>(null);
+  const ready = !!(loaded.status === 'glb_loaded' && avatarScene && clip && skeletonInfo);
+  const duration = timed
+    ? Math.max(1, Math.min(3600, holdSeconds || 30))
+    : clip?.duration || asset.durationSeconds;
+  const renderable = ready && !contextLost && !!window.WebGL2RenderingContext;
+  const running = playing && renderable && !suspended;
+  // Canvas has its own React root; guard any in-flight tick before a seek.
+  const clockEnabled = useRef(false);
+  useLayoutEffect(() => {
+    clockEnabled.current = running;
+    return () => {
+      clockEnabled.current = false;
+    };
+  }, [running]);
+  const phase = renderable ? getActiveSimulationPhase(asset.phases, progress) : undefined;
+  const canHighlight = useMemo(
+    () =>
+      skeletonInfo?.skinnedMeshes.some((mesh) =>
+        [mesh.name, ...[mesh.material].flat().map((m) => m.name)].some((name) =>
+          matchesMusclePattern(name, [...primaryMuscles, ...secondaryMuscles], manifest?.muscleMeshMappings),
+        ),
+      ),
+    [skeletonInfo, primaryMuscles, secondaryMuscles, manifest],
   );
-
-  useEffect(() => {
-    onPhaseChange?.(activePhase);
-  }, [activePhase, onPhaseChange]);
-
-  useEffect(() => { setAngleReadings([]); }, [loadedAsset.avatarScene, avatarGender, exercise.id]);
-
-  const handleScrub = (next: number) => {
-    progressRef.current = next;
-    setProgress(next);
+  const seek = (t: number) => {
+    progressRef.current = Math.max(0, Math.min(1, t));
+    setProgress(progressRef.current);
   };
-
-  const handleRestart = () => {
-    progressRef.current = 0;
-    setProgress(0);
-    setIsPlaying(true);
+  const scrub = (t: number) => {
+    clockEnabled.current = false;
+    setPlaying(false);
+    seek(t);
   };
-
+  const restart = () => {
+    seek(0);
+    if (timed) setHoldRun((n) => n + 1);
+    setPlaying(true);
+  };
+  const toggle = () => {
+    if (progressRef.current >= 1) restart();
+    else if (clockEnabled.current) scrub(progressRef.current);
+    else setPlaying(true);
+  };
+  const step = (delta: number) =>
+    scrub((Math.round(progressRef.current * duration * 30) + delta) / (duration * 30));
   useEffect(() => {
-    if (compact) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    onPhaseChange?.(phase);
+  }, [onPhaseChange, phase]);
+  useEffect(() => {
+    if (timed && compact) {
+      setPlaying(false);
+      seek(0);
+    }
+  }, [setKey, timed, compact, duration]);
+  // Static hold: wall time, not render frames. No loop or automatic set submission.
+  useEffect(() => {
+    if (!timed || !running) return;
+    const start = performance.now() - progressRef.current * duration * 1000;
+    const timer = window.setInterval(() => {
+      if (!clockEnabled.current) return;
+      const t = (performance.now() - start) / (duration * 1000);
+      seek(t);
+      if (t >= 1) setPlaying(false);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [timed, running, duration, holdRun]);
+  useEffect(() => {
+    const sync = () => setFullscreen(document.fullscreenElement === panel.current);
+    const keys = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFullscreen(false);
+      if (
+        compact ||
+        !renderable ||
+        suspended ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        e.repeat ||
+        (e.target as HTMLElement)?.closest('input,select,textarea,button,a,summary,[contenteditable]')
+      )
+        return;
       if (e.code === 'Space') {
         e.preventDefault();
-        setIsPlaying((p) => !p);
-      } else if (e.key === 'r' || e.key === 'R') {
-        progressRef.current = 0;
-        setProgress(0);
-        setIsPlaying(true);
+        toggle();
       }
+      if (e.key.toLowerCase() === 'r') restart();
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [compact]);
+    document.addEventListener('fullscreenchange', sync);
+    window.addEventListener('keydown', keys);
+    return () => {
+      document.removeEventListener('fullscreenchange', sync);
+      window.removeEventListener('keydown', keys);
+    };
+  }, [compact, renderable, suspended]);
+  const expand = async () => {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+    if (fullscreen) {
+      setFullscreen(false);
+      return;
+    }
+    try {
+      await panel.current!.requestFullscreen();
+    } catch {
+      setFullscreen(true);
+    }
+  };
+  const layers = [
+    { label: 'Skeleton', active: skeleton, toggle: () => setSkeleton((v) => !v) },
+    ...(asset.jointDefinitions.length
+      ? [{ label: 'Angles', active: showAngles, toggle: () => setShowAngles((v) => !v) }]
+      : []),
+    ...(canHighlight ? [{ label: 'Muscles', active: muscles, toggle: () => setMuscles((v) => !v) }] : []),
+  ];
+  // React updates the HUD independently of the canvas. Only explicit seeks
+  // need a React pose update: playback reads the shared clock inside useFrame.
+  const poseTime = timed || running ? 0 : progress;
+  const stage = useMemo(() => {
+    if (!ready) return null;
+    return (
+      <CanvasErrorBoundary key={retry} onError={() => setContextLost(true)}>
+        <Canvas
+          shadows
+          dpr={economy && running ? Math.min(1, window.devicePixelRatio * 0.78) : [1, compact ? 1.15 : 1.5]}
+          camera={{ position: [2.1, 1.5, 2.5], fov: 40, near: 0.035, far: 40 }}
+          frameloop={running && !timed ? 'always' : 'demand'}
+          onCreated={({ gl }) =>
+            gl.domElement.addEventListener('webglcontextlost', () => setContextLost(true), { once: true })
+          }
+          gl={{ antialias: true, toneMappingExposure: 1.08 }}
+        >
+          <StudioEnvironment lightweight={economy || compact || window.matchMedia('(max-width: 640px)').matches} />
+          {exercise.id === 'bench-press' && <FlatBench />}
+          <ExerciseAnimationController
+            isPlaying={running && !timed}
+            clockEnabled={clockEnabled}
+            onSlowPlayback={economy ? undefined : () => setEconomy(true)}
+            speed={speed}
+            durationSeconds={duration}
+            poseTime={poseTime}
+            measure={showAngles}
+            progressRef={progressRef}
+            onProgressTick={setProgress}
+          />
+          <HumanAvatar
+            exerciseId={exercise.id}
+            asset={asset}
+            avatarScene={avatarScene}
+            skeletonInfo={skeletonInfo}
+            clip={clip}
+            manifest={manifest}
+            equipmentAttachments={exerciseManifest?.equipmentAttachments}
+            equipmentScenes={loaded.equipmentScenes}
+            normProgress={progressRef}
+            playing={running && !timed}
+            highlightedMuscles={primaryMuscles}
+            secondaryMuscles={secondaryMuscles}
+            showMuscles={muscles}
+            showSkeleton={skeleton}
+            onAngleReadings={showAngles ? setAngles : undefined}
+          />
+          <CameraController
+            preset={camera}
+            zoom={zoom}
+            reset={reset}
+            framingMode={exerciseManifest?.cameraFraming}
+            avatarHeightMeters={skeletonInfo.heightMeters}
+          />
+        </Canvas>
+      </CanvasErrorBoundary>
+    );
+  }, [
+    ready, retry, economy, running, compact, timed, speed, duration, poseTime, showAngles,
+    exercise.id, asset, avatarScene, skeletonInfo, clip, manifest, exerciseManifest,
+    loaded.equipmentScenes, primaryMuscles, secondaryMuscles, muscles, skeleton, camera, zoom, reset,
+  ]);
 
-  const isGlbSkeletal = loadedAsset.status === 'glb_loaded' && Boolean(loadedAsset.avatarScene && loadedAsset.clip);
-  const hasBoneAttachedProps =
-    isGlbSkeletal && (loadedAsset.exerciseManifest?.equipmentAttachments.length ?? 0) > 0 &&
-    Boolean(loadedAsset.exerciseManifest?.equipmentAttachments.every((attachment) =>
-      resolveSocketBone(loadedAsset.skeletonInfo, attachment.boneSocket)));
-  const effectiveDuration =
-    isGlbSkeletal && loadedAsset.clip?.duration
-      ? loadedAsset.clip.duration
-      : exercise.animationAsset.durationSeconds;
-
-  const webglFallback = (
-    <div className="flex h-full min-h-[260px] flex-col items-center justify-center rounded-2xl border border-line bg-canvas p-6 text-center">
-      <Box className="mb-3 h-10 w-10 text-accent" />
-      <h4 className="font-heading text-base font-semibold text-ink">
-        3D Viewport Fallback
-      </h4>
-      <p className="mt-1 max-w-md text-xs text-muted">
-        WebGL rendering is unavailable on this device/browser context. Review the synchronized movement phases and step-by-step instructions alongside.
-      </p>
-      <div className="mt-3 rounded-xl bg-panel px-4 py-2 text-xs text-accent">
-        Current Phase: {activePhase?.label ?? 'Starting Position'}
-      </div>
+  const failure = (
+    <div role="alert" className="grid h-full place-content-center gap-3 p-6 text-sm">
+      <p>3D rendering unavailable. Check WebGL 2 or follow the written guide.</p>
+      <button
+        className="studio-key"
+        onClick={() => {
+          setContextLost(false);
+          setRetry((v) => v + 1);
+        }}
+      >
+        Retry renderer
+      </button>
     </div>
   );
-
-  return (
-    <div className="space-y-3">
-      {/* 3D Viewport */}
-      <div
-        className={cn(
-          'relative w-full overflow-hidden rounded-2xl border border-line bg-[#0D1219]',
-          compact ? 'h-64' : 'h-[420px] sm:h-[480px]'
-        )}
-      >
-        <JointAngleOverlay readings={angleReadings} visible={showAngles && webglAvailable} />
-
-        {/* Asset Engine & Validation Status Badges */}
-        <div className="pointer-events-none absolute right-3 top-3 z-10 flex flex-col items-end gap-1.5">
-          <Badge variant={isGlbSkeletal ? 'accent' : 'warning'}>
-            {isGlbSkeletal ? (
-              <CheckCircle2 className="h-3 w-3" />
-            ) : (
-              <Sparkles className="h-3 w-3" />
-            )}
-            {loadedAsset.status === 'loading'
-              ? `Loading GLB (${loadedAsset.progressPercent}%)`
-              : isGlbSkeletal
-                ? loadedAsset.validation?.status === 'retargeted'
-                  ? 'Rigged GLB (Retargeted)'
-                  : 'Rigged GLB SkinnedMesh'
-                : 'Fallback Procedural Mannequin'}
-          </Badge>
-          {activePhase ? (
-            <span className="glass-panel rounded-lg px-2.5 py-1 text-xs font-medium text-ink">
-              {activePhase.label}
-            </span>
-          ) : null}
-        </div>
-
-        {/* Loading Overlay */}
-        {loadedAsset.status === 'loading' ? (
-          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-canvas/60 backdrop-blur-sm">
-            <div className="flex items-center gap-2.5 rounded-xl border border-line bg-panel px-4 py-2.5 text-xs text-ink">
-              <Loader2 className="h-4 w-4 animate-spin text-accent" />
-              Loading rigged avatar &amp; animation ({loadedAsset.progressPercent}%)...
-            </div>
-          </div>
-        ) : null}
-
-        {/* Camera Preset, Avatar Gender & Layer Toggles */}
-        {!compact ? (
-          <div className="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <div className="glass-panel flex items-center gap-1 rounded-xl p-1">
-                {(['perspective', 'front', 'side', 'rear'] as CameraPreset[]).map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setCameraPreset(preset)}
-                    className={cn(
-                      'rounded-lg px-2.5 py-1 text-xs font-medium capitalize transition-colors',
-                      cameraPreset === preset
-                        ? 'bg-accent text-canvas'
-                        : 'text-muted hover:text-ink'
-                    )}
-                  >
-                    {preset}
-                  </button>
-                ))}
-              </div>
-
-              <div className="glass-panel flex items-center gap-1 rounded-xl p-1" role="group" aria-label="Avatar model selector">
-                <User className="ml-1.5 h-3 w-3 text-muted" />
-                {(['male', 'female'] as AvatarGender[]).map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    onClick={() => handleGenderChange(g)}
-                    className={cn(
-                      'rounded-lg px-2 py-1 text-xs font-medium capitalize transition-colors',
-                      avatarGender === g
-                        ? 'bg-accent/20 text-accent'
-                        : 'text-muted hover:text-ink'
-                    )}
-                  >
-                    {g}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="glass-panel flex items-center gap-1 rounded-xl p-1">
-              <button
-                type="button"
-                onClick={() => setShowMuscles((v) => !v)}
-                className={cn(
-                  'flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
-                  showMuscles ? 'bg-accent/20 text-accent' : 'text-muted'
-                )}
-              >
-                <Layers className="h-3 w-3" />
-                Muscles
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowSkeleton((v) => !v)}
-                className={cn(
-                  'flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
-                  showSkeleton ? 'bg-accent/20 text-accent' : 'text-muted'
-                )}
-              >
-                <Eye className="h-3 w-3" />
-                Skeleton
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowAngles((v) => !v)}
-                className={cn(
-                  'rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
-                  showAngles ? 'bg-accent/20 text-accent' : 'text-muted'
-                )}
-              >
-                Angles
-              </button>
-            </div>
-          </div>
-        ) : null}
-
-        {webglAvailable ? (
-          <CanvasErrorBoundary fallback={webglFallback}>
-            <Canvas
-              shadows
-              dpr={[1, 2]}
-              camera={{ position: [2.1, 1.5, 2.5], fov: 40 }}
-              gl={{
-                antialias: true,
-                powerPreference: 'high-performance',
-                toneMappingExposure: 1.05,
-              }}
-            >
-              <StudioEnvironment />
-
-              <ExerciseAnimationController
-                isPlaying={isPlaying}
-                speed={speed}
-                durationSeconds={effectiveDuration}
-                progressRef={progressRef}
-                onProgressTick={(next) => setProgress(next)}
-              />
-
-              <HumanAvatar onAngleReadings={showAngles ? setAngleReadings : undefined}
-                exerciseId={exercise.id}
-                asset={exercise.animationAsset}
-                avatarScene={loadedAsset.avatarScene}
-                skeletonInfo={loadedAsset.skeletonInfo}
-                clip={loadedAsset.clip}
-                manifest={loadedAsset.manifest}
-                equipmentAttachments={loadedAsset.exerciseManifest?.equipmentAttachments}
-                equipmentScenes={loadedAsset.equipmentScenes}
-                normProgress={progress}
-                highlightedMuscles={exercise.primaryMuscles}
-                secondaryMuscles={exercise.secondaryMuscles}
-                showMuscles={showMuscles}
-                showSkeleton={showSkeleton}
-              />
-
-              <EquipmentModel
-                equipmentType={exercise.animationAsset.equipmentModel}
-                exerciseId={exercise.id}
-                progress={progress}
-                hasBoneAttachedProps={hasBoneAttachedProps}
-              />
-
-              <CameraController
-                preset={cameraPreset}
-                framingMode={loadedAsset.exerciseManifest?.cameraFraming}
-                avatarHeightMeters={loadedAsset.skeletonInfo?.heightMeters}
-              />
-            </Canvas>
-          </CanvasErrorBoundary>
+  if (!ready)
+    return (
+      <div role="status" className="rounded-2xl border border-line bg-panel p-6 text-sm text-ink">
+        {loaded.status === 'loading' ? (
+          <>
+            <Loader2 className="mb-3 animate-spin text-accent" />
+            Loading athlete · {loaded.progressPercent}%
+            <progress
+              className="training-progress mt-4 h-1 w-full"
+              max={100}
+              value={loaded.progressPercent}
+              aria-label="Asset loading stage"
+            />
+          </>
         ) : (
-          webglFallback
+          <>
+            <p className="font-semibold">Animation unavailable</p>
+            <p className="mt-2 text-muted">{loaded.errorMessage}</p>
+            <p className="mt-3">{exercise.instructions[0]}</p>
+            {!compact && !customAvatarUrl && !customAnimationUrl && exerciseManifest && (
+              <button
+                className="studio-key mt-3"
+                onClick={() => onAvatarGenderChange?.(avatarGender === 'male' ? 'female' : 'male')}
+              >
+                Switch athlete
+              </button>
+            )}
+          </>
         )}
       </div>
-
-      {/* Controls, Scrubber & Asset Diagnostics */}
-      <div className="card-surface rounded-2xl p-4 space-y-3">
-        <PlaybackControls
-          isPlaying={isPlaying}
-          onTogglePlay={() => setIsPlaying((p) => !p)}
-          onRestart={handleRestart}
-          speed={speed}
-          onSpeedChange={setSpeed}
-        />
-        {!compact ? (
-          <AnimationTimeline
-            progress={progress}
-            durationSeconds={effectiveDuration}
-            phases={exercise.animationAsset.phases}
-            onScrub={handleScrub}
-          />
-        ) : null}
-        {showMuscles ? (
-          <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-accent" />
-              Primary: {exercise.primaryMuscles.join(', ')}
-            </span>
-            {exercise.secondaryMuscles.length > 0 ? (
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#4ADE80]" />
-                Secondary: {exercise.secondaryMuscles.join(', ')}
-              </span>
-            ) : null}
+    );
+  if (!renderable) return failure;
+  return (
+    <div
+      ref={panel}
+      data-clip={clip.name}
+      data-camera={camera}
+      data-athlete={avatarGender}
+      className={
+        'studio-surface overflow-hidden rounded-2xl border border-line bg-panel text-ink ' +
+        (fullscreen ? 'fixed inset-0 z-50 overflow-y-auto rounded-none' : '')
+      }
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-widest text-accent">
+            {timed ? 'Isometric hold' : 'Movement study'}
+          </p>
+          {detailed && <h2 className="font-heading text-lg font-semibold">{exercise.name}</h2>}
+        </div>
+        {!detailed && (
+          <button className="studio-key gap-2" onClick={expand}>
+            <Expand size={15} />
+            Expand studio
+          </button>
+        )}
+        {!compact && !fullscreen && !customAvatarUrl && (
+          <div className="flex gap-1" role="group" aria-label="Avatar model selector">
+            {(['male', 'female'] as const).map((g) => (
+              <button
+                key={g}
+                aria-pressed={avatarGender === g}
+                className="studio-key capitalize"
+                onClick={() => onAvatarGenderChange?.(g)}
+              >
+                {g}
+              </button>
+            ))}
           </div>
-        ) : null}
-
-        {!compact && loadedAsset.validation ? (
-          <div
-            className={cn(
-              'rounded-xl border p-3 text-xs',
-              isGlbSkeletal
-                ? 'border-accent/30 bg-accent/5 text-ink'
-                : 'border-amber-400/25 bg-amber-500/5 text-muted'
-            )}
-          >
-            <div className="flex items-start gap-2">
-              {isGlbSkeletal ? (
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-              ) : (
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-              )}
-              <div className="space-y-1">
-                {isGlbSkeletal ? (
-                  <p className="font-medium text-accent">
-                    Rigged GLB structural checks passed: {loadedAsset.validation.stats.skinnedMeshCount} SkinnedMesh •{' '}
-                    {loadedAsset.validation.stats.boneCount} bones •{' '}
-                    {loadedAsset.validation.stats.matchedTracks}/{loadedAsset.validation.stats.totalTracks} tracks bound ({loadedAsset.validation.stats.heightMeters}m)
-                  </p>
-                ) : (
-                  <>
-                    <p className="font-medium text-amber-300">
-                      Fallback Procedural Mannequin Active (No Rigged GLB Loaded)
-                    </p>
-                    <p>{loadedAsset.validation.issues[0]}</p>
-                    <p className="text-xs text-muted/90">
-                      Drop rigged <code className="text-ink">male_athlete.glb</code> /{' '}
-                      <code className="text-ink">female_athlete.glb</code> into{' '}
-                      <code className="text-ink">public/models/avatars/</code> and clips into{' '}
-                      <code className="text-ink">public/models/animations/</code>, or test local `.glb` files below.
-                    </p>
-                  </>
-                )}
-              </div>
+        )}
+      </div>
+      <div
+        className={
+          fullscreen ? 'h-[62dvh]' : compact ? 'h-64' : 'h-[min(58vh,510px)] min-h-[305px] max-sm:h-[315px]'
+        }
+      >
+        {stage}
+      </div>
+      <div className="space-y-4 p-4">
+        {detailed && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Camera views">
+              {(['perspective', 'front', 'side', 'rear'] as const).map((p) => (
+                <button
+                  key={p}
+                  className="studio-key capitalize"
+                  aria-pressed={camera === p}
+                  onClick={() => {
+                    setCamera(p);
+                    setZoom(1);
+                    setReset((v) => v + 1);
+                  }}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-1">
+              <button
+                className="studio-key"
+                aria-label="Zoom out"
+                disabled={zoom <= 0.6}
+                onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))}
+              >
+                <ZoomOut size={17} />
+              </button>
+              <button
+                className="studio-key"
+                aria-label="Zoom in"
+                disabled={zoom >= 2.4}
+                onClick={() => setZoom((z) => Math.min(2.4, z + 0.2))}
+              >
+                <ZoomIn size={17} />
+              </button>
+              <button
+                className="studio-key"
+                onClick={expand}
+                aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+              >
+                {fullscreen ? <Minimize size={17} /> : <Expand size={17} />}
+              </button>
             </div>
           </div>
-        ) : (
-          <p className="text-xs text-muted">
-            {exercise.animationAsset.anatomicalValidationNote}
-          </p>
         )}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+          <span className="text-sm font-medium text-accent">{phase?.label}</span>
+          {timed ? (
+            <output className="font-heading text-lg tabular-nums">
+              {Math.ceil((1 - progress) * duration)}s remaining
+            </output>
+          ) : (
+            <span className="text-xs text-muted">
+              {duration.toFixed(1)}s cycle · {speed}×
+            </span>
+          )}
+        </div>
+        {suspended ? (
+          <p className="text-sm text-muted">Preview paused during rest or workout pause.</p>
+        ) : (
+          <PlaybackControls
+            timed={timed}
+            isPlaying={playing}
+            onTogglePlay={toggle}
+            onRestart={restart}
+            speed={speed}
+            onSpeedChange={setSpeed}
+          />
+        )}
+        {detailed && (
+          <>
+            {!suspended && (
+              <AnimationTimeline
+                progress={progress}
+                durationSeconds={duration}
+                phases={asset.phases}
+                onScrub={scrub}
+              />
+            )}
+            <div className="flex flex-wrap justify-between gap-2">
+              <div className="flex gap-1">
+                {layers.map((l) => (
+                  <button key={l.label} className="studio-key" aria-pressed={l.active} onClick={l.toggle}>
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+              {!timed && !suspended && (
+                <div className="flex items-center gap-2 text-xs tabular-nums text-muted">
+                  <button
+                    className="studio-key"
+                    aria-label="Previous frame"
+                    disabled={progress <= 0}
+                    onClick={() => step(-1)}
+                  >
+                    <StepBack size={16} />
+                  </button>
+                  Frame {Math.round(progress * duration * 30)}
+                  <button
+                    className="studio-key"
+                    aria-label="Next frame"
+                    disabled={progress >= 1}
+                    onClick={() => step(1)}
+                  >
+                    <StepForward size={16} />
+                  </button>
+                </div>
+              )}
+            </div>
+            <JointAngleOverlay readings={angles} visible={showAngles} />
+            <p className="text-xs text-muted">
+              Drag to orbit · Scroll or pinch to zoom · Select a view to reset
+            </p>
+            <p className="text-xs text-muted">
+              <span className={muscles ? 'text-[#B5F23D]' : ''}>Primary: {primaryMuscles.join(', ')}</span> ·{' '}
+              <span className={muscles ? 'text-[#4ADE80]' : ''}>
+                Secondary: {secondaryMuscles.join(', ') || 'None'}
+              </span>
+            </p>
+            {fullscreen && <ExerciseInstructionPanel exercise={exercise} activePhase={phase} />}
+          </>
+        )}
+        {!detailed && <p className="text-sm">{phase?.instruction}</p>}
+        <p className="text-xs text-muted">
+          {customAvatarUrl || customAnimationUrl ? 'Local asset preview' : 'Illustrative motion'} · Not
+          professionally reviewed
+        </p>
       </div>
     </div>
   );

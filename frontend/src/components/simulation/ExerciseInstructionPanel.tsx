@@ -12,26 +12,26 @@ export function ExerciseInstructionPanel({
 }) {
   return (
     <div className="space-y-4">
-      <Card elevated>
-        <CardHeader>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-accent">
-              Active Movement Phase
-            </p>
-            <CardTitle className="mt-0.5 text-lg">
-              {activePhase?.label ?? 'Starting Position'}
-            </CardTitle>
-          </div>
-          <Badge variant="accent">Synced</Badge>
-        </CardHeader>
-        <p className="text-sm text-ink">{activePhase?.instruction}</p>
-        {activePhase?.cue ? (
-          <div className="mt-3 flex items-start gap-2 rounded-xl bg-canvas/80 p-3 text-xs text-muted">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-            <span>{activePhase.cue}</span>
-          </div>
-        ) : null}
-      </Card>
+      {activePhase && (
+        <Card elevated>
+          <CardHeader>
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wider text-accent">
+                Active Movement Phase
+              </p>
+              <CardTitle className="mt-0.5 text-lg">{activePhase?.label ?? 'Starting Position'}</CardTitle>
+            </div>
+            <Badge variant="accent">Synced</Badge>
+          </CardHeader>
+          <p className="text-sm text-ink">{activePhase?.instruction}</p>
+          {activePhase?.cue ? (
+            <div className="mt-3 flex items-start gap-2 rounded-xl bg-canvas/80 p-3 text-xs text-muted">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+              <span>{activePhase.cue}</span>
+            </div>
+          ) : null}
+        </Card>
+      )}
 
       <Card>
         <CardTitle className="mb-3">Step-by-Step Execution</CardTitle>

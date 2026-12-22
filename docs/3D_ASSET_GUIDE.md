@@ -1,91 +1,31 @@
-# 3D Asset Creation, Rigging, Retargeting & GLB Pipeline Guide
+# FitSim skeletal asset pipeline
 
-FitSim AI implements a production-ready skeletal animation engine (`GlbProductionAvatar` + `SimulationAssetLoader` + `skeletonRetargeting` + `animationValidator`) driven by `THREE.SkinnedMesh`, `THREE.Skeleton`, and `THREE.AnimationMixer`.
+The [runtime manifest](../frontend/public/models/manifest.json) selects the male or female character and the exact exercise clip. Both GLBs contain five skeletal actions, textures, clothing, a barbell and two dumbbells. The bench is a [separate fixed prop](../frontend/src/components/simulation/EquipmentModel.tsx). No additional download is needed for these demonstrations. A missing, incompatible or differently named action produces written guidance, not a stand-in animation.
 
-When external `.glb` avatar/animation files are not present under `frontend/public/models/`, FitSim AI automatically falls back to the clearly labeled **Fallback Procedural Mannequin** (`ProceduralDemoAvatar`).
+## Reproduce the bundled GLBs
 
----
+The [Ara 3D Gen](https://github.com/olatunde85/3d-gen) exporter uses [MakeHuman-derived CC0 character assets and permits commercial and noncommercial use of exported characters](https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt). The exercise exports do not use the unrelated CMU motions named there. The exporter is an offline authoring tool, not an application dependency. Preserve the asset provenance in the manifest.
 
-## 1. Reusable Asset Directory Structure
+From the repository root, with the frontend's locked dependencies installed, run the following in PowerShell. The export uses the two tracked clothing and physique presets. The second command **overwrites both bundled GLBs**. Keep any hand-edited versions separately before regenerating. The raw exports in the temporary test-results directory are not deliverables; Playwright may clear them.
 
-```text
-frontend/public/models/
-├── manifest.json                  # Central registry: paths, bone compatibility, sockets, muscles, licenses
-├── avatars/
-│   ├── male_athlete.glb           # Rigged male SkinnedMesh GLB
-│   └── female_athlete.glb         # Rigged female SkinnedMesh GLB
-├── animations/
-│   ├── barbell_squat.glb          # Standalone exercise animation GLBs
-│   ├── push_up.glb
-│   ├── bicep_curl.glb
-│   ├── shoulder_press.glb
-│   └── lunges.glb                 # ...plus any of the 19 exercises
-└── equipment/
-    ├── olympic_barbell.glb        # Optional PBR equipment props
-    ├── dumbbell.glb
-    └── flat_bench.glb
+```powershell
+npm.cmd exec --yes --ignore-scripts --package=ara3d@0.29.1 -- ara3d export --params frontend/scripts/male.json --params frontend/scripts/female.json --animations barbell_squat,push_up,plank,dumbbell_curl --detail medium --out frontend/test-results/training
+node frontend/scripts/prepare-athletes.mjs frontend/test-results/training
+npm.cmd --prefix frontend run test:rigs
+npm.cmd --prefix frontend run audit:models
 ```
 
----
+The input files are `Athletic_man.glb` and `Athletic_woman.glb`. [Preparation](../frontend/scripts/prepare-athletes.mjs) removes unused facial morphs and repacks binary views. [Baking](../frontend/scripts/bake-workouts.mjs) samples the target skeleton, applies the grip and support constraints, builds the custom bench press, makes quaternion signs continuous and stores constant channels at their endpoints. A nonzero audit for missing professional reviews is expected until there is real evidence.
 
-## 2. Step-by-Step: Importing Realistic Avatars from MakeHuman / MPFB2 (CC0)
+## Author an additional action in Blender
 
-1. Install **MakeHuman** (or the **MPFB2** Blender add-on) — generates anatomically proportioned male and female human meshes under **CC0** licensing.
-2. Create an athletic male body and athletic female body (with fitted gym apparel/mesh).
-3. Under **Rigging**, select **Game Engine** or **Mixamo / Default** armature (ensure `1 unit = 1 meter`, standing on `Z = 0`, facing `+Y` in Blender).
-4. **Optional Muscle Mesh Highlights**: Separate or assign distinct material slots/mesh names matching `muscleMeshMappings` in `public/models/manifest.json` (`chest`, `back`, `shoulders`, `biceps`, `triceps`, `forearms`, `abdominals`, `quadriceps`, `hamstrings`, `glutes`, `calves`). `MuscleHighlightLayer` blends `#B5F23D` / `#4ADE80` emissive highlights non-destructively onto PBR materials.
-5. Verify materials use **Principled BSDF** (exports to glTF `MeshStandardMaterial` PBR with roughness/normal maps).
-6. Export from Blender via **File → Export → glTF 2.0 (.glb)**:
-   - Format: **glTF Binary (.glb)**
-   - Include: **Selected Objects** (Armature + Skinned Meshes)
-   - Transform: **+Y Up** checked
-   - Mesh: **Apply Modifiers** checked (keep vertex skin weights intact)
-   - Compression: Optional **Draco** compression (`DRACOLoader` is enabled in `SimulationAssetLoader.tsx`).
-7. Save as:
-   - `frontend/public/models/avatars/male_athlete.glb`
-   - `frontend/public/models/avatars/female_athlete.glb`
+1. **Work on a copy.** File → Import → glTF 2.0; import one bundled GLB into a clean scene. Use metric units, scale 1, frame rate 30 fps. Keep its armature, skin weights, rest transforms, joint names and prop joints. In Blender the floor is Z=0; the glTF exporter converts to Y up. Do not apply the current pose as the rest pose.
+2. In the Dope Sheet → Action Editor, create a new armature action. For example use `HammerCurl_Cycle` for hammer curl. Confirm the case against the [exercise catalogue](../frontend/src/data/exercises.ts). Set animated pose bones to Quaternion (WXYZ). Keep the pelvis/root centered unless translation is intrinsic to the movement.
+3. In a separate control rig or non-exporting collection, create world-locked contact empties and elbow/knee poles. For each grounded foot or hand, constrain the lower leg or forearm using IK, chain length 2, stretch off, with its corresponding pole. Match foot rotations to the floor. Constrain each dumbbell to its grip, or drive both wrists from two grip targets on one rigid bar. Keep support furniture stationary. Check the mesh surface as well as the joint centers. The included weight joints use exporter-specific scales; preserve their keyed scale and hide unused weights.
+4. For a four-second cycle key frames 1, 19, 55, 71, 107 and 121 (start, onset, turnaround, end of pause, return and loop seam). Copy the exact start pose to the last frame. Use clamped curves, inspect every transition and check for quaternion flips. For a hold, key the *same* posture on frames 1 and 901; do not add an artificial repetition. Author phase instructions and normalized boundaries matching the action.
+5. On a duplicate export armature, select all deform, root and required prop bones. Pose → Animation → Bake Action: frame step 1, Visual Keying on, Clear Constraints on for the duplicate only, Bake Data = Pose. Verify the baked action with the control collection disabled. Inspect front, side, rear and oblique views, including ground penetration, grip, equipment clearance and loop seam. Repeat on the other athlete; alias retargeting alone cannot reconcile arbitrary rest axes or limb lengths.
+6. File → Export → glTF 2.0, GLB, selected objects, +Y Up, skinning, animation sampling every frame. Use Actions for a combined file or export only the active action for a standalone clip. Reimport into a clean scene and check action names. Test in **Import your own 3D assets** in the studio. Use self-contained GLBs; a browser blob URL cannot resolve a folder of sidecar textures.
+7. For a standalone action, place e.g. `hammer_curl.glb` in [animations](../frontend/public/models/animations/) and add an exercise entry with path `/models/animations/hammer_curl.glb`, exact animation names, compatible skeleton, camera framing, phase times, socket attachments and verified license. For per-rig actions embed them in both [avatars](../frontend/public/models/avatars/), set `embedded: true` and leave the external path empty. Update the catalogue, optional legacy index, equipment visibility rules, and motion-specific tests together. Do not mark an action available before testing it.
+8. Run the rig, unit and browser tests and obtain a qualified review. Attach actual review evidence per the [validation workflow](VALIDATION_WORKFLOW.md). Map muscle highlights only to explicitly segmented skinned regions or named material slots; never to the entire body or garment.
 
----
-
-## 3. Step-by-Step: Importing & Exporting Exercise Animations from Mixamo or Blender
-
-### Option A: Mixamo Workflow
-1. Upload your rigged character (`.fbx` or `.obj`) to Mixamo (or choose a Mixamo character you are licensed to use in your project).
-2. Search for exercise motions (e.g., *Air Squat*, *Push Up*, *Bicep Curl*, *Overhead Press*, *Lunges*).
-3. Trim to a clean single repetition cycle and download as **FBX Binary (.fbx)** **Without Skin** (or With Skin if exporting a combined avatar+clip `.glb`) at **30 FPS**.
-4. Import the `.fbx` into Blender, verify `Root`/`Hips` stays centered on `X = 0, Z = 0` without sideways drift, and check foot contact at `Z = 0`.
-5. Export via **File → Export → glTF 2.0 (.glb)** with **Animations → Export Animations** enabled.
-6. Save into `frontend/public/models/animations/<exercise_snake_case>.glb` (e.g. `barbell_squat.glb`).
-
-### Option B: Custom Blender Keyframe Animation (Rigify)
-1. Use a clean humanoid armature (Rigify `DEF-*` deform bones or Mixamo hierarchy).
-2. Set timeline to **30 FPS** and keyframe **Quaternion (`WXYZ`)** rotations cleanly across `0%–100%` matching the `movementPhases` in `public/models/manifest.json`.
-3. Name the Blender Action to match `animationNames` in `public/models/manifest.json` (e.g. `BarbellSquat_Cycle`).
-4. Bake NLA strips and export `.glb` (`+Y Up`).
-
----
-
-## 4. Automatic Retargeting & Runtime Validation
-
-`SimulationAssetLoader.tsx` automatically:
-1. Checks `public/models/manifest.json`.
-2. Loads the selected `male` or `female` avatar `.glb` using `GLTFLoader` + `DRACOLoader` and `SkeletonUtils.clone`.
-3. Loads the exercise `.glb` from `public/models/animations/` (or uses an embedded clip inside the avatar `.glb`).
-4. Runs `retargetAnimationClip()` (`src/engine/skeletonRetargeting.ts`), which maps **Mixamo (`mixamorig:*`)**, **Blender Rigify (`DEF-*`)**, **MakeHuman (`pelvis`, `upperarm_L`, `calf_R`)**, and **glTF Humanoid** bone names onto the target avatar skeleton while scaling root `Hips` height proportions.
-5. Runs `validateAvatarAndAnimation()` (`src/engine/animationValidator.ts`), verifying:
-   - Presence of `THREE.SkinnedMesh` and `THREE.Skeleton` (`>= 10` bones)
-   - Core humanoid bones mapped
-   - Bounding height sanity (`0.8m – 2.4m`)
-   - Non-zero clip duration and `>= 35%` bone track binding ratio
-6. Attaches equipment props (`olympic_barbell`, `dumbbell`) directly to avatar bone sockets (`Spine2`, `LeftHand`, `RightHand`) defined in `equipmentAttachments`.
-
----
-
-## 5. Testing or Replacing Avatars Without Copying Files
-
-In `/simulation/:id` (**3D Workout Simulation Studio**), use the **Local Rigged GLB Asset Tester** card below the viewport to upload any local `.glb` avatar and/or `.glb` exercise animation directly in the browser. The validation banner immediately reports `SkinnedMesh` count, bone count, retargeted tracks, and any missing bone/clip warnings.
-
-To permanently add or replace avatars:
-1. Drop your `.glb` file into `frontend/public/models/avatars/` (e.g. `custom_athlete.glb`).
-2. Update `avatars.male.modelPath` or `avatars.female.modelPath` (and `licensing`) in `frontend/public/models/manifest.json`.
-3. Reload `/simulation/:id` and toggle `Male` / `Female` in the viewport bar.
+The runtime requires a skinned hierarchy with core joints, plausible scale (0.8–2.4 m), finite ordered keyframes, nonzero duration and at least 80% track matching. It supports exact names and common Mixamo, Rigify and MakeHuman aliases with limited hip translation scaling. These are compatibility tests, not evidence of correct technique.

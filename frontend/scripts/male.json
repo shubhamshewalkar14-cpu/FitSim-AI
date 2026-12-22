@@ -1,0 +1,15 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "Athletic man",
+  "params": {
+    "name": "Athletic_man",
+    "outfit": "none",
+    "top": "tank_top",
+    "bottom": "resort_shorts",
+    "shoes": "sneakers",
+    "muscle": 0.88,
+    "faceShapes": false,
+    "speechShapes": false
+  }
+}

@@ -1,177 +1,225 @@
 {
   "version": "1.0.0",
-  "description": "FitSim AI 3D Exercise Asset Manifest mapping exercises to Blender GLB rigs, animation clips, equipment props, target muscle meshes, camera presets, phases, and joint definitions. Exercises with assetStatus='procedural_demo' use the articulated procedural demonstration engine until GLB files are placed at the listed paths.",
+  "description": "Legacy exercise index. See /models/manifest.json for current avatar paths, embedded clips, equipment and licensing. Unsupported exercises have written guidance only.",
   "exercises": {
     "barbell-squat": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/squat_barbell.glb",
-      "glbClipName": "BarbellSquat_Cycle",
+      "assetStatus": "glb_ready",
+      "glbModelPath": "/models/avatars/male_athlete.glb",
+      "glbClipName": "Barbell back squat",
       "equipmentModel": "barbell",
       "cameraPreset": "perspective",
-      "durationSeconds": 3.2,
-      "targetMuscleMeshIds": ["quadriceps", "glutes", "hamstrings"]
+      "durationSeconds": 4.8,
+      "targetMuscleMeshIds": [
+        "quadriceps",
+        "glutes",
+        "hamstrings"
+      ]
     },
     "push-up": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/push_up.glb",
-      "glbClipName": "PushUp_Cycle",
+      "assetStatus": "glb_ready",
+      "glbModelPath": "/models/avatars/male_athlete.glb",
+      "glbClipName": "Push-ups",
       "equipmentModel": "none",
       "cameraPreset": "side",
-      "durationSeconds": 2.8,
-      "targetMuscleMeshIds": ["chest", "triceps", "shoulders", "abdominals"]
+      "durationSeconds": 4,
+      "targetMuscleMeshIds": [
+        "chest",
+        "triceps",
+        "shoulders",
+        "abdominals"
+      ]
     },
     "bench-press": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/bench_press.glb",
+      "assetStatus": "glb_ready",
+      "glbModelPath": "/models/avatars/male_athlete.glb",
       "glbClipName": "BenchPress_Cycle",
       "equipmentModel": "bench_barbell",
       "cameraPreset": "perspective",
-      "durationSeconds": 3.0,
-      "targetMuscleMeshIds": ["chest", "triceps", "shoulders"]
+      "durationSeconds": 4.8,
+      "targetMuscleMeshIds": [
+        "chest",
+        "triceps",
+        "shoulders"
+      ]
     },
     "dumbbell-fly": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/dumbbell_fly.glb",
+      "assetStatus": "unavailable",
       "glbClipName": "DumbbellFly_Cycle",
       "equipmentModel": "dumbbells",
       "cameraPreset": "front",
-      "durationSeconds": 3.0,
-      "targetMuscleMeshIds": ["chest", "shoulders"]
+      "durationSeconds": 3,
+      "targetMuscleMeshIds": [
+        "chest",
+        "shoulders"
+      ]
     },
     "bicep-curl": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/bicep_curl.glb",
-      "glbClipName": "BicepCurl_Cycle",
+      "assetStatus": "glb_ready",
+      "glbModelPath": "/models/avatars/male_athlete.glb",
+      "glbClipName": "Dumbbell curls",
       "equipmentModel": "dumbbells",
       "cameraPreset": "perspective",
-      "durationSeconds": 2.6,
-      "targetMuscleMeshIds": ["biceps", "forearms"]
+      "durationSeconds": 4.6,
+      "targetMuscleMeshIds": [
+        "biceps",
+        "forearms"
+      ]
     },
     "hammer-curl": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/hammer_curl.glb",
+      "assetStatus": "unavailable",
       "glbClipName": "HammerCurl_Cycle",
       "equipmentModel": "dumbbells",
       "cameraPreset": "perspective",
       "durationSeconds": 2.6,
-      "targetMuscleMeshIds": ["biceps", "forearms"]
+      "targetMuscleMeshIds": [
+        "biceps",
+        "forearms"
+      ]
     },
     "shoulder-press": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/shoulder_press.glb",
+      "assetStatus": "unavailable",
       "glbClipName": "ShoulderPress_Cycle",
       "equipmentModel": "dumbbells",
       "cameraPreset": "front",
       "durationSeconds": 2.8,
-      "targetMuscleMeshIds": ["shoulders", "triceps"]
+      "targetMuscleMeshIds": [
+        "shoulders",
+        "triceps"
+      ]
     },
     "lateral-raise": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/lateral_raise.glb",
+      "assetStatus": "unavailable",
       "glbClipName": "LateralRaise_Cycle",
       "equipmentModel": "dumbbells",
       "cameraPreset": "front",
       "durationSeconds": 2.6,
-      "targetMuscleMeshIds": ["shoulders"]
+      "targetMuscleMeshIds": [
+        "shoulders"
+      ]
     },
     "lat-pulldown": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/lat_pulldown.glb",
+      "assetStatus": "unavailable",
       "glbClipName": "LatPulldown_Cycle",
       "equipmentModel": "cable_stack",
       "cameraPreset": "perspective",
       "durationSeconds": 2.9,
-      "targetMuscleMeshIds": ["back", "biceps"]
+      "targetMuscleMeshIds": [
+        "back",
+        "biceps"
+      ]
     },
     "bent-over-row": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/bent_over_row.glb",
+      "assetStatus": "unavailable",
       "glbClipName": "BentOverRow_Cycle",
       "equipmentModel": "barbell",
       "cameraPreset": "side",
       "durationSeconds": 2.8,
-      "targetMuscleMeshIds": ["back", "biceps", "hamstrings"]
+      "targetMuscleMeshIds": [
+        "back",
+        "biceps",
+        "hamstrings"
+      ]
     },
     "pull-up": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/pull_up.glb",
+      "assetStatus": "unavailable",
       "glbClipName": "PullUp_Cycle",
       "equipmentModel": "pullup_rig",
       "cameraPreset": "perspective",
-      "durationSeconds": 3.0,
-      "targetMuscleMeshIds": ["back", "biceps", "forearms"]
+      "durationSeconds": 3,
+      "targetMuscleMeshIds": [
+        "back",
+        "biceps",
+        "forearms"
+      ]
     },
     "triceps-pushdown": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/triceps_pushdown.glb",
+      "assetStatus": "unavailable",
       "glbClipName": "TricepsPushdown_Cycle",
       "equipmentModel": "cable_stack",
       "cameraPreset": "side",
       "durationSeconds": 2.4,
-      "targetMuscleMeshIds": ["triceps"]
+      "targetMuscleMeshIds": [
+        "triceps"
+      ]
     },
     "overhead-triceps-extension": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/overhead_triceps_extension.glb",
+      "assetStatus": "unavailable",
       "glbClipName": "OverheadTriceps_Cycle",
       "equipmentModel": "dumbbells",
       "cameraPreset": "side",
       "durationSeconds": 2.8,
-      "targetMuscleMeshIds": ["triceps"]
+      "targetMuscleMeshIds": [
+        "triceps"
+      ]
     },
     "lunges": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/lunges.glb",
+      "assetStatus": "unavailable",
       "glbClipName": "Lunges_Cycle",
       "equipmentModel": "none",
       "cameraPreset": "side",
-      "durationSeconds": 3.0,
-      "targetMuscleMeshIds": ["quadriceps", "glutes", "hamstrings"]
+      "durationSeconds": 3,
+      "targetMuscleMeshIds": [
+        "quadriceps",
+        "glutes",
+        "hamstrings"
+      ]
     },
     "leg-press": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/leg_press.glb",
+      "assetStatus": "unavailable",
       "glbClipName": "LegPress_Cycle",
       "equipmentModel": "leg_press_sled",
       "cameraPreset": "side",
-      "durationSeconds": 3.0,
-      "targetMuscleMeshIds": ["quadriceps", "glutes"]
+      "durationSeconds": 3,
+      "targetMuscleMeshIds": [
+        "quadriceps",
+        "glutes"
+      ]
     },
     "romanian-deadlift": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/romanian_deadlift.glb",
+      "assetStatus": "unavailable",
       "glbClipName": "RomanianDeadlift_Cycle",
       "equipmentModel": "barbell",
       "cameraPreset": "side",
       "durationSeconds": 3.1,
-      "targetMuscleMeshIds": ["hamstrings", "glutes", "back"]
+      "targetMuscleMeshIds": [
+        "hamstrings",
+        "glutes",
+        "back"
+      ]
     },
     "plank": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/plank.glb",
-      "glbClipName": "Plank_Hold",
+      "assetStatus": "glb_ready",
+      "glbModelPath": "/models/avatars/male_athlete.glb",
+      "glbClipName": "Plank",
       "equipmentModel": "none",
       "cameraPreset": "side",
-      "durationSeconds": 4.0,
-      "targetMuscleMeshIds": ["abdominals", "shoulders", "glutes"]
+      "durationSeconds": 30,
+      "targetMuscleMeshIds": [
+        "abdominals",
+        "shoulders",
+        "glutes"
+      ]
     },
     "crunches": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/crunches.glb",
+      "assetStatus": "unavailable",
       "glbClipName": "Crunches_Cycle",
       "equipmentModel": "none",
       "cameraPreset": "side",
       "durationSeconds": 2.6,
-      "targetMuscleMeshIds": ["abdominals"]
+      "targetMuscleMeshIds": [
+        "abdominals"
+      ]
     },
     "leg-raises": {
-      "assetStatus": "procedural_demo",
-      "glbModelPath": "/assets/models/leg_raises.glb",
+      "assetStatus": "unavailable",
       "glbClipName": "LegRaises_Cycle",
       "equipmentModel": "none",
       "cameraPreset": "side",
       "durationSeconds": 2.9,
-      "targetMuscleMeshIds": ["abdominals", "quadriceps"]
+      "targetMuscleMeshIds": [
+        "abdominals",
+        "quadriceps"
+      ]
     }
   }
 }

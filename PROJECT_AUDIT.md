@@ -66,3 +66,4 @@ Large chunks remain: Three.js 908 kB and charts 537 kB before gzip. Third-party 
 Shared dashboard inspection preserved storage; old console history included a suspended Vite WebSocket error and the normal API port 8000 was not running then. Final isolated browser flows on 5174/8001 assert no console errors/page exceptions and verify persisted API data, including offline timed-workout reload/reconnect. This does not establish the normal developer API is currently running.
 
 Final evidence: 32 frontend tests, 18 backend tests and 3 browser flows passed; one PostgreSQL test skipped. Typecheck/build pass; editor reports no errors. See [status](DEVELOPMENT_STATUS.md) and [plan](UPGRADE_PLAN.md).
+> **Simulator update, 2026-12-16:** [Simulation status](SIMULATION_STATUS.md) supersedes the earlier 3D inventory and fallback notes below. Two athletes and five embedded actions now ship; qualified movement review is still outstanding.

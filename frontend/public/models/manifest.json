@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.0.0",
   "pipeline": "fitsim-skeletal-glb",
-  "status": "awaiting_external_glb_assets",
-  "note": "Place rigged male/female GLB avatars in /models/avatars/, exercise clips in /models/animations/, and equipment props in /models/equipment/. Until real rigged GLB files are added, FitSim AI renders the clearly labeled Fallback Procedural Mannequin.",
+  "status": "embedded_exercise_clips",
+  "note": "Clothed MakeHuman athletes exported by Ara 3D Gen 0.29.1. Clips are for illustration, pending qualified review. No segmented muscle meshes.",
   "skeletonStandards": {
     "mixamo": {
       "prefix": "mixamorig:",
@@ -76,20 +76,101 @@
         "calf_R",
         "foot_R"
       ]
+    },
+    "ara3d-mixamo": {
+      "prefix": "",
+      "upAxis": "Y",
+      "unitScale": "meters",
+      "requiredBones": [
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "Neck",
+        "Head",
+        "LeftShoulder",
+        "LeftArm",
+        "LeftForeArm",
+        "LeftHand",
+        "RightShoulder",
+        "RightArm",
+        "RightForeArm",
+        "RightHand",
+        "LeftUpLeg",
+        "LeftLeg",
+        "LeftFoot",
+        "RightUpLeg",
+        "RightLeg",
+        "RightFoot"
+      ]
     }
   },
   "muscleMeshMappings": {
-    "chest": ["chest", "pectoral", "pectorals", "pec_l", "pec_r"],
-    "back": ["back", "latissimus", "lats", "trapezius", "traps", "rhomboid"],
-    "shoulders": ["shoulder", "shoulders", "deltoid", "deltoids", "delt"],
-    "biceps": ["bicep", "biceps", "brachialis"],
-    "triceps": ["tricep", "triceps"],
-    "forearms": ["forearm", "forearms", "brachioradialis"],
-    "abdominals": ["abs", "abdominals", "rectus_abdominis", "core", "oblique"],
-    "quadriceps": ["quad", "quads", "quadriceps", "thigh_front"],
-    "hamstrings": ["hamstring", "hamstrings", "biceps_femoris"],
-    "glutes": ["glute", "glutes", "gluteus"],
-    "calves": ["calf", "calves", "gastrocnemius", "soleus"]
+    "chest": [
+      "chest",
+      "pectoral",
+      "pectorals",
+      "pec_l",
+      "pec_r"
+    ],
+    "back": [
+      "back",
+      "latissimus",
+      "lats",
+      "trapezius",
+      "traps",
+      "rhomboid"
+    ],
+    "shoulders": [
+      "shoulder",
+      "shoulders",
+      "deltoid",
+      "deltoids",
+      "delt"
+    ],
+    "biceps": [
+      "bicep",
+      "biceps",
+      "brachialis"
+    ],
+    "triceps": [
+      "tricep",
+      "triceps"
+    ],
+    "forearms": [
+      "forearm",
+      "forearms",
+      "brachioradialis"
+    ],
+    "abdominals": [
+      "abs",
+      "abdominals",
+      "rectus_abdominis",
+      "core",
+      "oblique"
+    ],
+    "quadriceps": [
+      "quad",
+      "quads",
+      "quadriceps",
+      "thigh_front"
+    ],
+    "hamstrings": [
+      "hamstring",
+      "hamstrings",
+      "biceps_femoris"
+    ],
+    "glutes": [
+      "glute",
+      "glutes",
+      "gluteus"
+    ],
+    "calves": [
+      "calf",
+      "calves",
+      "gastrocnemius",
+      "soleus"
+    ]
   },
   "avatars": {
     "male": {
@@ -97,11 +178,13 @@
       "label": "Male Athlete (Rigged GLB)",
       "gender": "male",
       "modelPath": "/models/avatars/male_athlete.glb",
-      "skeletonCompatibility": ["mixamo", "blender_rigify_deform", "makehuman_mpfb2"],
-      "targetHeightMeters": 1.78,
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "targetHeightMeters": 1.77,
       "licensing": {
-        "source": "User-supplied Blender / MakeHuman (CC0) / Mixamo export",
-        "license": "CC0 or project-licensed (do not redistribute proprietary assets without permission)",
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
         "attributionRequired": false
       }
     },
@@ -110,11 +193,13 @@
       "label": "Female Athlete (Rigged GLB)",
       "gender": "female",
       "modelPath": "/models/avatars/female_athlete.glb",
-      "skeletonCompatibility": ["mixamo", "blender_rigify_deform", "makehuman_mpfb2"],
-      "targetHeightMeters": 1.66,
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "targetHeightMeters": 1.7,
       "licensing": {
-        "source": "User-supplied Blender / MakeHuman (CC0) / Mixamo export",
-        "license": "CC0 or project-licensed (do not redistribute proprietary assets without permission)",
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
         "attributionRequired": false
       }
     }
@@ -122,177 +207,245 @@
   "equipment": {
     "barbell": {
       "id": "olympic_barbell",
-      "modelPath": "/models/equipment/olympic_barbell.glb",
+      "modelPath": "",
       "fallbackPrimitive": "barbell",
       "licensing": {
-        "source": "User-supplied GLB or FitSim procedural fallback prop",
-        "license": "MIT / CC0"
-      }
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "embedded": true,
+      "joints": [
+        "Barbell"
+      ]
     },
     "dumbbells": {
       "id": "dumbbell_pair",
-      "modelPath": "/models/equipment/dumbbell.glb",
+      "modelPath": "",
       "fallbackPrimitive": "dumbbells",
       "licensing": {
-        "source": "User-supplied GLB or FitSim procedural fallback prop",
-        "license": "MIT / CC0"
-      }
-    },
-    "bench_barbell": {
-      "id": "bench_barbell",
-      "modelPath": "/models/equipment/flat_bench.glb",
-      "fallbackPrimitive": "bench_barbell",
-      "licensing": {
-        "source": "User-supplied GLB or FitSim procedural fallback prop",
-        "license": "MIT / CC0"
-      }
-    },
-    "pullup_rig": {
-      "id": "pullup_rig",
-      "modelPath": "/models/equipment/pullup_rig.glb",
-      "fallbackPrimitive": "pullup_rig",
-      "licensing": {
-        "source": "User-supplied GLB or FitSim procedural fallback prop",
-        "license": "MIT / CC0"
-      }
-    },
-    "cable_stack": {
-      "id": "cable_stack",
-      "modelPath": "/models/equipment/cable_stack.glb",
-      "fallbackPrimitive": "cable_stack",
-      "licensing": {
-        "source": "User-supplied GLB or FitSim procedural fallback prop",
-        "license": "MIT / CC0"
-      }
-    },
-    "leg_press_sled": {
-      "id": "leg_press_sled",
-      "modelPath": "/models/equipment/leg_press_sled.glb",
-      "fallbackPrimitive": "leg_press_sled",
-      "licensing": {
-        "source": "User-supplied GLB or FitSim procedural fallback prop",
-        "license": "MIT / CC0"
-      }
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "embedded": true,
+      "joints": [
+        "DumbbellL",
+        "DumbbellR"
+      ]
     }
   },
   "exercises": {
     "barbell-squat": {
-      "animationPath": "/models/animations/barbell_squat.glb",
-      "animationNames": ["BarbellSquat_Cycle", "Barbell_Squat", "Squat", "mixamo.com"],
-      "skeletonCompatibility": ["mixamo", "blender_rigify_deform", "makehuman_mpfb2"],
-      "equipmentAttachments": [
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "Barbell back squat",
+        "BarbellSquat_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
         {
-          "equipmentId": "barbell",
-          "boneSocket": "Spine2",
-          "offset": [0, 0.14, -0.14],
-          "rotationEuler": [0, 0, 0],
-          "scale": [1, 1, 1]
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
         }
       ],
-      "muscleMeshMappings": ["quadriceps", "glutes", "hamstrings"],
-      "movementPhases": [
-        { "id": "starting", "startNorm": 0.0, "endNorm": 0.15 },
-        { "id": "eccentric", "startNorm": 0.15, "endNorm": 0.45 },
-        { "id": "bottom", "startNorm": 0.45, "endNorm": 0.58 },
-        { "id": "concentric", "startNorm": 0.58, "endNorm": 0.88 },
-        { "id": "completion", "startNorm": 0.88, "endNorm": 1.0 }
-      ],
       "cameraFraming": "standing_full",
-      "licensing": { "source": "Blender / Mixamo clip", "license": "Project-licensed" }
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      }
     },
     "push-up": {
-      "animationPath": "/models/animations/push_up.glb",
-      "animationNames": ["PushUp_Cycle", "Push_Up", "Pushup", "mixamo.com"],
-      "skeletonCompatibility": ["mixamo", "blender_rigify_deform", "makehuman_mpfb2"],
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "Push-ups",
+        "PushUp_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
       "equipmentAttachments": [],
-      "muscleMeshMappings": ["chest", "triceps", "shoulders", "abdominals"],
+      "muscleMeshMappings": [],
       "movementPhases": [
-        { "id": "starting", "startNorm": 0.0, "endNorm": 0.15 },
-        { "id": "eccentric", "startNorm": 0.15, "endNorm": 0.45 },
-        { "id": "bottom", "startNorm": 0.45, "endNorm": 0.58 },
-        { "id": "concentric", "startNorm": 0.58, "endNorm": 0.88 },
-        { "id": "completion", "startNorm": 0.88, "endNorm": 1.0 }
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
       ],
       "cameraFraming": "floor_work",
-      "licensing": { "source": "Blender / Mixamo clip", "license": "Project-licensed" }
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      }
     },
     "bicep-curl": {
-      "animationPath": "/models/animations/bicep_curl.glb",
-      "animationNames": ["BicepCurl_Cycle", "Bicep_Curl", "Curl", "mixamo.com"],
-      "skeletonCompatibility": ["mixamo", "blender_rigify_deform", "makehuman_mpfb2"],
-      "equipmentAttachments": [
-        {
-          "equipmentId": "dumbbells",
-          "boneSocket": "LeftHand",
-          "offset": [0, -0.02, 0.04],
-          "rotationEuler": [0, 0, 0],
-          "scale": [1, 1, 1]
-        },
-        {
-          "equipmentId": "dumbbells",
-          "boneSocket": "RightHand",
-          "offset": [0, -0.02, 0.04],
-          "rotationEuler": [0, 0, 0],
-          "scale": [1, 1, 1]
-        }
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "Dumbbell curls",
+        "BicepCurl_Cycle"
       ],
-      "muscleMeshMappings": ["biceps", "forearms"],
-      "movementPhases": [
-        { "id": "starting", "startNorm": 0.0, "endNorm": 0.15 },
-        { "id": "eccentric", "startNorm": 0.15, "endNorm": 0.45 },
-        { "id": "bottom", "startNorm": 0.45, "endNorm": 0.58 },
-        { "id": "concentric", "startNorm": 0.58, "endNorm": 0.88 },
-        { "id": "completion", "startNorm": 0.88, "endNorm": 1.0 }
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
       ],
-      "cameraFraming": "upper_body",
-      "licensing": { "source": "Blender / Mixamo clip", "license": "Project-licensed" }
-    },
-    "shoulder-press": {
-      "animationPath": "/models/animations/shoulder_press.glb",
-      "animationNames": ["ShoulderPress_Cycle", "Shoulder_Press", "Overhead_Press", "mixamo.com"],
-      "skeletonCompatibility": ["mixamo", "blender_rigify_deform", "makehuman_mpfb2"],
-      "equipmentAttachments": [
-        {
-          "equipmentId": "dumbbells",
-          "boneSocket": "LeftHand",
-          "offset": [0, -0.02, 0.04],
-          "rotationEuler": [0, 0, 0],
-          "scale": [1, 1, 1]
-        },
-        {
-          "equipmentId": "dumbbells",
-          "boneSocket": "RightHand",
-          "offset": [0, -0.02, 0.04],
-          "rotationEuler": [0, 0, 0],
-          "scale": [1, 1, 1]
-        }
-      ],
-      "muscleMeshMappings": ["shoulders", "triceps"],
-      "movementPhases": [
-        { "id": "starting", "startNorm": 0.0, "endNorm": 0.15 },
-        { "id": "eccentric", "startNorm": 0.15, "endNorm": 0.45 },
-        { "id": "bottom", "startNorm": 0.45, "endNorm": 0.58 },
-        { "id": "concentric", "startNorm": 0.58, "endNorm": 0.88 },
-        { "id": "completion", "startNorm": 0.88, "endNorm": 1.0 }
-      ],
-      "cameraFraming": "standing_full",
-      "licensing": { "source": "Blender / Mixamo clip", "license": "Project-licensed" }
-    },
-    "lunges": {
-      "animationPath": "/models/animations/lunges.glb",
-      "animationNames": ["Lunges_Cycle", "Lunge", "Forward_Lunge", "mixamo.com"],
-      "skeletonCompatibility": ["mixamo", "blender_rigify_deform", "makehuman_mpfb2"],
       "equipmentAttachments": [],
-      "muscleMeshMappings": ["quadriceps", "glutes", "hamstrings"],
+      "muscleMeshMappings": [],
       "movementPhases": [
-        { "id": "starting", "startNorm": 0.0, "endNorm": 0.15 },
-        { "id": "eccentric", "startNorm": 0.15, "endNorm": 0.45 },
-        { "id": "bottom", "startNorm": 0.45, "endNorm": 0.58 },
-        { "id": "concentric", "startNorm": 0.58, "endNorm": 0.88 },
-        { "id": "completion", "startNorm": 0.88, "endNorm": 1.0 }
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
       ],
       "cameraFraming": "standing_full",
-      "licensing": { "source": "Blender / Mixamo clip", "license": "Project-licensed" }
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      }
+    },
+    "plank": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "Plank",
+        "Plank_Hold"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "hold",
+          "startNorm": 0,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "floor_work",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      }
+    },
+    "bench-press": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "BenchPress_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "bench_horizontal",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "author": "FitSim custom two-link IK",
+      "support": "FitSim FlatBench (Three.js scene geometry)"
     }
   }
 }

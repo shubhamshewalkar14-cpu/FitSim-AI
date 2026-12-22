@@ -1,4 +1,4 @@
-import { ContactShadows, Environment, Grid, Lightformer } from '@react-three/drei';
+import { Environment, Grid, Lightformer } from '@react-three/drei';
 
 /**
  * Neutral athletic training studio lighting & grounded gym bay:
@@ -6,20 +6,21 @@ import { ContactShadows, Environment, Grid, Lightformer } from '@react-three/dre
  * - 3-point studio key, cool fill, and subtle accent rim lighting
  * - Matte rubber lifting platform + contact shadows
  */
-export function StudioEnvironment() {
+export function StudioEnvironment({ lightweight = false }: { lightweight?: boolean }) {
+  const resolution = lightweight ? 512 : 1024;
   return (
     <>
       <color attach="background" args={['#0D1219']} />
       <fog attach="fog" args={['#0D1219', 7, 16]} />
 
       {/* 3-Point Studio Lighting */}
-      <ambientLight intensity={0.32} />
+      <ambientLight intensity={1.1} />
       <directionalLight
         position={[3.2, 5.4, 3.8]}
-        intensity={1.45}
+        intensity={2.1}
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={resolution}
+        shadow-mapSize-height={resolution}
         shadow-camera-near={0.5}
         shadow-camera-far={15}
         shadow-camera-left={-2.5}
@@ -29,10 +30,10 @@ export function StudioEnvironment() {
         shadow-bias={-0.0004}
       />
       <directionalLight position={[-3.4, 2.8, 2.4]} intensity={0.55} color="#CBD5E1" />
-      <directionalLight position={[-2.2, 3.2, -3.5]} intensity={0.65} color="#B5F23D" />
+      <directionalLight position={[-2.2, 3.2, -3.5]} intensity={0.65} color="#c1dbff" />
 
       {/* Procedural Studio Softbox Environment Map */}
-      <Environment resolution={256}>
+      <Environment resolution={64}>
         <group rotation={[-Math.PI / 3, 0, 0]}>
           <Lightformer
             form="rect"
@@ -68,7 +69,7 @@ export function StudioEnvironment() {
 
       <mesh position={[0, -0.01, 0]} receiveShadow>
         <boxGeometry args={[2.6, 0.02, 2.2]} />
-        <meshStandardMaterial color="#141A24" roughness={0.86} metalness={0.08} />
+        <meshStandardMaterial color="#394352" roughness={0.86} metalness={0.08} />
       </mesh>
       <mesh position={[0, -0.001, 1.09]}>
         <boxGeometry args={[2.6, 0.004, 0.02]} />
@@ -84,16 +85,7 @@ export function StudioEnvironment() {
         sectionThickness={0.9}
         sectionColor="#293548"
         fadeDistance={10}
-        position={[0, 0.001, 0]}
-      />
-
-      <ContactShadows
-        position={[0, 0.002, 0]}
-        opacity={0.48}
-        scale={5.5}
-        blur={1.8}
-        far={2.6}
-        resolution={512}
+        position={[0, -0.023, 0]}
       />
     </>
   );

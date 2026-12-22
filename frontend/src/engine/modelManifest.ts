@@ -36,6 +36,7 @@ export interface EquipmentManifestEntry {
 }
 
 export interface ExerciseModelManifestEntry {
+  embedded?: boolean;
   animationPath: string;
   animationNames: string[];
   skeletonCompatibility: string[];
@@ -71,108 +72,22 @@ const DEFAULT_MUSCLE_MESH_MAPPINGS: Record<MuscleGroupId, string[]> = {
   calves: ['calf', 'calves', 'gastrocnemius', 'soleus'],
 };
 
-export const FALLBACK_MODELS_MANIFEST: ModelsManifest = {
-  schemaVersion: '2.0.0',
-  pipeline: 'fitsim-skeletal-glb',
-  status: 'awaiting_external_glb_assets',
-  note: 'Default runtime manifest; overridden by /models/manifest.json when served.',
-  muscleMeshMappings: DEFAULT_MUSCLE_MESH_MAPPINGS,
-  avatars: {
-    male: {
-      id: 'male_athlete',
-      label: 'Male Athlete (Rigged GLB)',
-      gender: 'male',
-      modelPath: '/models/avatars/male_athlete.glb',
-      skeletonCompatibility: ['mixamo', 'blender_rigify_deform', 'makehuman_mpfb2'],
-      targetHeightMeters: 1.78,
-      licensing: {
-        source: 'User-supplied Blender / MakeHuman / Mixamo export',
-        license: 'CC0 or project-licensed',
-      },
-    },
-    female: {
-      id: 'female_athlete',
-      label: 'Female Athlete (Rigged GLB)',
-      gender: 'female',
-      modelPath: '/models/avatars/female_athlete.glb',
-      skeletonCompatibility: ['mixamo', 'blender_rigify_deform', 'makehuman_mpfb2'],
-      targetHeightMeters: 1.66,
-      licensing: {
-        source: 'User-supplied Blender / MakeHuman / Mixamo export',
-        license: 'CC0 or project-licensed',
-      },
-    },
-  },
-  equipment: {
-    barbell: {
-      id: 'olympic_barbell',
-      modelPath: '/models/equipment/olympic_barbell.glb',
-      fallbackPrimitive: 'barbell',
-      licensing: { source: 'FitSim / User GLB', license: 'MIT / CC0' },
-    },
-    dumbbells: {
-      id: 'dumbbell_pair',
-      modelPath: '/models/equipment/dumbbell.glb',
-      fallbackPrimitive: 'dumbbells',
-      licensing: { source: 'FitSim / User GLB', license: 'MIT / CC0' },
-    },
-    bench_barbell: {
-      id: 'bench_barbell',
-      modelPath: '/models/equipment/flat_bench.glb',
-      fallbackPrimitive: 'bench_barbell',
-      licensing: { source: 'FitSim / User GLB', license: 'MIT / CC0' },
-    },
-    pullup_rig: {
-      id: 'pullup_rig',
-      modelPath: '/models/equipment/pullup_rig.glb',
-      fallbackPrimitive: 'pullup_rig',
-      licensing: { source: 'FitSim / User GLB', license: 'MIT / CC0' },
-    },
-    cable_stack: {
-      id: 'cable_stack',
-      modelPath: '/models/equipment/cable_stack.glb',
-      fallbackPrimitive: 'cable_stack',
-      licensing: { source: 'FitSim / User GLB', license: 'MIT / CC0' },
-    },
-    leg_press_sled: {
-      id: 'leg_press_sled',
-      modelPath: '/models/equipment/leg_press_sled.glb',
-      fallbackPrimitive: 'leg_press_sled',
-      licensing: { source: 'FitSim / User GLB', license: 'MIT / CC0' },
-    },
-  },
-  exercises: {},
-};
-
 let cachedManifest: ModelsManifest | null = null;
 
 export async function loadModelsManifest(): Promise<ModelsManifest> {
   if (cachedManifest) return cachedManifest;
-  try {
-    const res = await fetch('/models/manifest.json');
-    if (!res.ok) return FALLBACK_MODELS_MANIFEST;
-    const json = (await res.json()) as Partial<ModelsManifest>;
-    cachedManifest = {
-      ...FALLBACK_MODELS_MANIFEST,
-      ...json,
-      muscleMeshMappings: {
-        ...DEFAULT_MUSCLE_MESH_MAPPINGS,
-        ...(json.muscleMeshMappings ?? {}),
-      },
-      avatars: {
-        ...FALLBACK_MODELS_MANIFEST.avatars,
-        ...(json.avatars ?? {}),
-      },
-      equipment: {
-        ...FALLBACK_MODELS_MANIFEST.equipment,
-        ...(json.equipment ?? {}),
-      },
-      exercises: json.exercises ?? {},
-    };
-    return cachedManifest;
-  } catch {
-    return FALLBACK_MODELS_MANIFEST;
+  const res = await fetch('/models/manifest.json');
+  if (!res.ok) throw Error('Could not load /models/manifest.json (HTTP ' + res.status + ').');
+  const json = await res.json().catch(() => null) as ModelsManifest | null;
+  if (!json?.avatars?.male?.modelPath || !json.avatars.female?.modelPath || !json.exercises) {
+    throw Error('Invalid or missing model manifest at /models/manifest.json.');
   }
+  cachedManifest = {
+    ...json,
+    muscleMeshMappings: { ...DEFAULT_MUSCLE_MESH_MAPPINGS, ...json.muscleMeshMappings },
+    equipment: json.equipment ?? {},
+  };
+  return cachedManifest;
 }
 
 export function resolveExerciseManifest(
@@ -203,7 +118,7 @@ export function resolveExerciseManifest(
 
   return {
     animationPath: `/models/animations/${snake}.glb`,
-    animationNames: [`${pascal}_Cycle`, pascal, snake, 'mixamo.com'],
+    animationNames: [`${pascal}_Cycle`, pascal, snake],
     skeletonCompatibility: ['mixamo', 'blender_rigify_deform', 'makehuman_mpfb2'],
     equipmentAttachments: [],
     muscleMeshMappings: primaryMuscles,

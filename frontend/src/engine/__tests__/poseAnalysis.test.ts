@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXERCISE_MAP } from '@/data/exercises';
+import { EXERCISE_MAP, jumpingJackRule } from '@/data/exercises';
 import {
   buildSyntheticFrame,
   calculateJointAngleDeg,
@@ -192,4 +192,18 @@ describe('Pose Analysis Geometry & Rep Counting FSM', () => {
       expect(fsm.getRepCount(), `Expected 1 rep for ${exId}`).toBe(1);
     }
   });
+});
+
+it('requires a complete two-sided jack and rejects arm-only or occluded cycles',()=>{
+  for(const variant of ['full','one arm','feet still','missing']){
+    const fsm=new ExerciseRepFiniteStateMachine(jumpingJackRule);
+    for(let i=0;i<=60;i++){
+      const points=buildSyntheticFrame('jumping-jack',i/60);
+      if(variant==='one arm')points[15].y=.5;
+      if(variant==='feet still')points[27].x=.44,points[28].x=.56;
+      if(variant==='missing' && i===30)points[16].visibility=0;
+      fsm.step(points,i*30);
+    }
+    expect(fsm.getRepCount(),variant).toBe(variant==='full'?1:0);
+  }
 });

@@ -1,4 +1,54 @@
 [
-  {"name":"beginner bodyweight cannot select pull-up equipment", "equipment":["bodyweight"], "limitations":"", "custom":["pull-up","push-up","barbell-squat"], "expected":["push-up"]},
-  {"name":"knee exclusions also apply to custom selection", "equipment":["bodyweight","dumbbell","barbell"], "limitations":"knee discomfort", "custom":["lunges","barbell-squat","bicep-curl"], "expected":["bicep-curl"]}
+  {
+    "name": "beginner bodyweight cannot select pull-up equipment",
+    "equipment": [
+      "bodyweight"
+    ],
+    "limitations": "",
+    "custom": [
+      "pull-up",
+      "push-up",
+      "barbell-squat"
+    ],
+    "expected": [
+      "push-up"
+    ]
+  },
+  {
+    "name": "knee exclusions also apply to custom selection",
+    "equipment": [
+      "bodyweight",
+      "dumbbell",
+      "barbell"
+    ],
+    "limitations": "knee discomfort",
+    "custom": [
+      "lunges",
+      "barbell-squat",
+      "bicep-curl"
+    ],
+    "expected": [
+      "bicep-curl"
+    ]
+  },
+  {
+    "name": "recomposition uses correct targets for both holds and reps",
+    "goal": "recomposition",
+    "equipment": [
+      "bodyweight"
+    ],
+    "limitations": "",
+    "custom": [
+      "push-up",
+      "plank"
+    ],
+    "expected": [
+      "push-up",
+      "plank"
+    ],
+    "targets": [
+      10,
+      40
+    ]
+  }
 ]

@@ -1,8 +1,21 @@
 ﻿# FitSim AI — verified project audit
 
+## Current audit delta — 2026-12-22
+
+- The [studio manifest](frontend/public/models/manifest.json) now resolves all 19 exercises on both rigs. Geometry/contact tests and Chromium camera checks are separate from the **19 outstanding professional reviews**. No anatomical segmentation is present.
+- The planner now supports readiness, a four-week training block, filtered swaps and recomposition. Equipment and limitations remain rules, not clinical screening. A camera-only jumping-jack counter, warning-label evaluation and optional speech extend local pose tracking.
+- Routes added: `/nutrition` (account journal) and `/reset-password` (hosted recovery event required). The library has local favorites/sorting. Progress includes a local-calendar view, milestones and opt-in IndexedDB photos. Reminders appear inside the open app.
+- API additions: `/api/v1/journal`, `/api/v1/journal/{entry_id}`, `/api/v1/ready`. Workout endpoints and request dependencies were separated from the main router. UTC events survive delayed replay; rejected writes can be preserved in an account-local exportable archive. [Rollout notes](docs/DEPLOYMENT.md).
+- The first disposable PostgreSQL run revealed that five existing unique constraints were missing from ORM metadata. This is corrected without dropping them; Alembic check, cascade, and concurrent retry tests passed on PostgreSQL 16.16. The SQLite migration was tested on a copy, not applied to user data.
+- Dashboard production smoke verified no eager charts or WebGL loading. Remaining risks include the large lazy Three.js core, unavailable Docker/hosted verification, physical-device performance and real-camera validation. See [current results](DEVELOPMENT_STATUS.md).
+
+## Historical audit — December 15–16
+
+The findings below describe the earlier snapshots; the current delta and linked test results supersede older asset counts, route gaps and service status.
+
 Baseline audit completed 2026-12-15; updated 2026-12-16. Existing architecture/data preserved. The new professional-upgrade brief explicitly authorizes redesign; the shared workspace/dashboard UI pass is recorded in [changelog](CHANGELOG.md).
 
-## Latest follow-up findings
+### Follow-up findings at that time
 
 - Fixed another path to lost active-session state: quick/scheduled starts now resume an unfinished session rather than replacing it. Regression covers preserving logged sets and a running rest deadline.
 - Fixed light-theme primary-button contrast and mobile Live Trainer overflow; added responsive workspace tests across all main routes. Sidebar collapse, theme persistence, accessible loading and keyboard drawer recovery are implemented.
@@ -66,4 +79,3 @@ Large chunks remain: Three.js 908 kB and charts 537 kB before gzip. Third-party 
 Shared dashboard inspection preserved storage; old console history included a suspended Vite WebSocket error and the normal API port 8000 was not running then. Final isolated browser flows on 5174/8001 assert no console errors/page exceptions and verify persisted API data, including offline timed-workout reload/reconnect. This does not establish the normal developer API is currently running.
 
 Final evidence: 32 frontend tests, 18 backend tests and 3 browser flows passed; one PostgreSQL test skipped. Typecheck/build pass; editor reports no errors. See [status](DEVELOPMENT_STATUS.md) and [plan](UPGRADE_PLAN.md).
-> **Simulator update, 2026-12-16:** [Simulation status](SIMULATION_STATUS.md) supersedes the earlier 3D inventory and fallback notes below. Two athletes and five embedded actions now ship; qualified movement review is still outstanding.

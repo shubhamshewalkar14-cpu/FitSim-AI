@@ -1,7 +1,8 @@
+import catalog from '../public/models/manifest.json' with { type: 'json' };
 import { expect, test, type Page } from '@playwright/test';
 
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, actionTimeout: 15000 });
-test.setTimeout(210_000);
+test.setTimeout(420_000);
 
 const motions = [
   ['barbell-squat', 'Barbell back squat'],
@@ -17,7 +18,7 @@ async function enterDemo(page: Page) {
   await expect(page).toHaveURL(/dashboard/);
 }
 
-test('five skinned demonstrations, cameras, playback and written fallback', async ({ page }, info) => {
+test('all skinned demonstrations, cameras, playback and written fallback', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (msg) => {
@@ -31,7 +32,8 @@ test('five skinned demonstrations, cameras, playback and written fallback', asyn
   const timeline = page.getByLabel('Animation timeline scrubber');
   const button = (name: string) => player.getByRole('button', { name, exact: true });
   const select = page.getByLabel('Select exercise for 3D simulation');
-  for (const [id, clip] of motions) {
+  for (const [id, entry] of Object.entries(catalog.exercises)) {
+    const clip = entry.animationNames[0];
     await select.selectOption(id);
     await expect(player).toHaveAttribute('data-clip', clip, { timeout: 20000 });
     await expect(canvas).toHaveCount(1);
@@ -92,7 +94,12 @@ test('five skinned demonstrations, cameras, playback and written fallback', asyn
   await button('female').click();
   await expect(player).toHaveAttribute('data-athlete', 'female', { timeout: 15000 });
   await expect(canvas).toHaveCount(1);
-  await select.selectOption('dumbbell-fly');
+  await page.route('**/models/manifest.json', (route) => {
+    const missing = structuredClone(catalog);
+    Reflect.deleteProperty(missing.exercises, 'dumbbell-fly');
+    return route.fulfill({ json: missing });
+  });
+  await page.goto('/simulation/dumbbell-fly');
   await expect(page.getByText('Animation unavailable', { exact: true })).toBeVisible();
   await expect(page.getByText('Step-by-Step Execution')).toBeVisible();
   await expect(canvas).toHaveCount(0);
@@ -100,9 +107,14 @@ test('five skinned demonstrations, cameras, playback and written fallback', asyn
   await expect(player).toHaveAttribute('data-athlete', 'female', { timeout: 15000 });
   await expect(player).toHaveAttribute('data-clip', 'Push-ups');
   await page.locator('details > summary').click();
-  await page.locator('input[type=file]').last().setInputFiles({
-    name: 'invalid.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from('invalid'),
-  });
+  await page
+    .locator('input[type=file]')
+    .last()
+    .setInputFiles({
+      name: 'invalid.glb',
+      mimeType: 'model/gltf-binary',
+      buffer: Buffer.from('invalid'),
+    });
   await expect(page.getByText('Animation unavailable', { exact: true })).toBeVisible();
   await expect(canvas).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear Local GLBs' }).click();
@@ -169,19 +181,21 @@ test('active workout reuses the studio through rest, holds, refresh and completi
     }
     if (id === 'plank') {
       await expect(player.getByText('4s remaining')).toBeVisible();
+      await page.getByLabel('Hold seconds').fill('8');
+      await expect(player.getByText('8s remaining')).toBeVisible();
       await button('Play simulation').click();
-      await expect(player.getByText('3s remaining')).toBeVisible();
+      await expect(player.getByText(/^[3-7]s remaining/)).toBeVisible();
       await button('Pause').click();
       const held = await player.locator('output').textContent();
       await page.waitForTimeout(1100);
       expect(await player.locator('output').textContent()).toBe(held);
       await button('Resume').click();
-      await expect(player.getByText('0s remaining')).toBeVisible({ timeout: 7000 });
+      await expect(player.getByText('0s remaining')).toBeVisible({ timeout: 11000 });
       await button('Complete Set').click();
       await expect(button('Complete Set')).toBeDisabled();
       await button('Skip Rest').click();
       await expect(page.getByText('Set 2 / 2', { exact: true })).toBeVisible();
-      await expect(player.getByText('4s remaining')).toBeVisible();
+      await expect(player.getByText('8s remaining')).toBeVisible();
       await expect(button('Play simulation')).toBeVisible();
     }
     await button('Complete Set').click();

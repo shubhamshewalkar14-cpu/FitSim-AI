@@ -17,6 +17,7 @@ test.describe('FitSim AI End-to-End Flows', () => {
     await page.getByRole('button', { name: 'Quick Session', exact: true }).click();
     const sessionId = page.url().split('/').pop();
     await page.getByLabel('Hold seconds', { exact: true }).fill('40');
+    await page.getByLabel(/Set effort/).selectOption('7');
     await page.getByRole('button', { name: 'Complete Set', exact: true }).click();
     await page.getByRole('button', { name: /Complete & Save Workout/i }).click();
     await page.reload();
@@ -33,6 +34,7 @@ test.describe('FitSim AI End-to-End Flows', () => {
     expect(saved.sets).toHaveLength(1);
     expect(saved.sets[0].duration_seconds).toBe(40);
     expect(saved.sets[0].reps).toBe(0);
+    expect(saved.sets[0].rpe).toBe(7);
     expect(saved.total_volume_kg).toBe(0);
   });
   test('register, complete onboarding, generate plan, browse exercises, simulate, live trainer, session, progress, muscle explorer, and AI coach', async ({

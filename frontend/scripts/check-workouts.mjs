@@ -37,25 +37,60 @@ for (const avatar of Object.values(manifest.avatars)) {
     for (let i = 0; i <= 60; i++) {
       mixer.setTime((clip.duration * i) / 60);
       for (const side of ['Left', 'Right']) {
-        for (const part of id === 'push-up' ? ['Foot', 'Hand'] : ['Foot']) {
+        for (const part of id === 'push-up'
+          ? ['Foot', 'Hand']
+          : id === 'pull-up'
+            ? ['Hand']
+            : ['lunges', 'leg-press', 'leg-raises'].includes(id)
+              ? []
+              : ['Foot']) {
           const p = point(side + part);
           if (!i) anchors.set(side + part, p);
           assert(p.distanceTo(anchors.get(side + part)) < 0.002, id + ' ' + side + part + ' drift');
         }
-        if (['bench-press', 'barbell-squat', 'bicep-curl'].includes(id)) {
-          const p = point(id === 'bicep-curl' ? 'Dumbbell' + side[0] : 'Barbell');
-          if (id !== 'bicep-curl') p.x = point(side + 'Hand').x;
+        if (id === 'leg-press') {
+          const p = point(side + 'Foot').sub(point('Barbell'));
+          assert(Math.abs(p.z + 0.104) < 0.005 && Math.abs(p.y) < 0.005, id + ' sled contact ' + p.toArray());
+        }
+        if (id === 'leg-raises') {
+          const a = point(side + 'UpLeg'),
+            b = point(side + 'Leg'),
+            c = point(side + 'Foot');
+          assert(a.distanceTo(c) > a.distanceTo(b) + b.distanceTo(c) - 0.008, id + ' knee bend');
+        }
+        if (id === 'lunges' && i >= 25 && i <= 35) {
+          const p = point('LeftFoot');
+          if (i === 25) anchors.set('lead', p);
+          assert(p.distanceTo(anchors.get('lead')) < 0.003, id + ' lead foot');
+        }
+        if (
+          ['bar', 'bells', 'rig', 'cable'].includes(entry.prop) ||
+          ['bench-press', 'barbell-squat', 'bicep-curl'].includes(id)
+        ) {
+          const bell = entry.prop === 'bells' || id === 'bicep-curl';
+          const p = point(bell ? 'Dumbbell' + side[0] : 'Barbell');
+          if (!bell) p.x = point(side + 'Hand').x;
           const local = bone(side + 'Hand').worldToLocal(p);
           if (!i) anchors.set(side, local);
           grip = Math.max(grip, local.distanceTo(anchors.get(side)));
         }
       }
-      const p = point(id === 'barbell-squat' ? 'Hips' : id === 'push-up' ? 'LeftArm' : 'LeftHand');
+      const p = point(
+        ['barbell-squat', 'pull-up', 'lunges'].includes(id)
+          ? 'Hips'
+          : id === 'push-up'
+            ? 'LeftArm'
+            : ['leg-raises', 'leg-press'].includes(id)
+              ? 'LeftFoot'
+              : id === 'crunches'
+                ? 'Head'
+                : 'LeftHand',
+      );
       if (!i) anchors.set('motion', p);
       range = Math.max(range, p.distanceTo(anchors.get('motion')));
     }
     console.log(avatar.gender, id, 'excursion (m)', range.toFixed(3), 'grip drift (m)', grip.toFixed(4));
-    assert(id === 'plank' ? range < 1e-5 : range > 0.17, id + ' excursion');
+    assert(id === 'plank' ? range < 1e-5 : range > (id === 'crunches' ? 0.11 : 0.17), id + ' excursion');
     assert(grip < 0.005, id + ' grip');
   }
 }

@@ -1,3 +1,8 @@
+import json
+from pathlib import Path
+
+ANIMATIONS_V2 = json.loads(Path(__file__).with_name('animations_v2.json').read_text(encoding='utf-8'))
+
 MUSCLE_GROUPS_SEED = [
     {
         "slug": "chest",
@@ -130,24 +135,7 @@ def _ex(
             "supported": pose_supported,
             "recommendedCameraView": "45-degree" if slug == "barbell-squat" else "side",
         },
-        "animation": {
-            "asset_status": "procedural_demo",
-            "glb_model_path": f"/assets/models/{slug.replace('-', '_')}.glb",
-            "glb_clip_name": f"{slug.replace('-', '_')}_cycle",
-            "equipment_model": equipment_model,
-            "duration_seconds": 3.0,
-            "default_camera_preset": camera_preset,
-            "target_muscle_mesh_ids": primary_muscles,
-            "phases": [
-                {"id": "starting", "label": "Starting Position", "startNorm": 0.0, "endNorm": 0.15},
-                {"id": "eccentric", "label": "Eccentric Phase", "startNorm": 0.15, "endNorm": 0.45},
-                {"id": "bottom", "label": "Transition", "startNorm": 0.45, "endNorm": 0.58},
-                {"id": "concentric", "label": "Concentric Phase", "startNorm": 0.58, "endNorm": 0.88},
-                {"id": "completion", "label": "Lockout", "startNorm": 0.88, "endNorm": 1.0},
-            ],
-            "joint_definitions": [],
-            "anatomical_validation_note": "Procedural demonstration metadata; replace with Blender GLB rig when available.",
-        },
+        "animation": ANIMATIONS_V2[slug],
     }
 
 
@@ -276,7 +264,7 @@ EXERCISES_SEED = [
         "overhead-triceps-extension", "Overhead Triceps Extension",
         "Overhead elbow extension emphasizing the triceps long head.",
         "intermediate", ["dumbbell"], ["triceps"], ["shoulders", "abdominals"], "elbow_extension",
-        ["Hold dumbbell overhead with braced ribs.", "Lower smoothly behind head.", "Extend elbows back overhead."],
+        ["Hold a dumbbell in each hand overhead with braced ribs.", "Lower smoothly behind head.", "Extend elbows back overhead."],
         ["Arching lower back.", "Elbows flaring wide."],
         "Inhale lowering; exhale extending.",
         "Start light until overhead mobility feels comfortable.",

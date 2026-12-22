@@ -9,6 +9,8 @@ import { useAppStore } from '@/store/useAppStore';
 const LandingPage = lazy(() =>
   import('@/pages/LandingPage').then((m) => ({ default: m.LandingPage }))
 );
+const ResetPage = lazy(()=>import('@/pages/AuthPages').then(m=>({default:m.ResetPage})));
+const NutritionPage = lazy(()=>import('@/pages/NutritionPage').then(m=>({default:m.NutritionPage})));
 const LoginPage = lazy(() =>
   import('@/pages/AuthPages').then((m) => ({ default: m.LoginPage }))
 );
@@ -109,7 +111,7 @@ export function App() {
       if (state.isDemoMode) return;
       if (!session || (state.profile && session.user.id !== state.profile.id)) {
         localStorage.removeItem('fitsim_access_token');
-        useAppStore.setState({ isAuthenticated: false, activeWorkout: null });
+        useAppStore.setState({ isAuthenticated: false });
       }
     });
     return () => data.subscription.unsubscribe();
@@ -123,6 +125,7 @@ export function App() {
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/reset-password" element={<ResetPage/>} />
               <Route path="/register" element={<RegisterPage />} />
 
               <Route element={<ProtectedRoute requireOnboarding={false} />}>
@@ -140,6 +143,7 @@ export function App() {
                   <Route path="/live-trainer" element={<LiveTrainerPage />} />
                   <Route path="/workout-session/:id" element={<WorkoutSessionPage />} />
                   <Route path="/muscle-explorer" element={<MuscleExplorerPage />} />
+                  <Route path="/nutrition" element={<NutritionPage/>} />
                   <Route path="/progress" element={<ProgressPage />} />
                   <Route path="/ai-coach" element={<AiCoachPage />} />
                   <Route path="/profile" element={<ProfilePage />} />

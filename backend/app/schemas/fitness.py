@@ -1,10 +1,10 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Literal, Optional
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AwareDatetime, field_validator, BaseModel, Field, model_validator
 
 
-FitnessGoal = Literal["muscle_gain", "fat_loss", "strength", "general_fitness", "endurance"]
+FitnessGoal = Literal["muscle_gain", "recomposition", "fat_loss", "strength", "general_fitness", "endurance"]
 TrainingLevel = Literal["beginner", "intermediate", "advanced"]
 SplitType = Literal["full_body", "upper_lower", "push_pull_legs", "bodyweight", "custom"]
 
@@ -75,14 +75,27 @@ class PlanDayUpdateRequest(BaseModel):
     exercises: List[PlannedExerciseUpdate] = Field(max_length=30)
 
 
-class SessionCreateRequest(BaseModel):
+class OccurrenceRequest(BaseModel):
+    @field_validator('started_at', 'completed_at', check_fields=False)
+    @classmethod
+    def check_time(cls, value):
+        if value is None:
+            return None
+        if value > datetime.now(timezone.utc) + timedelta(minutes=10):
+            raise ValueError('Check device time before syncing future events.')
+        return value.astimezone(timezone.utc)
+
+
+class SessionCreateRequest(OccurrenceRequest):
+    started_at: Optional[AwareDatetime] = None
     id: Optional[uuid.UUID] = None
     plan_id: Optional[uuid.UUID] = None
     day_id: Optional[uuid.UUID] = None
     title: str = Field(min_length=1, max_length=160)
 
 
-class SetCreateRequest(BaseModel):
+class SetCreateRequest(OccurrenceRequest):
+    completed_at: Optional[AwareDatetime] = None
     id: Optional[uuid.UUID] = None
     exercise_slug: str = Field(min_length=1, max_length=80)
     set_number: int = Field(ge=1, le=50)
@@ -102,7 +115,8 @@ class SetCreateRequest(BaseModel):
         return self
 
 
-class SessionCompleteRequest(BaseModel):
+class SessionCompleteRequest(OccurrenceRequest):
+    completed_at: Optional[AwareDatetime] = None
     duration_seconds: int = Field(ge=0, le=86400)
     perceived_difficulty: Optional[Literal["easy", "moderate", "hard", "very_hard"]] = "moderate"
     notes: str = Field(default="", max_length=1000)

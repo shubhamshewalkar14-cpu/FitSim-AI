@@ -29,7 +29,7 @@ export function calculateJointAngleDeg(
   a: LandmarkPoint,
   b: LandmarkPoint,
   c: LandmarkPoint,
-  use3D = false
+  use3D = false,
 ): number {
   const v1x = a.x - b.x;
   const v1y = a.y - b.y;
@@ -53,7 +53,7 @@ export function calculateJointAngleDeg(
 export function checkLandmarksConfidence(
   landmarks: LandmarkPoint[],
   requiredIndices: number[],
-  threshold: number
+  threshold: number,
 ): { ok: boolean; average: number } {
   if (!landmarks || landmarks.length === 0 || requiredIndices.length === 0) {
     return { ok: false, average: 0 };
@@ -62,9 +62,14 @@ export function checkLandmarksConfidence(
   let minVis = 1;
   for (const idx of requiredIndices) {
     const pt = landmarks[idx];
-    if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y) ||
-        (pt.z !== undefined && !Number.isFinite(pt.z)) ||
-        (pt.visibility !== undefined && !Number.isFinite(pt.visibility))) return { ok: false, average: 0 };
+    if (
+      !pt ||
+      !Number.isFinite(pt.x) ||
+      !Number.isFinite(pt.y) ||
+      (pt.z !== undefined && !Number.isFinite(pt.z)) ||
+      (pt.visibility !== undefined && !Number.isFinite(pt.visibility))
+    )
+      return { ok: false, average: 0 };
     const vis = pt.visibility ?? 1;
     sum += vis;
     if (vis < minVis) minVis = vis;
@@ -78,20 +83,23 @@ export function checkLandmarksConfidence(
 
 function pickPrimaryAngleForExercise(exerciseId: string, landmarks: LandmarkPoint[]): number | null {
   if (landmarks.length < 29) return null;
+  if (exerciseId === 'jumping-jack') {
+    const left = calculateJointAngleDeg(landmarks[23], landmarks[11], landmarks[15]);
+    const right = calculateJointAngleDeg(landmarks[24], landmarks[12], landmarks[16]);
+    return (left + right) / 2;
+  }
 
   const leftVis = (idx: number) => landmarks[idx]?.visibility ?? 1;
 
   if (exerciseId === 'barbell-squat' || exerciseId === 'lunges') {
-    const useLeft =
-      (leftVis(23) + leftVis(25) + leftVis(27)) >= (leftVis(24) + leftVis(26) + leftVis(28));
+    const useLeft = leftVis(23) + leftVis(25) + leftVis(27) >= leftVis(24) + leftVis(26) + leftVis(28);
     return useLeft
       ? calculateJointAngleDeg(landmarks[23], landmarks[25], landmarks[27])
       : calculateJointAngleDeg(landmarks[24], landmarks[26], landmarks[28]);
   }
 
   if (exerciseId === 'bicep-curl' || exerciseId === 'push-up' || exerciseId === 'shoulder-press') {
-    const useLeft =
-      (leftVis(11) + leftVis(13) + leftVis(15)) >= (leftVis(12) + leftVis(14) + leftVis(16));
+    const useLeft = leftVis(11) + leftVis(13) + leftVis(15) >= leftVis(12) + leftVis(14) + leftVis(16);
     return useLeft
       ? calculateJointAngleDeg(landmarks[11], landmarks[13], landmarks[15])
       : calculateJointAngleDeg(landmarks[12], landmarks[14], landmarks[16]);
@@ -155,10 +163,11 @@ export class ExerciseRepFiniteStateMachine {
     const conf = checkLandmarksConfidence(
       landmarks,
       this.rule.requiredLandmarks,
-      this.rule.confidenceThreshold
+      this.rule.confidenceThreshold,
     );
 
-    if (!conf.ok) {
+    const jack = this.rule.exerciseId === 'jumping-jack';
+    if (!conf.ok || (jack && Math.abs(landmarks[12].x - landmarks[11].x) < 0.04)) {
       // A missing segment cannot be joined to a later movement to count a rep.
       this.phase = 'idle';
       this.reachedBottom = false;
@@ -199,7 +208,35 @@ export class ExerciseRepFiniteStateMachine {
     const t = this.rule.angleThresholds;
     let repIncremented = false;
 
-    if (this.isInvertedExtensionExercise()) {
+    if (jack) {
+      const width = Math.abs(landmarks[12].x - landmarks[11].x);
+      const spread = Math.abs(landmarks[28].x - landmarks[27].x) / width;
+      const arms = [0, 1].map((i) =>
+        calculateJointAngleDeg(landmarks[23 + i], landmarks[11 + i], landmarks[15 + i]),
+      );
+      const closed = Math.max(...arms) <= t.startMax && spread <= 1.1;
+      const open = Math.min(...arms) >= t.bottomPeak && spread >= 1.55;
+      this.lastFeedback = this.rule.cues.startingPosition;
+      this.lastSeverity = 'info';
+      if (this.phase === 'idle' && closed) this.transitionTo('starting', timestampMs);
+      else if (this.phase === 'starting' && angle > t.eccentricTrigger && spread > 1.1)
+        this.transitionTo('eccentric', timestampMs);
+      else if (this.phase === 'eccentric') {
+        this.lastFeedback = this.rule.cues.shallowDepth;
+        if (open) this.transitionTo('bottom', timestampMs);
+        else if (closed) this.transitionTo('starting', timestampMs);
+      } else if (this.phase === 'bottom' && angle < t.concentricTrigger)
+        this.transitionTo('concentric', timestampMs);
+      else if (this.phase === 'concentric') {
+        this.lastFeedback = this.rule.cues.formWarning;
+        if (closed && this.transitionTo('starting', timestampMs)) {
+          this.repCount++;
+          repIncremented = true;
+          this.lastFeedback = this.rule.cues.goodRep;
+          this.lastSeverity = 'good';
+        }
+      }
+    } else if (this.isInvertedExtensionExercise()) {
       // Shoulder Press: start low (60..105) -> press up (>112) -> peak (>162) -> return (<142) -> complete (<=96)
       if (this.phase === 'idle') {
         if (angle >= t.startMin && angle <= t.startMax) {
@@ -344,7 +381,14 @@ export function buildSyntheticFrame(exerciseId: string, tNorm: number): Landmark
   pts[15] = { x: 0.37, y: 0.5, visibility: 0.98 };
   pts[16] = { x: 0.63, y: 0.5, visibility: 0.98 };
 
-  if (exerciseId === 'barbell-squat' || exerciseId === 'lunges') {
+  if (exerciseId === 'jumping-jack') {
+    for (const i of [0, 1]) {
+      const sign = i === 0 ? -1 : 1;
+      pts[27 + i].x = 0.5 + sign * (0.06 + 0.13 * wave);
+      pts[15 + i].x = 0.5 + sign * (0.09 + 0.22 * Math.sin(wave * Math.PI * 0.91));
+      pts[15 + i].y = 0.25 + 0.225 * Math.cos(wave * Math.PI);
+    }
+  } else if (exerciseId === 'barbell-squat' || exerciseId === 'lunges') {
     const hipDrop = wave * 0.16;
     const kneeForward = wave * 0.12;
     pts[11].y += hipDrop;

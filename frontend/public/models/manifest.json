@@ -446,6 +446,664 @@
       },
       "author": "FitSim custom two-link IK",
       "support": "FitSim FlatBench (Three.js scene geometry)"
+    },
+    "dumbbell-fly": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "DumbbellFly_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "bench_horizontal",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "prop": "bells",
+      "author": "FitSim per-rig skeletal animation"
+    },
+    "hammer-curl": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "HammerCurl_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "standing_full",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "prop": "bells",
+      "author": "FitSim per-rig skeletal animation"
+    },
+    "shoulder-press": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "ShoulderPress_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "overhead",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "prop": "bells",
+      "author": "FitSim per-rig skeletal animation"
+    },
+    "lateral-raise": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "LateralRaise_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "standing_full",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "prop": "bells",
+      "author": "FitSim per-rig skeletal animation"
+    },
+    "lat-pulldown": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "LatPulldown_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "standing_full",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "prop": "cable",
+      "author": "FitSim per-rig skeletal animation"
+    },
+    "bent-over-row": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "BentOverRow_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "standing_full",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "prop": "bar",
+      "author": "FitSim per-rig skeletal animation"
+    },
+    "pull-up": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "PullUp_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "overhead",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "prop": "rig",
+      "author": "FitSim per-rig skeletal animation"
+    },
+    "triceps-pushdown": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "TricepsPushdown_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "standing_full",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "prop": "cable",
+      "author": "FitSim per-rig skeletal animation"
+    },
+    "overhead-triceps-extension": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "OverheadTriceps_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "overhead",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "prop": "bells",
+      "author": "FitSim per-rig skeletal animation"
+    },
+    "lunges": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "Lunges_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "stride",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "prop": "none",
+      "author": "FitSim per-rig skeletal animation"
+    },
+    "leg-press": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "LegPress_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "seated",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "prop": "sled",
+      "author": "FitSim per-rig skeletal animation"
+    },
+    "romanian-deadlift": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "RDL_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "standing_full",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "prop": "bar",
+      "author": "FitSim per-rig skeletal animation"
+    },
+    "crunches": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "Crunches_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "floor_work",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "prop": "none",
+      "author": "FitSim per-rig skeletal animation"
+    },
+    "leg-raises": {
+      "animationPath": "",
+      "embedded": true,
+      "animationNames": [
+        "LegRaises_Cycle"
+      ],
+      "skeletonCompatibility": [
+        "ara3d-mixamo"
+      ],
+      "equipmentAttachments": [],
+      "muscleMeshMappings": [],
+      "movementPhases": [
+        {
+          "id": "starting",
+          "startNorm": 0,
+          "endNorm": 0.15
+        },
+        {
+          "id": "concentric",
+          "startNorm": 0.15,
+          "endNorm": 0.45
+        },
+        {
+          "id": "bottom",
+          "startNorm": 0.45,
+          "endNorm": 0.58
+        },
+        {
+          "id": "eccentric",
+          "startNorm": 0.58,
+          "endNorm": 0.88
+        },
+        {
+          "id": "completion",
+          "startNorm": 0.88,
+          "endNorm": 1
+        }
+      ],
+      "cameraFraming": "supine",
+      "licensing": {
+        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
+        "attributionRequired": false
+      },
+      "prop": "none",
+      "author": "FitSim per-rig skeletal animation"
     }
   }
 }

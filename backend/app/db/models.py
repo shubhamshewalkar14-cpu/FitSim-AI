@@ -11,6 +11,7 @@ from sqlalchemy import (
     String,
     Text,
     Uuid,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.session import Base
@@ -22,6 +23,7 @@ def utcnow() -> datetime:
 
 class Profile(Base):
     __tablename__ = "profiles"
+    __table_args__ = (UniqueConstraint("email"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
@@ -44,6 +46,7 @@ class Profile(Base):
 
 class UserPreference(Base):
     __tablename__ = "user_preferences"
+    __table_args__ = (UniqueConstraint("user_id"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -63,6 +66,7 @@ class UserPreference(Base):
 
 class MuscleGroup(Base):
     __tablename__ = "muscle_groups"
+    __table_args__ = (UniqueConstraint("slug"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     slug: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
@@ -75,6 +79,7 @@ class MuscleGroup(Base):
 
 class Exercise(Base):
     __tablename__ = "exercises"
+    __table_args__ = (UniqueConstraint("slug"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     slug: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
@@ -119,6 +124,7 @@ class ExerciseMuscle(Base):
 
 class ExerciseAnimation(Base):
     __tablename__ = "exercise_animations"
+    __table_args__ = (UniqueConstraint("exercise_id"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     exercise_id: Mapped[uuid.UUID] = mapped_column(
@@ -321,3 +327,12 @@ class AiMessage(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     conversation: Mapped[AiConversation] = relationship(back_populates="messages")
+
+
+class JournalEntry(Base):
+    __tablename__ = "journal_entries"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    data: Mapped[dict] = mapped_column(JSON, nullable=False)
+    deleted: Mapped[bool] = mapped_column(Boolean, default=False)

@@ -43,15 +43,16 @@
       ]
     },
     "dumbbell-fly": {
-      "assetStatus": "unavailable",
+      "assetStatus": "glb_ready",
       "glbClipName": "DumbbellFly_Cycle",
       "equipmentModel": "dumbbells",
       "cameraPreset": "front",
-      "durationSeconds": 3,
+      "durationSeconds": 4.4,
       "targetMuscleMeshIds": [
         "chest",
         "shoulders"
-      ]
+      ],
+      "glbModelPath": "/models/avatars/male_athlete.glb"
     },
     "bicep-curl": {
       "assetStatus": "glb_ready",
@@ -66,126 +67,137 @@
       ]
     },
     "hammer-curl": {
-      "assetStatus": "unavailable",
+      "assetStatus": "glb_ready",
       "glbClipName": "HammerCurl_Cycle",
       "equipmentModel": "dumbbells",
       "cameraPreset": "perspective",
-      "durationSeconds": 2.6,
+      "durationSeconds": 4,
       "targetMuscleMeshIds": [
         "biceps",
         "forearms"
-      ]
+      ],
+      "glbModelPath": "/models/avatars/male_athlete.glb"
     },
     "shoulder-press": {
-      "assetStatus": "unavailable",
+      "assetStatus": "glb_ready",
       "glbClipName": "ShoulderPress_Cycle",
       "equipmentModel": "dumbbells",
       "cameraPreset": "front",
-      "durationSeconds": 2.8,
+      "durationSeconds": 4,
       "targetMuscleMeshIds": [
         "shoulders",
         "triceps"
-      ]
+      ],
+      "glbModelPath": "/models/avatars/male_athlete.glb"
     },
     "lateral-raise": {
-      "assetStatus": "unavailable",
+      "assetStatus": "glb_ready",
       "glbClipName": "LateralRaise_Cycle",
       "equipmentModel": "dumbbells",
       "cameraPreset": "front",
-      "durationSeconds": 2.6,
+      "durationSeconds": 4,
       "targetMuscleMeshIds": [
         "shoulders"
-      ]
+      ],
+      "glbModelPath": "/models/avatars/male_athlete.glb"
     },
     "lat-pulldown": {
-      "assetStatus": "unavailable",
+      "assetStatus": "glb_ready",
       "glbClipName": "LatPulldown_Cycle",
       "equipmentModel": "cable_stack",
       "cameraPreset": "perspective",
-      "durationSeconds": 2.9,
+      "durationSeconds": 4,
       "targetMuscleMeshIds": [
         "back",
         "biceps"
-      ]
+      ],
+      "glbModelPath": "/models/avatars/male_athlete.glb"
     },
     "bent-over-row": {
-      "assetStatus": "unavailable",
+      "assetStatus": "glb_ready",
       "glbClipName": "BentOverRow_Cycle",
       "equipmentModel": "barbell",
       "cameraPreset": "side",
-      "durationSeconds": 2.8,
+      "durationSeconds": 4,
       "targetMuscleMeshIds": [
         "back",
         "biceps",
         "hamstrings"
-      ]
+      ],
+      "glbModelPath": "/models/avatars/male_athlete.glb"
     },
     "pull-up": {
-      "assetStatus": "unavailable",
+      "assetStatus": "glb_ready",
       "glbClipName": "PullUp_Cycle",
       "equipmentModel": "pullup_rig",
       "cameraPreset": "perspective",
-      "durationSeconds": 3,
+      "durationSeconds": 4.4,
       "targetMuscleMeshIds": [
         "back",
         "biceps",
         "forearms"
-      ]
+      ],
+      "glbModelPath": "/models/avatars/male_athlete.glb"
     },
     "triceps-pushdown": {
-      "assetStatus": "unavailable",
+      "assetStatus": "glb_ready",
       "glbClipName": "TricepsPushdown_Cycle",
       "equipmentModel": "cable_stack",
       "cameraPreset": "side",
-      "durationSeconds": 2.4,
+      "durationSeconds": 3.6,
       "targetMuscleMeshIds": [
         "triceps"
-      ]
+      ],
+      "glbModelPath": "/models/avatars/male_athlete.glb"
     },
     "overhead-triceps-extension": {
-      "assetStatus": "unavailable",
+      "assetStatus": "glb_ready",
       "glbClipName": "OverheadTriceps_Cycle",
       "equipmentModel": "dumbbells",
       "cameraPreset": "side",
-      "durationSeconds": 2.8,
+      "durationSeconds": 4,
       "targetMuscleMeshIds": [
         "triceps"
-      ]
+      ],
+      "glbModelPath": "/models/avatars/male_athlete.glb"
     },
     "lunges": {
-      "assetStatus": "unavailable",
+      "assetStatus": "glb_ready",
       "glbClipName": "Lunges_Cycle",
       "equipmentModel": "none",
       "cameraPreset": "side",
-      "durationSeconds": 3,
+      "durationSeconds": 4.8,
       "targetMuscleMeshIds": [
         "quadriceps",
         "glutes",
         "hamstrings"
-      ]
+      ],
+      "glbModelPath": "/models/avatars/male_athlete.glb"
     },
     "leg-press": {
-      "assetStatus": "unavailable",
+      "assetStatus": "glb_ready",
       "glbClipName": "LegPress_Cycle",
       "equipmentModel": "leg_press_sled",
       "cameraPreset": "side",
-      "durationSeconds": 3,
+      "durationSeconds": 4.4,
       "targetMuscleMeshIds": [
         "quadriceps",
         "glutes"
-      ]
+      ],
+      "glbModelPath": "/models/avatars/male_athlete.glb"
     },
     "romanian-deadlift": {
-      "assetStatus": "unavailable",
+      "assetStatus": "glb_ready",
       "glbClipName": "RomanianDeadlift_Cycle",
       "equipmentModel": "barbell",
       "cameraPreset": "side",
-      "durationSeconds": 3.1,
+      "durationSeconds": 4.6,
       "targetMuscleMeshIds": [
         "hamstrings",
         "glutes",
         "back"
-      ]
+      ],
+      "glbModelPath": "/models/avatars/male_athlete.glb"
     },
     "plank": {
       "assetStatus": "glb_ready",
@@ -201,25 +213,27 @@
       ]
     },
     "crunches": {
-      "assetStatus": "unavailable",
+      "assetStatus": "glb_ready",
       "glbClipName": "Crunches_Cycle",
       "equipmentModel": "none",
       "cameraPreset": "side",
-      "durationSeconds": 2.6,
+      "durationSeconds": 3.6,
       "targetMuscleMeshIds": [
         "abdominals"
-      ]
+      ],
+      "glbModelPath": "/models/avatars/male_athlete.glb"
     },
     "leg-raises": {
-      "assetStatus": "unavailable",
+      "assetStatus": "glb_ready",
       "glbClipName": "LegRaises_Cycle",
       "equipmentModel": "none",
       "cameraPreset": "side",
-      "durationSeconds": 2.9,
+      "durationSeconds": 4,
       "targetMuscleMeshIds": [
         "abdominals",
         "quadriceps"
-      ]
+      ],
+      "glbModelPath": "/models/avatars/male_athlete.glb"
     }
   }
 }

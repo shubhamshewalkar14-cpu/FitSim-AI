@@ -51,3 +51,21 @@ it('never drops a deletion rejected for authentication or conflict', async () =>
   await expect(box.flush('alice', () => true)).rejects.toThrow('Sign in');
   expect(box.read('alice')).toHaveLength(1);
 });
+
+it('only archives a confirmed rejected head with its own dependent writes',async()=>{
+  const box=new WorkoutOutbox();
+  const first={kind:'create' as const,sessionId:'s',payload:{id:'s',title:'Workout'}};
+  box.add('a',first);
+  box.add('a',{kind:'complete',sessionId:'s',payload:{durationSeconds:30}});
+  box.add('a',{...first,sessionId:'other',payload:{...first.payload,id:'other'}});
+  vi.mocked(apiClient.createSession).mockRejectedValueOnce(new ApiError('conflict',409));
+  await expect(box.flush('a',()=>true)).rejects.toThrow();
+  await expect(box.archiveConflict('a',first,()=>false)).rejects.toThrow();
+  expect(box.read('a')).toHaveLength(3);
+  await box.archiveConflict('a',first,()=>true);
+  expect(box.read('a').map(w=>w.sessionId)).toEqual(['other']);
+  expect(new WorkoutOutbox().conflicts('a').map(w=>w.kind)).toEqual(['create','complete']);
+  expect(box.conflicts('b')).toEqual([]);
+  box.clear('a');
+  expect(box.conflicts('a')).toEqual([]);
+});

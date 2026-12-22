@@ -33,7 +33,7 @@ export interface PlanGenerationInput {
 
 const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-const GOAL_PARAMS: Record<
+export const GOAL_PARAMS: Record<
   FitnessGoal,
   { repRange: string; targetReps: number; restSeconds: number; intensity: string; label: string }
 > = {
@@ -51,6 +51,7 @@ const GOAL_PARAMS: Record<
     intensity: 'RPE 7.5–8.5 (controlled 2s eccentric)',
     label: 'Hypertrophy Focus',
   },
+  recomposition: {repRange:'8-12',targetReps:10,restSeconds:105,intensity:'Moderate effort with consistent form',label:'Body Recomposition'},
   fat_loss: {
     repRange: '10-15',
     targetReps: 12,

@@ -18,6 +18,10 @@ GOAL_CONFIG = {
         "intensity": "RPE 7.5-8.5 (controlled 2s eccentric)",
         "label": "Hypertrophy Focus",
     },
+    "recomposition": {
+        "rep_range": "8-12", "target_reps": 10, "rest_seconds": 105,
+        "intensity": "Moderate effort with consistent form", "label": "Body Recomposition",
+    },
     "fat_loss": {
         "rep_range": "10-15",
         "target_reps": 12,

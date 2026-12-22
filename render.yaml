@@ -2,6 +2,7 @@ services:
   - type: web
     name: fitsim-ai-backend
     runtime: python
+    healthCheckPath: /api/v1/ready
     rootDir: backend
     buildCommand: pip install -r requirements.lock.txt
     startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT

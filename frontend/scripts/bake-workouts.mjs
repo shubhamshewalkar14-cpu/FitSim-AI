@@ -1,3 +1,4 @@
+import {animate,movements} from './extended-motions.mjs';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
@@ -99,12 +100,14 @@ export async function bakeWorkouts(doc, binary) {
     ['Dumbbell curls', 4.6],
     ['Plank', 30],
     ['BenchPress_Cycle', 4.8],
+    ...Object.values(movements),
   ]) {
     const bench = name === 'BenchPress_Cycle',
       plank = name === 'Plank',
       push = name === 'Push-ups';
     const floor = push || plank;
-    const base = bench ? 'Barbell back squat' : name;
+    const extra = Object.keys(movements).find(id=>movements[id][0]===name);
+    const base = extra ? (['bar','cable','rig'].includes(movements[extra][3]) ? 'Barbell back squat' : 'Dumbbell curls') : bench ? 'Barbell back squat' : name;
     pose(base);
     const joints = sides.map((side, i) => {
       const [arm, fore, hand, thigh, knee, foot, toe] = [
@@ -131,7 +134,7 @@ export async function bakeWorkouts(doc, binary) {
         toe,
         grip,
         sign: i ? -1 : 1,
-        handQ: orientation(hand),
+        handQ: orientation(hand),propQ:orientation(dumbbell),
         footQ: orientation(foot),
         toeQ: orientation(toe),
         ankle: world(foot),
@@ -175,8 +178,10 @@ export async function bakeWorkouts(doc, binary) {
     for (let f = 0; f <= frames; f++) {
       const time = f / frames,
         depth = motion(time);
-      pose(base, floor || bench ? 0 : depth * (name === 'Barbell back squat' ? 0.384 : 0.5));
-      if (floor) {
+      pose(base, floor || bench || extra ? 0 : depth * (name === 'Barbell back squat' ? 0.384 : 0.5));
+      if (extra) {
+        animate(extra,depth,{V,Q,pitch,solve,aim,rotate,world,orientation,bone,hips,bar,joints,armLength,ankleY,sole,standLift});
+      } else if (floor) {
         const desired = plank
           ? joints[0].fore.position.length() + 0.047
           : T.MathUtils.lerp(wristHeight + armLength * 0.972, 0.29, depth);
@@ -262,6 +267,7 @@ export async function bakeWorkouts(doc, binary) {
           }
       }
       for (const [i, j] of joints.entries()) {
+        if (['pull-up','leg-press','leg-raises','lunges'].includes(extra)) continue;
         const p = world(j.foot);
         firstFeet[i] ??= p;
         maxFootError = Math.max(maxFootError, p.distanceTo(firstFeet[i]));

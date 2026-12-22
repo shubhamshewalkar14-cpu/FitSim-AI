@@ -1,4 +1,7 @@
 import logging
+import time
+from uuid import uuid4
+from fastapi import Request
 from pathlib import Path
 from alembic.config import Config
 from alembic.migration import MigrationContext
@@ -57,3 +60,21 @@ app.add_middleware(
 )
 
 app.include_router(api_v1_router, prefix=settings.api_v1_prefix)
+
+@app.middleware("http")
+async def monitor_requests(request: Request, call_next):
+    # Avoid logging request bodies, tokens, identifiers and free-text query strings.
+    start = time.monotonic()
+    request_id = uuid4().hex
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        response.headers["X-Request-ID"] = request_id
+        return response
+    finally:
+        elapsed = round((time.monotonic() - start) * 1000)
+        if status >= 500 or elapsed >= 1500:
+            logger.warning("request=%s method=%s route=%s status=%d elapsed_ms=%d",
+                           request_id, request.method, getattr(request.scope.get("route"), "path", "unknown"),
+                           status, elapsed)

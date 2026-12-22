@@ -60,7 +60,7 @@ export function ExerciseDetailPage() {
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => navigate(`/simulation/${exercise.id}`)}>
             <Box className="h-4 w-4" />
-            Open 3D Simulation
+            {exercise.animationAsset.assetStatus==='glb_ready'?'Open 3D Simulation':'Open written guide'}
           </Button>
           {exercise.poseConfig.supported ? (
             <Button

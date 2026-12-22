@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Primitives';
-import { EXERCISE_MAP, LIVE_TRAINER_SUPPORTED_EXERCISES } from '@/data/exercises';
+import { LIVE_TRAINER_SUPPORTED_EXERCISES } from '@/data/exercises';
 import {
   buildSyntheticFrame,
   ExerciseRepFiniteStateMachine,
@@ -44,7 +44,7 @@ function drawSkeletonOverlay(
   width: number,
   height: number,
   landmarks: LandmarkPoint[],
-  confidenceOk: boolean
+  confidenceOk: boolean,
 ) {
   ctx.clearRect(0, 0, width, height);
   if (!landmarks.length) return;
@@ -76,12 +76,13 @@ export function LiveTrainerPage() {
   const [searchParams] = useSearchParams();
   const initialExercise = searchParams.get('exercise');
   const [exerciseId, setExerciseId] = useState<string>(
-    initialExercise && EXERCISE_MAP[initialExercise]?.poseConfig.supported
+    initialExercise && LIVE_TRAINER_SUPPORTED_EXERCISES.some((e) => e.id === initialExercise)
       ? initialExercise
-      : LIVE_TRAINER_SUPPORTED_EXERCISES[0].id
+      : LIVE_TRAINER_SUPPORTED_EXERCISES[0].id,
   );
 
-  const exercise = EXERCISE_MAP[exerciseId] ?? LIVE_TRAINER_SUPPORTED_EXERCISES[0];
+  const exercise =
+    LIVE_TRAINER_SUPPORTED_EXERCISES.find((e) => e.id === exerciseId) ?? LIVE_TRAINER_SUPPORTED_EXERCISES[0];
   const addPoseSummary = useAppStore((s) => s.addPoseSummary);
   const activeWorkout = useAppStore((s) => s.activeWorkout);
   const logWorkoutSet = useAppStore((s) => s.logWorkoutSet);
@@ -100,12 +101,12 @@ export function LiveTrainerPage() {
   } | null>(null);
 
   const fsmRef = useRef<ExerciseRepFiniteStateMachine>(
-    new ExerciseRepFiniteStateMachine(exercise.poseConfig)
+    new ExerciseRepFiniteStateMachine(exercise.poseConfig),
   );
 
-  const [cameraStatus, setCameraStatus] = useState<
-    'idle' | 'requesting' | 'active' | 'denied' | 'synthetic'
-  >('idle');
+  const [cameraStatus, setCameraStatus] = useState<'idle' | 'requesting' | 'active' | 'denied' | 'synthetic'>(
+    'idle',
+  );
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [modelLoading, setModelLoading] = useState(false);
   const [evalResult, setEvalResult] = useState<PoseEvaluationResult>({
@@ -122,6 +123,8 @@ export function LiveTrainerPage() {
   const [feedbackLog, setFeedbackLog] = useState<string[]>([]);
   const [sessionSavedMsg, setSessionSavedMsg] = useState<string | null>(null);
   const [summarySaved, setSummarySaved] = useState(false);
+  const [voice, setVoice] = useState(false);
+  const lastSpeech = useRef(-Infinity);
   const [loggedRepCount, setLoggedRepCount] = useState(0);
   const sessionStartRef = useRef<number>(Date.now());
   const confSamplesRef = useRef<number[]>([]);
@@ -157,8 +160,16 @@ export function LiveTrainerPage() {
     setLoggedRepCount(0);
     setSessionSavedMsg(null);
     setFeedbackLog([]);
-    setEvalResult((previous) => ({ ...previous, repCount: 0, phase: 'idle', angleDeg: null,
-      smoothedAngleDeg: null, confidenceOk: false, averageConfidence: 0, repIncremented: false }));
+    setEvalResult((previous) => ({
+      ...previous,
+      repCount: 0,
+      phase: 'idle',
+      angleDeg: null,
+      smoothedAngleDeg: null,
+      confidenceOk: false,
+      averageConfidence: 0,
+      repIncremented: false,
+    }));
   }, []);
 
   useEffect(() => {
@@ -255,7 +266,7 @@ export function LiveTrainerPage() {
         }
       }
     },
-    [recordEvaluation]
+    [recordEvaluation],
   );
 
   const ensurePoseLandmarker = useCallback(async () => {
@@ -264,20 +275,21 @@ export function LiveTrainerPage() {
     try {
       const vision = await import('@mediapipe/tasks-vision');
       const fileset = await vision.FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm'
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm',
       );
-      const createLandmarker = (delegate: 'GPU' | 'CPU') => vision.PoseLandmarker.createFromOptions(fileset, {
-        baseOptions: {
-          modelAssetPath:
-            'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
-          delegate,
-        },
-        runningMode: 'VIDEO',
-        numPoses: 1,
-        minPoseDetectionConfidence: 0.5,
-        minPosePresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
-      });
+      const createLandmarker = (delegate: 'GPU' | 'CPU') =>
+        vision.PoseLandmarker.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath:
+              'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+            delegate,
+          },
+          runningMode: 'VIDEO',
+          numPoses: 1,
+          minPoseDetectionConfidence: 0.5,
+          minPosePresenceConfidence: 0.5,
+          minTrackingConfidence: 0.5,
+        });
       const landmarker = await createLandmarker('GPU').catch(() => createLandmarker('CPU'));
       landmarkerRef.current = landmarker;
       return landmarker;
@@ -353,7 +365,7 @@ export function LiveTrainerPage() {
       setCameraError(
         err instanceof Error
           ? `${err.message}. You can use Synthetic Pose Simulation below or manual entry in Workout Session.`
-          : 'Camera permission denied or model load failed.'
+          : 'Camera permission denied or model load failed.',
       );
     }
   };
@@ -393,14 +405,30 @@ export function LiveTrainerPage() {
       totalReps: evalResult.repCount,
       validReps: evalResult.repCount,
       averageConfidence: Math.round(avgConf * 100) / 100,
-      formFeedbackItems:
-        feedbackLog.length > 0 ? feedbackLog : [evalResult.feedback],
+      formFeedbackItems: feedbackLog.length > 0 ? feedbackLog : [evalResult.feedback],
       durationSeconds: Math.max(10, Math.round((Date.now() - sessionStartRef.current) / 1000)),
     });
     setSessionSavedMsg(`Saved ${evalResult.repCount} reps for ${exercise.name}.`);
     setSummarySaved(true);
   };
 
+  useEffect(() => {
+    if (!voice || !['active', 'synthetic'].includes(cameraStatus)) return;
+    const now = performance.now();
+    const count = evalResult.repIncremented;
+    if (!count && (evalResult.severity !== 'warning' || now - lastSpeech.current < 6500)) return;
+    if (now - lastSpeech.current < 450 || speechSynthesis.speaking) return;
+    speechSynthesis.speak(
+      new SpeechSynthesisUtterance(count ? String(evalResult.repCount) : evalResult.feedback),
+    );
+    lastSpeech.current = now;
+  }, [voice, evalResult, cameraStatus]);
+  useEffect(
+    () => () => {
+      if (voice) window.speechSynthesis?.cancel();
+    },
+    [voice, cameraStatus, exerciseId],
+  );
   const canSave = cameraStatus === 'active' && evalResult.repCount > 0 && !summarySaved;
   const activeModeLabel = useMemo(() => {
     if (cameraStatus === 'active') return 'Live Webcam (On-Device)';
@@ -432,6 +460,12 @@ export function LiveTrainerPage() {
             ))}
           </Select>
 
+          {'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} />
+              Speak counts and cues
+            </label>
+          )}
           {cameraStatus === 'active' || cameraStatus === 'synthetic' ? (
             <Button
               variant="danger"
@@ -463,7 +497,8 @@ export function LiveTrainerPage() {
         <span className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 shrink-0 text-accent" />
           <span>
-            <strong className="text-ink">Local Processing Only:</strong> Webcam frames are never uploaded or stored.
+            <strong className="text-ink">Local Processing Only:</strong> Webcam frames are never uploaded or
+            stored.
           </span>
         </span>
         <span className="flex items-center gap-2">
@@ -482,14 +517,9 @@ export function LiveTrainerPage() {
               ref={videoRef}
               playsInline
               muted
-              className={`h-full w-full object-cover ${
-                cameraStatus === 'active' ? 'block' : 'hidden'
-              }`}
+              className={`h-full w-full object-cover ${cameraStatus === 'active' ? 'block' : 'hidden'}`}
             />
-            <canvas
-              ref={canvasRef}
-              className="absolute inset-0 h-full w-full object-contain"
-            />
+            <canvas ref={canvasRef} className="absolute inset-0 h-full w-full object-contain" />
 
             {cameraStatus === 'idle' || cameraStatus === 'denied' ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
@@ -514,9 +544,7 @@ export function LiveTrainerPage() {
 
             {/* HUD Overlay */}
             <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">
-              <Badge variant={evalResult.confidenceOk ? 'accent' : 'warning'}>
-                {activeModeLabel}
-              </Badge>
+              <Badge variant={evalResult.confidenceOk ? 'accent' : 'warning'}>{activeModeLabel}</Badge>
               <Badge variant={evalResult.confidenceOk ? 'default' : 'warning'}>
                 Confidence: {Math.round(evalResult.averageConfidence * 100)}%
               </Badge>
@@ -544,9 +572,7 @@ export function LiveTrainerPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl bg-canvas p-3">
                 <p className="text-xs text-muted">Counted Reps</p>
-                <p className="mt-1 font-heading text-3xl font-bold text-accent">
-                  {evalResult.repCount}
-                </p>
+                <p className="mt-1 font-heading text-3xl font-bold text-accent">{evalResult.repCount}</p>
               </div>
               <div className="rounded-xl bg-canvas p-3">
                 <p className="text-xs text-muted">{exercise.poseConfig.primaryJointLabel}</p>
@@ -558,7 +584,17 @@ export function LiveTrainerPage() {
 
             <div className="mt-3 flex items-center justify-between rounded-xl bg-canvas/75 px-3 py-2 text-xs">
               <span className="text-muted">Detected Phase</span>
-              <Badge variant="accent">{evalResult.phase}</Badge>
+              <Badge variant="accent">
+                {exerciseId === 'jumping-jack'
+                  ? {
+                      idle: 'Ready',
+                      starting: 'Closed',
+                      eccentric: 'Opening',
+                      bottom: 'Open',
+                      concentric: 'Closing',
+                    }[evalResult.phase]
+                  : evalResult.phase}
+              </Badge>
             </div>
 
             <div
@@ -573,15 +609,14 @@ export function LiveTrainerPage() {
               {evalResult.feedback}
             </div>
 
-            <Button
-              className="mt-4 w-full"
-              disabled={!canSave}
-              onClick={handleSavePoseSummary}
-            >
+            <Button className="mt-4 w-full" disabled={!canSave} onClick={handleSavePoseSummary}>
               <CheckCircle2 className="h-4 w-4" />
               Save Session Summary
             </Button>
-            {activeWorkout && cameraStatus === 'active' && evalResult.repCount > loggedRepCount ? (
+            {activeWorkout &&
+            activeWorkout.exerciseQueue[activeWorkout.currentExerciseIndex]?.exerciseId === exercise.id &&
+            cameraStatus === 'active' &&
+            evalResult.repCount > loggedRepCount ? (
               <Button
                 variant="secondary"
                 className="mt-2 w-full"
@@ -595,21 +630,21 @@ export function LiveTrainerPage() {
                     trackingSource: 'live_pose',
                   });
                   if (!accepted) {
-                    setSessionSavedMsg('Finish rest and select this exercise in the active workout before logging another set.');
+                    setSessionSavedMsg(
+                      'Finish rest and select this exercise in the active workout before logging another set.',
+                    );
                     return;
                   }
                   setLoggedRepCount(evalResult.repCount);
                   setSessionSavedMsg(
-                    `Logged ${evalResult.repCount} live-pose reps to "${activeWorkout.title}".`
+                    `Logged ${evalResult.repCount - loggedRepCount} live-pose reps to "${activeWorkout.title}".`,
                   );
                 }}
               >
-                Log {evalResult.repCount} Reps to Active Workout
+                Log {evalResult.repCount - loggedRepCount} Reps to Active Workout
               </Button>
             ) : null}
-            {sessionSavedMsg ? (
-              <p className="mt-2 text-xs text-accent">{sessionSavedMsg}</p>
-            ) : null}
+            {sessionSavedMsg ? <p className="mt-2 text-xs text-accent">{sessionSavedMsg}</p> : null}
           </Card>
 
           <Card>
@@ -618,8 +653,9 @@ export function LiveTrainerPage() {
               Setup & Thresholds
             </CardTitle>
             <p className="text-xs text-muted">
-              Recommended view: <strong className="text-ink">{exercise.poseConfig.recommendedCameraView}</strong> •
-              Min confidence: {Math.round(exercise.poseConfig.confidenceThreshold * 100)}%
+              Recommended view:{' '}
+              <strong className="text-ink">{exercise.poseConfig.recommendedCameraView}</strong> • Min
+              confidence: {Math.round(exercise.poseConfig.confidenceThreshold * 100)}%
             </p>
             {feedbackLog.length > 0 ? (
               <ul className="mt-3 space-y-1.5 border-t border-line pt-2.5 text-xs text-muted">

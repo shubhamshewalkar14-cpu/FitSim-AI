@@ -7,7 +7,7 @@ import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Input } from '@/components/ui/Primitives';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { changeRecoveredPassword, isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useAppStore } from '@/store/useAppStore';
 
 const loginSchema = z.object({
@@ -29,11 +29,37 @@ export function LoginPage() {
   const { loginAccount, enterDemoMode, profile } = useAppStore();
   const [authError, setAuthError] = useState<string | null>(null);
   const {
+    getValues,
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) });
 
+  const [recovery, setRecovery] = useState('');
+  const [sending, setSending] = useState(false);
+  async function recover() {
+    if (!supabase || sending) return;
+    const email = getValues('email').trim();
+    if (!z.string().email().safeParse(email).success) {
+      setRecovery('Enter your email above first.');
+      return;
+    }
+    setSending(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: location.origin + '/reset-password',
+      });
+      setRecovery(
+        error
+          ? 'Unable to request recovery. Try again later.'
+          : 'If the account exists, check your email for a recovery link.',
+      );
+    } catch {
+      setRecovery('Could not reach sign-in services.');
+    } finally {
+      setSending(false);
+    }
+  }
   const onSubmit = async (values: LoginValues) => {
     setAuthError(null);
     if (!isSupabaseConfigured && !import.meta.env.DEV) {
@@ -75,20 +101,49 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="form-section">
           <div>
-            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-muted">Email</label>
-            <Input type="email" placeholder="you@example.com" id="email" autoComplete="email" {...register('email')} />
-            {errors.email ? (
-              <p className="mt-1 text-xs text-[#EF4444]">{errors.email.message}</p>
-            ) : null}
+            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-muted">
+              Email
+            </label>
+            <Input
+              type="email"
+              placeholder="you@example.com"
+              id="email"
+              autoComplete="email"
+              {...register('email')}
+            />
+            {errors.email ? <p className="mt-1 text-xs text-[#EF4444]">{errors.email.message}</p> : null}
           </div>
           <div>
-            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-muted">Password</label>
-            <Input type="password" placeholder="••••••••" id="password" autoComplete="current-password" {...register('password')} />
+            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-muted">
+              Password
+            </label>
+            <Input
+              type="password"
+              placeholder="••••••••"
+              id="password"
+              autoComplete="current-password"
+              {...register('password')}
+            />
             {errors.password ? (
               <p className="mt-1 text-xs text-[#EF4444]">{errors.password.message}</p>
             ) : null}
           </div>
-          {authError ? <p role="alert" className="text-xs text-[#EF4444]">{authError}</p> : null}
+          {supabase && (
+            <button
+              type="button"
+              className="text-sm text-accent"
+              disabled={sending}
+              onClick={() => void recover()}
+            >
+              Forgot password?
+            </button>
+          )}
+          {recovery && <p role="status">{recovery}</p>}
+          {authError ? (
+            <p role="alert" className="text-xs text-[#EF4444]">
+              {authError}
+            </p>
+          ) : null}
 
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Signing in...' : 'Sign In'}
@@ -173,27 +228,53 @@ export function RegisterPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="form-section">
           <div>
-            <label htmlFor="fullName" className="mb-1.5 block text-sm font-medium text-muted">Full Name</label>
-            <Input type="text" placeholder="Jordan Taylor" id="fullName" autoComplete="name" {...register('fullName')} />
+            <label htmlFor="fullName" className="mb-1.5 block text-sm font-medium text-muted">
+              Full Name
+            </label>
+            <Input
+              type="text"
+              placeholder="Jordan Taylor"
+              id="fullName"
+              autoComplete="name"
+              {...register('fullName')}
+            />
             {errors.fullName ? (
               <p className="mt-1 text-xs text-[#EF4444]">{errors.fullName.message}</p>
             ) : null}
           </div>
           <div>
-            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-muted">Email</label>
-            <Input type="email" placeholder="you@example.com" id="email" autoComplete="email" {...register('email')} />
-            {errors.email ? (
-              <p className="mt-1 text-xs text-[#EF4444]">{errors.email.message}</p>
-            ) : null}
+            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-muted">
+              Email
+            </label>
+            <Input
+              type="email"
+              placeholder="you@example.com"
+              id="email"
+              autoComplete="email"
+              {...register('email')}
+            />
+            {errors.email ? <p className="mt-1 text-xs text-[#EF4444]">{errors.email.message}</p> : null}
           </div>
           <div>
-            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-muted">Password</label>
-            <Input type="password" placeholder="Minimum 6 characters" id="password" autoComplete="new-password" {...register('password')} />
+            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-muted">
+              Password
+            </label>
+            <Input
+              type="password"
+              placeholder="Minimum 6 characters"
+              id="password"
+              autoComplete="new-password"
+              {...register('password')}
+            />
             {errors.password ? (
               <p className="mt-1 text-xs text-[#EF4444]">{errors.password.message}</p>
             ) : null}
           </div>
-          {authError ? <p role="alert" className="text-xs text-[#EF4444]">{authError}</p> : null}
+          {authError ? (
+            <p role="alert" className="text-xs text-[#EF4444]">
+              {authError}
+            </p>
+          ) : null}
 
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Creating account...' : 'Continue to Onboarding'}
@@ -207,6 +288,53 @@ export function RegisterPage() {
           </Link>
         </p>
       </div>
+    </AuthLayout>
+  );
+}
+
+export function ResetPage() {
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+  return (
+    <AuthLayout>
+      <form
+        className="form-section w-full max-w-sm"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (busy) return;
+          const data = new FormData(e.currentTarget);
+          const password = String(data.get('password'));
+          if (password !== data.get('confirm')) {
+            setMessage('Passwords must match.');
+            return;
+          }
+          setBusy(true);
+          try {
+            await changeRecoveredPassword(password);
+            navigate('/login', { replace: true });
+          } catch (err) {
+            setMessage(err instanceof Error ? err.message : 'Request a new recovery link.');
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <h1 className="page-heading">Reset password</h1>
+        <label>
+          New password
+          <Input name="password" type="password" autoComplete="new-password" minLength={8} required />
+        </label>
+        <label>
+          Repeat password
+          <Input name="confirm" type="password" autoComplete="new-password" minLength={8} required />
+        </label>
+        {message && <p role="alert">{message}</p>}
+        <Button type="submit" disabled={busy || !supabase}>
+          Update password
+        </Button>
+        <Link to="/login">Return to sign in</Link>
+      </form>
     </AuthLayout>
   );
 }

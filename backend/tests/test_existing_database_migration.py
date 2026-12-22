@@ -25,3 +25,19 @@ def test_existing_database_upgrade(tmp_path):
         assert copy.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
         assert copy.execute('PRAGMA foreign_key_check').fetchall() == []
         assert counts == {t: copy.execute(f'SELECT count(*) FROM "{t}"').fetchone()[0] for t in tables}
+
+
+def test_backup_restore_does_not_overwrite(tmp_path):
+    from contextlib import closing
+    import pytest
+    from scripts.migrate_sqlite_safely import restore_drill
+    source, restored = tmp_path / "backup.db", tmp_path / "restore.db"
+    with closing(sqlite3.connect(source)) as db:
+        db.execute("CREATE TABLE history(id INTEGER PRIMARY KEY, note TEXT)")
+        db.execute("INSERT INTO history VALUES(1, 'retained')")
+        db.commit()
+    restore_drill(source, restored)
+    with closing(sqlite3.connect(restored)) as db:
+        assert db.execute("SELECT * FROM history").fetchall() == [(1,'retained')]
+    with pytest.raises(FileExistsError):
+        restore_drill(source, restored)

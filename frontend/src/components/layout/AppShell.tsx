@@ -1,6 +1,7 @@
+import {TrainingReminder} from '@/components/TrainingReminder';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Activity, BarChart3, Bot, Box, CalendarDays, Camera, Dumbbell, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Play, Search, Settings, User, X } from 'lucide-react';
+import { Utensils, Activity, BarChart3, Bot, Box, CalendarDays, Camera, Dumbbell, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Play, Search, Settings, User, X } from 'lucide-react';
 import { Brand } from '@/components/ui/Brand';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAppStore } from '@/store/useAppStore';
@@ -9,6 +10,7 @@ const GROUPS = [
   { title: 'Your training', items: [
     { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
     { to: '/workout-planner', label: 'Workout Planner', icon: CalendarDays },
+    { to: '/nutrition', label: 'Nutrition', icon: Utensils },
     { to: '/progress', label: 'Progress', icon: BarChart3 },
   ]},
   { title: 'Explore & learn', items: [
@@ -115,6 +117,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1500px] px-4 pb-28 pt-7 sm:px-7 lg:px-9 lg:pb-12">
+          <TrainingReminder/>
           <div key={location.pathname} className="route-page">{children}</div>
         </main>
       </div>

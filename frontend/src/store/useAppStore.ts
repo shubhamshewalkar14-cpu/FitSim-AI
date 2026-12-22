@@ -1,3 +1,4 @@
+import {readDevice,clearDevice} from '@/lib/deviceData';
 import { EXERCISE_MAP } from '@/data/exercises';
 import { supabase } from '@/lib/supabase';
 import { create } from 'zustand';
@@ -25,34 +26,11 @@ import type {
   WorkoutSessionRecord,
 } from '@/types/fitness';
 
-const workoutOutbox = new WorkoutOutbox();
-let writeRevision = 0;
+import {finishRest,progressWorkout,setsForQueueItem,moveToNextExercise,mergeSessions,type ActiveWorkoutState} from '@/engine/workoutSession';
+export {setsForQueueItem,type ActiveWorkoutState} from '@/engine/workoutSession';
 
-export interface ActiveWorkoutState {
-  sessionId: string;
-  planId?: string;
-  dayId?: string;
-  title: string;
-  exerciseQueue: Array<{
-    exerciseId: string;
-    targetSets: number;
-    targetReps: number;
-    restSeconds: number;
-  }>;
-  currentExerciseIndex: number;
-  startedAtMs: number;
-  elapsedPausedSeconds: number;
-  pausedAtMs?: number;
-  isPaused: boolean;
-  restRemainingSeconds: number;
-  restRunning: boolean;
-  loggedSets: LoggedSet[];
-  autoAdvance?: boolean;
-  pendingAdvance?: boolean;
-  summaryReady?: boolean;
-  restEndsAtMs?: number;
-  restToken?: string;
-}
+export const workoutOutbox = new WorkoutOutbox();
+let writeRevision = 0;
 
 interface AppState {
   isAuthenticated: boolean;
@@ -224,11 +202,11 @@ export const useAppStore = create<AppState>()(
                   : remoteProfile.email,
             },
             workoutPlans: remotePlans.length > 0 ? remotePlans : state.workoutPlans,
-            sessions: [...state.sessions.filter((s) => !remoteSessions.some((r) => r.id === s.id)), ...remoteSessions],
+            sessions: mergeSessions(state.sessions,remoteSessions,workoutOutbox.conflicts(profile.id)),
             poseSummaries: [...state.poseSummaries.filter((s) => !remotePose.some((r) => r.id === s.id)), ...remotePose],
             bodyMeasurements:
               [...state.bodyMeasurements.filter((m) => !remoteMeasurements.some((r) => r.id === m.id)), ...remoteMeasurements],
-            backendSyncStatus: 'synced',
+            backendSyncStatus: 'synced', backendSyncError: undefined,
           }));
         } catch (error) {
           if (get().isAuthenticated && get().profile?.id === profile.id && !get().isDemoMode) {
@@ -277,12 +255,12 @@ export const useAppStore = create<AppState>()(
       },
 
       logout: () => {
+        if (!preserveAccount(get())) return;
         localStorage.removeItem('fitsim_access_token');
         if (supabase) void supabase.auth.signOut({ scope: 'local' });
         set({
           isAuthenticated: false,
           isDemoMode: false,
-          activeWorkout: null,
         });
       },
 
@@ -437,7 +415,7 @@ export const useAppStore = create<AppState>()(
         });
         const profileId = get().profile?.id;
         if (!get().isDemoMode && profileId) {
-          queueSessionWrite(profileId, { kind: 'create', sessionId, payload: { id: sessionId, title: day.title, planId, dayId: day.id } });
+          queueSessionWrite(profileId, { kind: 'create', sessionId, payload: { startedAt: new Date(get().activeWorkout!.startedAtMs).toISOString(), id: sessionId, title: day.title, planId, dayId: day.id } });
         }
         return sessionId;
       },
@@ -468,7 +446,7 @@ export const useAppStore = create<AppState>()(
         });
         const profileId = get().profile?.id;
         if (!get().isDemoMode && profileId) {
-          queueSessionWrite(profileId, { kind: 'create', sessionId, payload: { id: sessionId, title } });
+          queueSessionWrite(profileId, { kind: 'create', sessionId, payload: { startedAt: new Date(get().activeWorkout!.startedAtMs).toISOString(), id: sessionId, title } });
         }
         return sessionId;
       },
@@ -480,7 +458,7 @@ export const useAppStore = create<AppState>()(
         const done = setsForQueueItem(active).length;
         if (!item || newSet.exerciseId !== item.exerciseId || done >= item.targetSets || newSet.setNumber !== done + 1) return false;
         const timed = EXERCISE_MAP[item.exerciseId]?.movementPattern === 'core_stability';
-        if (!Number.isFinite(newSet.weightKg) || newSet.weightKg < 0 || newSet.weightKg > 1000 ||
+        if ((newSet.rpe!==undefined&&(!Number.isFinite(newSet.rpe)||newSet.rpe<1||newSet.rpe>10)) || !Number.isFinite(newSet.weightKg) || newSet.weightKg < 0 || newSet.weightKg > 1000 ||
           (timed ? !Number.isInteger(newSet.durationSeconds) || newSet.durationSeconds! < 1 || newSet.durationSeconds! > 3600 || newSet.reps !== 0
             : !Number.isInteger(newSet.reps) || newSet.reps < 1 || newSet.reps > 500 || newSet.durationSeconds !== undefined)) return false;
         const logged: LoggedSet = { ...newSet, queueIndex: active.currentExerciseIndex, id: generateUuid(), completedAt: new Date().toISOString() };
@@ -496,7 +474,7 @@ export const useAppStore = create<AppState>()(
 
       replaceActiveExercise: (index, newExerciseId) => {
         const active = get().activeWorkout;
-        if (!active || active.isPaused || !EXERCISE_MAP[newExerciseId] || !active.exerciseQueue[index]) return;
+        if (!active || active.isPaused || active.pendingAdvance || active.restRunning || active.summaryReady || !EXERCISE_MAP[newExerciseId] || !active.exerciseQueue[index]) return;
         const queue = [...active.exerciseQueue];
         queue[index] = { ...queue[index], exerciseId: newExerciseId,
           targetReps: EXERCISE_MAP[newExerciseId].movementPattern === 'core_stability' ? 40 : 10 };
@@ -594,7 +572,7 @@ export const useAppStore = create<AppState>()(
         }));
         const profileId = get().profile?.id;
         if (!get().isDemoMode && profileId) {
-          queueSessionWrite(profileId, { kind: 'complete', sessionId: active.sessionId, payload: { durationSeconds, perceivedDifficulty, notes } });
+          queueSessionWrite(profileId, { kind: 'complete', sessionId: active.sessionId, payload: { completedAt: completed.completedAt, durationSeconds, perceivedDifficulty, notes } });
         }
         return completed;
       },
@@ -676,6 +654,8 @@ export const useAppStore = create<AppState>()(
             sessions: state.sessions,
             poseSummaries: state.poseSummaries,
             bodyMeasurements: state.bodyMeasurements,
+            deviceData:state.profile ? readDevice(state.profile.id) : undefined,
+            archivedConflicts: state.profile && !state.isDemoMode ? workoutOutbox.conflicts(state.profile.id) : [],
             pendingSync: state.profile && !state.isDemoMode ? workoutOutbox.read(state.profile.id) : [],
           },
           null,
@@ -686,7 +666,7 @@ export const useAppStore = create<AppState>()(
       wipeAllUserData: () => {
         const profileId = get().profile?.id;
         // This control is explicitly labelled local data; never delete server data.
-        if (profileId) workoutOutbox.clear(profileId);
+        if (profileId) {workoutOutbox.clear(profileId);clearDevice(profileId);}
         if (profileId && !get().isDemoMode) {
           localStorage.removeItem(`fitsim-account-v1:${profileId}`);
           localStorage.removeItem(`fitsim-account-email-v1:${get().profile?.email.toLowerCase()}`);
@@ -756,7 +736,7 @@ function restoreAccount(email: string, userId?: string): AccountSnapshot | null 
   } catch { return null; }
 }
 
-function queueSessionWrite(user: string, write: WorkoutWrite) {
+export function queueSessionWrite(user: string, write: WorkoutWrite) {
   const current = () => {
     const state = useAppStore.getState();
     return state.isAuthenticated && !state.isDemoMode && state.profile?.id === user;
@@ -777,6 +757,7 @@ function queueSessionWrite(user: string, write: WorkoutWrite) {
   }
 }
 function describeSyncError(error: unknown): string {
+  if (error instanceof ApiError && error.status === 404) return 'The linked server record no longer exists. Review or archive the change in Settings.';
   if (error instanceof ApiError && error.status === 409) return 'Sync conflict: local changes are retained. Review your account details or export your data before resolving the conflict.';
   if (error instanceof ApiError && error.status === 401) return 'Sign in again to resume sync. Local changes are retained.';
   if (error instanceof ApiError && error.status === 422) return 'Some saved values were rejected by the server. Local changes are retained for review.';
@@ -784,27 +765,4 @@ function describeSyncError(error: unknown): string {
 }
 if (typeof window !== 'undefined') {
   window.addEventListener('online', () => { void useAppStore.getState().hydrateFromBackend(); });
-}
-
-// Queue occurrence distinguishes repeated exercises; legacy sets fall back to exercise ID.
-export function setsForQueueItem(active: ActiveWorkoutState, index = active.currentExerciseIndex) {
-  const item = active.exerciseQueue[index];
-  return active.loggedSets.filter((s) => s.exerciseId === item?.exerciseId &&
-    (s.queueIndex === undefined || s.queueIndex === index));
-}
-function moveToNextExercise(active: ActiveWorkoutState): ActiveWorkoutState {
-  const next = active.currentExerciseIndex + 1;
-  return { ...active, currentExerciseIndex: Math.min(next, active.exerciseQueue.length - 1),
-    summaryReady: next >= active.exerciseQueue.length, pendingAdvance: false,
-    restRunning: false, restRemainingSeconds: 0, restEndsAtMs: undefined, restToken: undefined };
-}
-function progressWorkout(active: ActiveWorkoutState): ActiveWorkoutState {
-  const item = active.exerciseQueue[active.currentExerciseIndex];
-  if (item && setsForQueueItem(active).length >= item.targetSets) return moveToNextExercise(active);
-  return { ...active, pendingAdvance: false, restRunning: false, restRemainingSeconds: 0,
-    restEndsAtMs: undefined, restToken: undefined };
-}
-function finishRest(active: ActiveWorkoutState): ActiveWorkoutState {
-  const ready = { ...active, restRunning: false, restRemainingSeconds: 0, restEndsAtMs: undefined, restToken: undefined };
-  return active.pendingAdvance && active.autoAdvance !== false ? progressWorkout(ready) : ready;
 }

@@ -1,0 +1,1295 @@
+{
+  "barbell-squat": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "Barbell back squat",
+    "equipment_model": "barbell",
+    "duration_seconds": 4.8,
+    "default_camera_preset": "perspective",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Stand tall with barbell racked on upper back and feet shoulder-width apart.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "eccentric",
+        "label": "Eccentric Phase",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Break at hips and knees simultaneously, tracking knees over toes.",
+        "cue": "Lower under control while maintaining tension."
+      },
+      {
+        "id": "bottom",
+        "label": "Peak / Transition",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Reach parallel thigh depth with torso braced and heels planted.",
+        "cue": "Pause briefly without bouncing out of the end range."
+      },
+      {
+        "id": "concentric",
+        "label": "Concentric Phase",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Push the floor away evenly to stand tall back to lockout.",
+        "cue": "Drive smoothly along the intended path while exhaling."
+      },
+      {
+        "id": "completion",
+        "label": "Lockout & Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Avoid hyperextending joints at the top of the repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "knee",
+        "label": "Knee Flexion",
+        "joints": [
+          "hip",
+          "knee",
+          "ankle"
+        ],
+        "targetRangeDeg": [
+          80,
+          172
+        ]
+      },
+      {
+        "id": "hip",
+        "label": "Hip Hinge",
+        "joints": [
+          "shoulder",
+          "hip",
+          "knee"
+        ],
+        "targetRangeDeg": [
+          75,
+          174
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "push-up": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "Push-ups",
+    "equipment_model": "none",
+    "duration_seconds": 4,
+    "default_camera_preset": "side",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Hold a rigid high plank with hands stacked under shoulders.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "eccentric",
+        "label": "Eccentric Phase",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Lower chest steadily with elbows angled 35–45° behind wrists.",
+        "cue": "Lower under control while maintaining tension."
+      },
+      {
+        "id": "bottom",
+        "label": "Peak / Transition",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Hover chest near floor level while keeping core and glutes engaged.",
+        "cue": "Pause briefly without bouncing out of the end range."
+      },
+      {
+        "id": "concentric",
+        "label": "Concentric Phase",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Press forcefully through palms back to full arm extension.",
+        "cue": "Drive smoothly along the intended path while exhaling."
+      },
+      {
+        "id": "completion",
+        "label": "Lockout & Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Avoid hyperextending joints at the top of the repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "elbow",
+        "label": "Elbow Angle",
+        "joints": [
+          "shoulder",
+          "elbow",
+          "wrist"
+        ],
+        "targetRangeDeg": [
+          78,
+          172
+        ]
+      },
+      {
+        "id": "hip_line",
+        "label": "Torso Alignment",
+        "joints": [
+          "shoulder",
+          "hip",
+          "ankle"
+        ],
+        "targetRangeDeg": [
+          165,
+          180
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "bench-press": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "BenchPress_Cycle",
+    "equipment_model": "bench_barbell",
+    "duration_seconds": 4.8,
+    "default_camera_preset": "perspective",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Lie braced on bench with bar held steadily over shoulders.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "eccentric",
+        "label": "Eccentric Phase",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Lower barbell along a gentle arc toward mid-chest.",
+        "cue": "Lower under control while maintaining tension."
+      },
+      {
+        "id": "bottom",
+        "label": "Peak / Transition",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Light controlled touch on lower sternum without bouncing.",
+        "cue": "Pause briefly without bouncing out of the end range."
+      },
+      {
+        "id": "concentric",
+        "label": "Concentric Phase",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Drive feet into floor and press bar back over shoulder line.",
+        "cue": "Drive smoothly along the intended path while exhaling."
+      },
+      {
+        "id": "completion",
+        "label": "Lockout & Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Avoid hyperextending joints at the top of the repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "elbow",
+        "label": "Elbow Angle",
+        "joints": [
+          "shoulder",
+          "elbow",
+          "wrist"
+        ],
+        "targetRangeDeg": [
+          78,
+          172
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "dumbbell-fly": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "DumbbellFly_Cycle",
+    "equipment_model": "dumbbells",
+    "duration_seconds": 4.4,
+    "default_camera_preset": "front",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Lie back on the bench with soft elbow bend and palms facing inward.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "eccentric",
+        "label": "Eccentric Phase",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Arc arms wide with fixed soft elbow angle.",
+        "cue": "Lower under control while maintaining tension."
+      },
+      {
+        "id": "bottom",
+        "label": "Peak / Transition",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Pause gently at chest-level stretch.",
+        "cue": "Pause briefly without bouncing out of the end range."
+      },
+      {
+        "id": "concentric",
+        "label": "Concentric Phase",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Squeeze chest to arc weights back together.",
+        "cue": "Drive smoothly along the intended path while exhaling."
+      },
+      {
+        "id": "completion",
+        "label": "Lockout & Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Avoid hyperextending joints at the top of the repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "shoulder_abd",
+        "label": "Shoulder Arc",
+        "joints": [
+          "hip",
+          "shoulder",
+          "elbow"
+        ],
+        "targetRangeDeg": [
+          35,
+          92
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "bicep-curl": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "Dumbbell curls",
+    "equipment_model": "dumbbells",
+    "duration_seconds": 4.6,
+    "default_camera_preset": "front",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Stand tall with dumbbells at sides and elbows anchored beside torso.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "concentric",
+        "label": "Curl",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Curl weights upward smoothly through elbow flexion.",
+        "cue": "Exhale and keep your upper arms close to your sides."
+      },
+      {
+        "id": "bottom",
+        "label": "Peak contraction",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Hold peak contraction at top without shrugging shoulders.",
+        "cue": "Pause briefly without bouncing out of the end range."
+      },
+      {
+        "id": "eccentric",
+        "label": "Controlled lower",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Lower slowly with full bicep control back toward full extension.",
+        "cue": "Inhale as you lower without swinging."
+      },
+      {
+        "id": "completion",
+        "label": "Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Keep a soft bend in your elbows."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "elbow",
+        "label": "Elbow Flexion",
+        "joints": [
+          "shoulder",
+          "elbow",
+          "wrist"
+        ],
+        "targetRangeDeg": [
+          36,
+          168
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "hammer-curl": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "HammerCurl_Cycle",
+    "equipment_model": "dumbbells",
+    "duration_seconds": 4,
+    "default_camera_preset": "perspective",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Stand tall holding dumbbells with thumbs pointing forward.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "concentric",
+        "label": "Effort",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Curl with neutral wrists while upper arms remain quiet.",
+        "cue": "Move smoothly without using momentum."
+      },
+      {
+        "id": "bottom",
+        "label": "Pause",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Pause at top flexion near anterior deltoids.",
+        "cue": "Stay in control at the turnaround."
+      },
+      {
+        "id": "eccentric",
+        "label": "Return",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Lower slowly to extended start position.",
+        "cue": "Control the return to your starting position."
+      },
+      {
+        "id": "completion",
+        "label": "Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Reset your posture for the next repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "elbow",
+        "label": "Elbow Angle",
+        "joints": [
+          "shoulder",
+          "elbow",
+          "wrist"
+        ],
+        "targetRangeDeg": [
+          38,
+          168
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "shoulder-press": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "ShoulderPress_Cycle",
+    "equipment_model": "dumbbells",
+    "duration_seconds": 4,
+    "default_camera_preset": "front",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Hold dumbbells at shoulder level with stacked wrists and braced core.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "concentric",
+        "label": "Effort",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Press upward cleanly in the scapular plane.",
+        "cue": "Move smoothly without using momentum."
+      },
+      {
+        "id": "bottom",
+        "label": "Pause",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Stabilize overhead with ribs tucked down—avoid back arch.",
+        "cue": "Stay in control at the turnaround."
+      },
+      {
+        "id": "eccentric",
+        "label": "Return",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Lower dumbbells under control back to shoulder height.",
+        "cue": "Control the return to your starting position."
+      },
+      {
+        "id": "completion",
+        "label": "Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Reset your posture for the next repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "elbow",
+        "label": "Elbow Extension",
+        "joints": [
+          "shoulder",
+          "elbow",
+          "wrist"
+        ],
+        "targetRangeDeg": [
+          76,
+          170
+        ]
+      },
+      {
+        "id": "shoulder_flex",
+        "label": "Shoulder Elevation",
+        "joints": [
+          "hip",
+          "shoulder",
+          "elbow"
+        ],
+        "targetRangeDeg": [
+          55,
+          168
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "lateral-raise": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "LateralRaise_Cycle",
+    "equipment_model": "dumbbells",
+    "duration_seconds": 4,
+    "default_camera_preset": "front",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Stand tall with light dumbbells resting slightly ahead of hips.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "concentric",
+        "label": "Effort",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Sweep elbows outward to shoulder height with relaxed traps.",
+        "cue": "Move smoothly without using momentum."
+      },
+      {
+        "id": "bottom",
+        "label": "Pause",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Hold briefly at horizontal abduction.",
+        "cue": "Stay in control at the turnaround."
+      },
+      {
+        "id": "eccentric",
+        "label": "Return",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Lower slowly resisting gravity.",
+        "cue": "Control the return to your starting position."
+      },
+      {
+        "id": "completion",
+        "label": "Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Reset your posture for the next repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "abduction",
+        "label": "Shoulder Abduction",
+        "joints": [
+          "hip",
+          "shoulder",
+          "elbow"
+        ],
+        "targetRangeDeg": [
+          18,
+          92
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "lat-pulldown": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "LatPulldown_Cycle",
+    "equipment_model": "cable_stack",
+    "duration_seconds": 4,
+    "default_camera_preset": "perspective",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Arms extended overhead gripping pulldown bar with torso upright.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "concentric",
+        "label": "Effort",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Depress scapulae and drive elbows down toward ribcage.",
+        "cue": "Move smoothly without using momentum."
+      },
+      {
+        "id": "bottom",
+        "label": "Pause",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Squeeze lats with bar near upper collarbone.",
+        "cue": "Stay in control at the turnaround."
+      },
+      {
+        "id": "eccentric",
+        "label": "Return",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Extend arms smoothly overhead for a controlled stretch.",
+        "cue": "Control the return to your starting position."
+      },
+      {
+        "id": "completion",
+        "label": "Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Reset your posture for the next repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "elbow",
+        "label": "Elbow Angle",
+        "joints": [
+          "shoulder",
+          "elbow",
+          "wrist"
+        ],
+        "targetRangeDeg": [
+          65,
+          170
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "bent-over-row": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "BentOverRow_Cycle",
+    "equipment_model": "barbell",
+    "duration_seconds": 4,
+    "default_camera_preset": "side",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Hold hinged torso posture with neutral spine and arms extended.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "concentric",
+        "label": "Effort",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Row barbell toward lower ribs by driving elbows back.",
+        "cue": "Move smoothly without using momentum."
+      },
+      {
+        "id": "bottom",
+        "label": "Pause",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Pause briefly squeezing shoulder blades together.",
+        "cue": "Stay in control at the turnaround."
+      },
+      {
+        "id": "eccentric",
+        "label": "Return",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Lower barbell smoothly without losing hip-hinge position.",
+        "cue": "Control the return to your starting position."
+      },
+      {
+        "id": "completion",
+        "label": "Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Reset your posture for the next repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "hip",
+        "label": "Torso Hinge",
+        "joints": [
+          "shoulder",
+          "hip",
+          "knee"
+        ],
+        "targetRangeDeg": [
+          95,
+          120
+        ]
+      },
+      {
+        "id": "elbow",
+        "label": "Row Elbow Angle",
+        "joints": [
+          "shoulder",
+          "elbow",
+          "wrist"
+        ],
+        "targetRangeDeg": [
+          68,
+          170
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "pull-up": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "PullUp_Cycle",
+    "equipment_model": "pullup_rig",
+    "duration_seconds": 4.4,
+    "default_camera_preset": "perspective",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Hang braced beneath pull-up bar with active shoulders.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "concentric",
+        "label": "Effort",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Drive elbows down to elevate chest toward the bar.",
+        "cue": "Move smoothly without using momentum."
+      },
+      {
+        "id": "bottom",
+        "label": "Pause",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Hold briefly with chin clear of bar height.",
+        "cue": "Stay in control at the turnaround."
+      },
+      {
+        "id": "eccentric",
+        "label": "Return",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Lower slowly to full controlled extension.",
+        "cue": "Control the return to your starting position."
+      },
+      {
+        "id": "completion",
+        "label": "Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Reset your posture for the next repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "elbow",
+        "label": "Elbow Angle",
+        "joints": [
+          "shoulder",
+          "elbow",
+          "wrist"
+        ],
+        "targetRangeDeg": [
+          55,
+          172
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "triceps-pushdown": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "TricepsPushdown_Cycle",
+    "equipment_model": "cable_stack",
+    "duration_seconds": 3.6,
+    "default_camera_preset": "side",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Anchor elbows beside torso gripping cable handle near chest height.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "concentric",
+        "label": "Effort",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Extend forearms smoothly downward to lockout.",
+        "cue": "Move smoothly without using momentum."
+      },
+      {
+        "id": "bottom",
+        "label": "Pause",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Squeeze triceps at full extension.",
+        "cue": "Stay in control at the turnaround."
+      },
+      {
+        "id": "eccentric",
+        "label": "Return",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Allow forearms to return slowly under tension.",
+        "cue": "Control the return to your starting position."
+      },
+      {
+        "id": "completion",
+        "label": "Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Reset your posture for the next repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "elbow",
+        "label": "Elbow Extension",
+        "joints": [
+          "shoulder",
+          "elbow",
+          "wrist"
+        ],
+        "targetRangeDeg": [
+          70,
+          172
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "overhead-triceps-extension": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "OverheadTriceps_Cycle",
+    "equipment_model": "dumbbells",
+    "duration_seconds": 4,
+    "default_camera_preset": "side",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Hold two dumbbells overhead with upper arms steady and ribs tucked.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "eccentric",
+        "label": "Eccentric Phase",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Flex elbows to lower weight smoothly behind head.",
+        "cue": "Lower under control while maintaining tension."
+      },
+      {
+        "id": "bottom",
+        "label": "Peak / Transition",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Feel controlled long-head triceps stretch.",
+        "cue": "Pause briefly without bouncing out of the end range."
+      },
+      {
+        "id": "concentric",
+        "label": "Concentric Phase",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Extend elbows back to overhead lockout.",
+        "cue": "Drive smoothly along the intended path while exhaling."
+      },
+      {
+        "id": "completion",
+        "label": "Lockout & Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Avoid hyperextending joints at the top of the repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "elbow",
+        "label": "Elbow Angle",
+        "joints": [
+          "shoulder",
+          "elbow",
+          "wrist"
+        ],
+        "targetRangeDeg": [
+          48,
+          170
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "lunges": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "Lunges_Cycle",
+    "equipment_model": "none",
+    "duration_seconds": 4.8,
+    "default_camera_preset": "side",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Stand tall in split/neutral stance with braced torso.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "eccentric",
+        "label": "Eccentric Phase",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Step forward and lower hips vertically between both feet.",
+        "cue": "Lower under control while maintaining tension."
+      },
+      {
+        "id": "bottom",
+        "label": "Peak / Transition",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Hold bottom split squat near 90° front and rear knee flexion.",
+        "cue": "Pause briefly without bouncing out of the end range."
+      },
+      {
+        "id": "concentric",
+        "label": "Concentric Phase",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Push firmly through front heel back to tall standing posture.",
+        "cue": "Drive smoothly along the intended path while exhaling."
+      },
+      {
+        "id": "completion",
+        "label": "Lockout & Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Avoid hyperextending joints at the top of the repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "front_knee",
+        "label": "Lead Knee Angle",
+        "joints": [
+          "hip",
+          "knee",
+          "ankle"
+        ],
+        "targetRangeDeg": [
+          88,
+          172
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "leg-press": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "LegPress_Cycle",
+    "equipment_model": "leg_press_sled",
+    "duration_seconds": 4.4,
+    "default_camera_preset": "side",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Sit supported against backrest with knees softly extended.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "eccentric",
+        "label": "Eccentric Phase",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Lower sled steadily toward chest with flat lower back.",
+        "cue": "Lower under control while maintaining tension."
+      },
+      {
+        "id": "bottom",
+        "label": "Peak / Transition",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Pause at deep knee flexion while hips stay planted.",
+        "cue": "Pause briefly without bouncing out of the end range."
+      },
+      {
+        "id": "concentric",
+        "label": "Concentric Phase",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Drive platform smoothly back to soft lockout.",
+        "cue": "Drive smoothly along the intended path while exhaling."
+      },
+      {
+        "id": "completion",
+        "label": "Lockout & Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Avoid hyperextending joints at the top of the repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "knee",
+        "label": "Knee Angle",
+        "joints": [
+          "hip",
+          "knee",
+          "ankle"
+        ],
+        "targetRangeDeg": [
+          82,
+          168
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "romanian-deadlift": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "RDL_Cycle",
+    "equipment_model": "barbell",
+    "duration_seconds": 4.6,
+    "default_camera_preset": "side",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Stand tall holding barbell near thighs with slight knee bend.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "eccentric",
+        "label": "Eccentric Phase",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Push hips straight back while sliding bar down legs.",
+        "cue": "Lower under control while maintaining tension."
+      },
+      {
+        "id": "bottom",
+        "label": "Peak / Transition",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Pause at mid-shin hamstring tension with flat back.",
+        "cue": "Pause briefly without bouncing out of the end range."
+      },
+      {
+        "id": "concentric",
+        "label": "Concentric Phase",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Drive hips forward cleanly back to tall lockout.",
+        "cue": "Drive smoothly along the intended path while exhaling."
+      },
+      {
+        "id": "completion",
+        "label": "Lockout & Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Avoid hyperextending joints at the top of the repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "hip",
+        "label": "Hip Hinge",
+        "joints": [
+          "shoulder",
+          "hip",
+          "knee"
+        ],
+        "targetRangeDeg": [
+          76,
+          174
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "plank": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "Plank",
+    "equipment_model": "none",
+    "duration_seconds": 30,
+    "default_camera_preset": "side",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "hold",
+        "label": "Isometric hold",
+        "startNorm": 0,
+        "endNorm": 1,
+        "instruction": "Stack elbows under shoulders. Keep your hips level and your neck relaxed.",
+        "cue": "Breathe steadily. Stop the hold if you lose alignment."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "hip_line",
+        "label": "Trunk Alignment",
+        "joints": [
+          "shoulder",
+          "hip",
+          "ankle"
+        ],
+        "targetRangeDeg": [
+          168,
+          180
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "crunches": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "Crunches_Cycle",
+    "equipment_model": "none",
+    "duration_seconds": 3.6,
+    "default_camera_preset": "side",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Lie supine with knees bent and fingertips light near temples.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "concentric",
+        "label": "Effort",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Curl upper torso smoothly upward by flexing ribcage toward hips.",
+        "cue": "Move smoothly without using momentum."
+      },
+      {
+        "id": "bottom",
+        "label": "Pause",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Hold peak abdominal contraction with shoulder blades clear of floor.",
+        "cue": "Stay in control at the turnaround."
+      },
+      {
+        "id": "eccentric",
+        "label": "Return",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Unroll spine gently back toward starting position.",
+        "cue": "Control the return to your starting position."
+      },
+      {
+        "id": "completion",
+        "label": "Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Reset your posture for the next repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "trunk",
+        "label": "Trunk Flexion",
+        "joints": [
+          "shoulder",
+          "hip",
+          "knee"
+        ],
+        "targetRangeDeg": [
+          78,
+          128
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  },
+  "leg-raises": {
+    "asset_status": "glb_ready",
+    "glb_model_path": "/models/avatars/male_athlete.glb",
+    "glb_clip_name": "LegRaises_Cycle",
+    "equipment_model": "none",
+    "duration_seconds": 4,
+    "default_camera_preset": "side",
+    "target_muscle_mesh_ids": [],
+    "phases": [
+      {
+        "id": "starting",
+        "label": "Starting Position",
+        "startNorm": 0,
+        "endNorm": 0.15,
+        "instruction": "Lie flat with braced core and legs hovering slightly above floor.",
+        "cue": "Brace core and verify neutral joint alignment before initiating movement."
+      },
+      {
+        "id": "concentric",
+        "label": "Effort",
+        "startNorm": 0.15,
+        "endNorm": 0.45,
+        "instruction": "Raise legs smoothly together toward 90 degrees.",
+        "cue": "Move smoothly without using momentum."
+      },
+      {
+        "id": "bottom",
+        "label": "Pause",
+        "startNorm": 0.45,
+        "endNorm": 0.58,
+        "instruction": "Pause at vertical with pelvis stable.",
+        "cue": "Stay in control at the turnaround."
+      },
+      {
+        "id": "eccentric",
+        "label": "Return",
+        "startNorm": 0.58,
+        "endNorm": 0.88,
+        "instruction": "Lower legs under strict control keeping lower back pressed down.",
+        "cue": "Control the return to your starting position."
+      },
+      {
+        "id": "completion",
+        "label": "Reset",
+        "startNorm": 0.88,
+        "endNorm": 1,
+        "instruction": "Return to balanced starting posture and reset breathing.",
+        "cue": "Reset your posture for the next repetition."
+      }
+    ],
+    "joint_definitions": [
+      {
+        "id": "hip",
+        "label": "Hip Flexion",
+        "joints": [
+          "shoulder",
+          "hip",
+          "ankle"
+        ],
+        "targetRangeDeg": [
+          90,
+          174
+        ]
+      }
+    ],
+    "anatomical_validation_note": "Illustrative skeletal motion. Not professionally reviewed."
+  }
+}

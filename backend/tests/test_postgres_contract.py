@@ -30,4 +30,32 @@ def test_postgres_migrations_and_constraints():
         db.execute(text('DELETE FROM profiles WHERE id = :id'), {'id': user.id})
         assert db.execute(text('SELECT count(*) FROM workout_sets WHERE id = :id'), {'id': logged.id}).scalar() == 0
         db.rollback()  # No contract-test records retained.
-    engine.dispose()
+    # Concurrent retries through the real handler, each on its own connection.
+    from concurrent.futures import ThreadPoolExecutor
+    from app.api.v1.workouts import log_session_set
+    from app.db.seed import seed_database
+    from app.schemas.fitness import SetCreateRequest
+    from app.db.models import PersonalRecord
+    uid, sid = uuid.uuid4(), uuid.uuid4()
+    with Session(engine) as db:
+        seed_database(db)
+        db.add(Profile(id=uid, email=f'{uid}@contract.test', full_name='Retry contract'))
+        db.flush()
+        db.add(WorkoutSession(id=sid, user_id=uid, title='Concurrent retries'))
+        db.commit()
+    payload = SetCreateRequest(id=uuid.uuid4(), exercise_slug='bicep-curl', set_number=1, reps=8, weight_kg=10)
+    def retry(_):
+        with Session(engine) as db:
+            return log_session_set(sid, payload, uid, db)
+    try:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(retry, range(4)))
+        assert all(result['total_volume_kg']==80 for result in results)
+        with Session(engine) as db:
+            assert db.query(WorkoutSet).filter_by(user_id=uid).count()==1
+            assert db.query(PersonalRecord).filter_by(user_id=uid).count()==1
+    finally:
+        with Session(engine) as db:
+            db.execute(text('DELETE FROM profiles WHERE id = :id'), {'id': uid})
+            db.commit()
+        engine.dispose()

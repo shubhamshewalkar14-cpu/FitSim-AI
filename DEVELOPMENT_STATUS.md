@@ -1,6 +1,31 @@
 ﻿# FitSim AI — development status
 
-## Professional-upgrade brief — 2026-12-16, latest verification
+## Current implementation — 2026-12-22
+
+Continued from the existing application at local checkpoint `3340181`. This section supersedes the historical counts and open-work lists below. No live database reset, user-data migration, remote push or deployment was performed.
+
+| Area | Implemented and exercised locally |
+|---|---|
+| Studio and workout | All 19 catalog motions embedded in both existing athletes, camera framing and synchronized props. Actual hold input controls the preview. Upcoming exercise, optional spoken rest-end cue, optional set effort and discard confirmation. [Simulation evidence](SIMULATION_STATUS.md). |
+| Planning | Four-week selection per plan/device, session readiness and recovery, exercise-specific performance checks, alternative filtering, recomposition and equipment presets. A build-week increase requires two easy completed sessions at target with no high-rated set. No automatic load increase. A lighter target or rest overrides progression. |
+| Synchronization | Client workout/set timestamps in UTC; profile and session race handling; manual rejected-write archive with original IDs; recovery export. Account-bound password recovery and local auth/key-rotation tests. [Workout endpoints](backend/app/api/v1/workouts.py), [transition helpers](frontend/src/engine/workoutSession.ts). |
+| Trainer | Jumping jacks are camera-only, not a twentieth studio action. Bilateral arm and foot checks, optional voice, explicit synthetic-only test mode, optional annotated warning labels in the [benchmark](docs/VALIDATION_WORKFLOW.md). |
+| Journal and library | Favorites, sorting, food-group estimates and custom labels, dietary filters, optional personal targets, water, daily and seven-day totals. Immutable meal/water IDs and deletion markers synchronize through the existing account queue. [Journal migration](backend/alembic/versions/0004_journal.py). |
+| Progress | Calendar with session links, logged milestones without daily-streak pressure, opt-in local progress photos and in-app reminders. Photos are not sent to the API or included in JSON; download individually before local deletion. No background notifications. |
+| Release | Database readiness, request IDs, slow/error reporting, explicit metadata refresh, SQLite restore rehearsal, PostgreSQL contract checks, on-demand production bundles, container smoke job and repeatable WebGL sampling. |
+
+### Verification and limits
+
+- TypeScript, production build, editor diagnostics, catalog snapshot and 38 rig checks passed. Vitest: **72 passed in 19 files**. FastAPI pytest: **26 passed, no skips** with an isolated temporary PostgreSQL 16.16 server and SQLite. The PostgreSQL run exposed a schema parity issue: the models now declare the same unique constraints and indexes already present in migrations. No constraint was removed.
+- **12 Chromium flows passed** using [isolated browser tests](frontend/e2e) on disposable data. The 19×3 studio matrix saved 57 render samples; workout transitions, rest, hold editing, final save, offline workout and journal replay, favorites, reminders, photo storage and synthetic jumping jacks passed. Production preview smoke checked demo sign-in, nutrition, progress and leg press. The dashboard no longer preloads the charts or 3D chunks. The Three.js core remains large (~688 kB before compression). Third-party Zod annotation warnings are nonfatal.
+- **Not verified:** professional exercise/curriculum or nutrition review, anatomically segmented assets, consented annotated camera data, physical mobile GPUs, hosted Supabase/Gemini, Docker runtime and remote CI. No exercise-safety or form-accuracy certification. The model audit intentionally reports 19 missing reviewer records; it found no missing configured files or incomplete license records.
+- [Deployment and recovery](docs/DEPLOYMENT.md) describes schema rollout, existing catalogs, hosted reset redirect, local recovery and remaining service gates.
+
+---
+
+## Historical verification
+
+### Professional-upgrade brief — 2026-12-16
 
 Phase 1 was reverified and a session-overwrite defect was fixed: scheduled/quick workout entry points now resume unfinished work. Phase 2's shared workspace/dashboard UI pass is implemented: persistent collapsible sidebar, mobile drawer/focus behavior, calendar-week statistics, consistent headings, larger workout controls, explicit previous-exercise navigation, announced loading, styled recovery, theme restoration and light-theme contrast. Responsive testing found and fixed Live Trainer file-input overflow. See [changelog](CHANGELOG.md) for all changed/new files.
 
@@ -93,4 +118,3 @@ From [backend](backend): .venv/Scripts/python.exe -m pytest -q (Windows), or pyt
 ## Remaining
 
 Realistic licensed GLBs and reviewed movement/contact/retargeting; measured angle overlays; real-camera benchmarks; complete reviewed periodization/readiness curriculum; durable activation/deletion and conflict resolution; hosted services/PostgreSQL/Docker/deployment verification; bundle/performance profiling and catalog-update policy. These are not claimed complete. No UI redesign undertaken.
-> **Simulator update, 2026-12-16:** [Simulation status](SIMULATION_STATUS.md) supersedes the earlier 3D inventory and fallback notes below. Two athletes and five embedded actions now ship; qualified movement review is still outstanding.

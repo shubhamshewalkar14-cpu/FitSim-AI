@@ -14,23 +14,34 @@ function computeFraming(
 ): { position: [number, number, number]; target: [number, number, number] } {
   const h = avatarHeightMeters > 0.8 ? avatarHeightMeters : 1.75;
   const centerY =
-    framingMode === 'floor_work'
-      ? 0.35
-      : framingMode === 'bench_horizontal'
-        ? 0.58
-        : framingMode === 'upper_body'
-          ? h * 0.64
-          : h * 0.49;
+    framingMode === 'supine'
+      ? 0.52
+      : framingMode === 'seated'
+        ? 0.68
+        : framingMode === 'overhead'
+          ? 1.16
+          : framingMode === 'floor_work'
+            ? 0.35
+            : framingMode === 'bench_horizontal'
+              ? 0.58
+              : framingMode === 'upper_body'
+                ? h * 0.64
+                : h * 0.49;
 
   // Fit the wider of the athlete/plates and the standing/floor silhouette.
-  const horizontal = framingMode === 'floor_work' || framingMode === 'bench_horizontal';
+  const horizontal =
+    framingMode === 'seated' ||
+    framingMode === 'supine' ||
+    framingMode === 'floor_work' ||
+    framingMode === 'bench_horizontal';
   const floor = framingMode === 'floor_work';
   const endView = preset === 'front' || preset === 'rear';
   const dist = Math.max(
+    framingMode === 'overhead' ? 4.15 : framingMode === 'stride' ? 3.85 : horizontal && !floor ? 2.66 : 0,
     horizontal ? (floor ? (endView ? 2.52 : 2.15) : endView ? 2.92 : 2.42) : h * 1.81,
     (floor ? 3.35 : 3.25) / Math.max(0.38, aspect),
   );
-  const focusZ = floor ? -0.1 : 0;
+  const focusZ = floor ? -0.08 : 0;
   if (preset === 'front') {
     return { position: [0, centerY + (horizontal ? 1.1 : 0.15), dist], target: [0, centerY, focusZ] };
   }

@@ -1,3 +1,4 @@
+import { useDeviceData } from '@/lib/useDeviceData';
 import { useMemo, useState } from 'react';
 import { ExerciseCard } from '@/components/ui/ExerciseCard';
 import { Search } from 'lucide-react';
@@ -10,6 +11,11 @@ import { MUSCLE_GROUPS } from '@/data/muscles';
 import type { EquipmentType, MuscleGroupId, TrainingLevel } from '@/types/fitness';
 
 export function ExerciseLibraryPage() {
+  const { data, save } = useDeviceData();
+  const favorites = data.favorites ?? [];
+  const [onlySaved, setOnlySaved] = useState(false);
+  const [sort, setSort] = useState('catalog');
+  const [saveError, setSaveError] = useState(false);
   const [search, setSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState<MuscleGroupId | 'all'>('all');
   const [equipmentFilter, setEquipmentFilter] = useState<EquipmentType | 'all'>('all');
@@ -39,9 +45,15 @@ export function ExerciseLibraryPage() {
       if (difficultyFilter !== 'all' && ex.difficulty !== difficultyFilter) {
         return false;
       }
-      return true;
+      return !onlySaved || favorites.includes(ex.id);
+    }).sort((a, b) => {
+      const levels = ['beginner', 'intermediate', 'advanced'];
+      if (sort === 'name') return a.name.localeCompare(b.name);
+      if (sort === 'level') return levels.indexOf(a.difficulty) - levels.indexOf(b.difficulty);
+      if (sort === 'favorite') return Number(favorites.includes(b.id)) - Number(favorites.includes(a.id));
+      return 0;
     });
-  }, [search, muscleFilter, equipmentFilter, difficultyFilter]);
+  }, [sort, onlySaved, favorites, search, muscleFilter, equipmentFilter, difficultyFilter]);
 
   return (
     <div className="space-y-6">
@@ -62,7 +74,8 @@ export function ExerciseLibraryPage() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search exercises..." aria-label="Search exercises"
+            placeholder="Search exercises..."
+            aria-label="Search exercises"
             className="pl-9"
           />
         </div>
@@ -104,6 +117,24 @@ export function ExerciseLibraryPage() {
         </Select>
       </Card>
 
+      <div className="flex flex-wrap items-center gap-4">
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={onlySaved} onChange={(e) => setOnlySaved(e.target.checked)} />
+          Favorites only
+        </label>
+        <Select
+          className="w-auto"
+          aria-label="Sort exercises"
+          value={sort}
+          onChange={(e) => setSort(e.target.value)}
+        >
+          <option value="catalog">Catalog order</option>
+          <option value="name">Name A-Z</option>
+          <option value="level">Difficulty</option>
+          <option value="favorite">Favorites first</option>
+        </Select>
+        {saveError && <p role="alert">Could not save favorites on this device.</p>}
+      </div>
       {filtered.length === 0 ? (
         <EmptyState
           icon={<Search className="h-5 w-5" />}
@@ -113,6 +144,7 @@ export function ExerciseLibraryPage() {
             <Button
               variant="secondary"
               onClick={() => {
+                setOnlySaved(false);
                 setSearch('');
                 setMuscleFilter('all');
                 setEquipmentFilter('all');
@@ -125,7 +157,24 @@ export function ExerciseLibraryPage() {
         />
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((ex) => <ExerciseCard key={ex.id} exercise={ex} />)}
+          {filtered.map((ex) => (
+            <ExerciseCard
+              key={ex.id}
+              exercise={ex}
+              favorite={favorites.includes(ex.id)}
+              toggleFavorite={() =>
+                setSaveError(
+                  !save((d) => {
+                    const ids = d.favorites ?? [];
+                    return {
+                      ...d,
+                      favorites: ids.includes(ex.id) ? ids.filter((id) => id !== ex.id) : [...ids, ex.id],
+                    };
+                  }),
+                )
+              }
+            />
+          ))}
         </div>
       )}
     </div>

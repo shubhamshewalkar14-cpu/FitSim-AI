@@ -36,7 +36,7 @@ test('workspace navigation adapts across desktop and mobile without losing prefe
   }
   await page.screenshot({ path: 'test-results/workspace-mobile-light.png', fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: 'Use dark theme' }).click();
-  for (const route of ['/workout-planner', '/progress', '/exercise-library', '/simulation/barbell-squat', '/live-trainer', '/muscle-explorer', '/ai-coach', '/profile', '/settings']) {
+  for (const route of ['/workout-planner', '/nutrition', '/progress', '/exercise-library', '/simulation/barbell-squat', '/live-trainer', '/muscle-explorer', '/ai-coach', '/profile', '/settings']) {
     await page.goto(route);
     await expect(page.locator('main h1')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `horizontal overflow at ${route}`).toBe(true);

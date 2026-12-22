@@ -33,3 +33,13 @@ it('reports tracking loss without fabricating repetitions', () => {
   expect(report.detectedReps).toBe(0); expect(report.missedReps).toBe(1);
   expect(report.trackedFrameFraction).toBe(0); expect(report.precision).toBeNull();
 });
+
+it('reports missing frames separately from warning false negatives',()=>{
+  const data=recording();
+  data.frames[0].expectedWarning=true;data.frames[0].landmarks=[];
+  data.frames[1].expectedWarning=false;
+  const w=evaluatePoseRecording(data).annotatedFrameWarnings;
+  expect(w.untracked).toBe(1);
+  expect(w.trueNegative+w.falsePositive).toBe(1);
+  expect(w.falseNegative).toBe(0);
+});

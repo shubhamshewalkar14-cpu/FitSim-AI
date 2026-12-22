@@ -57,6 +57,15 @@ function CURL_PHASES(...instructions: Parameters<typeof STANDARD_DYNAMIC_PHASES>
   return phases;
 }
 
+function LIFT_PHASES(...instructions: Parameters<typeof STANDARD_DYNAMIC_PHASES>): SimulationPhase[] {
+  const phases=STANDARD_DYNAMIC_PHASES(...instructions);
+  phases[1]={...phases[1],id:'concentric',label:'Effort',cue:'Move smoothly without using momentum.'};
+  phases[2]={...phases[2],label:'Pause',cue:'Stay in control at the turnaround.'};
+  phases[3]={...phases[3],id:'eccentric',label:'Return',cue:'Control the return to your starting position.'};
+  phases[4]={...phases[4],label:'Reset',cue:'Reset your posture for the next repetition.'};
+  return phases;
+}
+
 const UNSUPPORTED_POSE_RULE = (exerciseId: string): PoseLandmarkRule => ({
   exerciseId,
   supported: false,
@@ -316,14 +325,15 @@ export const EXERCISES: Exercise[] = [
     alternatives: ['push-up', 'bench-press'],
     animationAsset: {
       exerciseSlug: 'dumbbell-fly',
-      assetStatus: 'unavailable',
+      assetStatus: 'glb_ready',
+      glbModelPath: '/models/avatars/male_athlete.glb',
       glbClipName: 'DumbbellFly_Cycle',
       equipmentModel: 'dumbbells',
-      durationSeconds: 3.0,
+      durationSeconds: 4.4,
       defaultCameraPreset: 'front',
       targetMuscleMeshIds: ['chest', 'shoulders'],
       phases: STANDARD_DYNAMIC_PHASES(
-        'Start seated/braced with soft elbow bend and palms facing inward.',
+        'Lie back on the bench with soft elbow bend and palms facing inward.',
         'Arc arms wide with fixed soft elbow angle.',
         'Pause gently at chest-level stretch.',
         'Squeeze chest to arc weights back together.'
@@ -331,7 +341,7 @@ export const EXERCISES: Exercise[] = [
       jointDefinitions: [
         { id: 'shoulder_abd', label: 'Shoulder Arc', joints: ['hip', 'shoulder', 'elbow'], targetRangeDeg: [35, 92] },
       ],
-      anatomicalValidationNote: 'Written guidance only. No exercise-specific clip installed.',
+      anatomicalValidationNote: 'Illustrative skeletal motion. Not professionally reviewed.',
     },
     poseConfig: UNSUPPORTED_POSE_RULE('dumbbell-fly'),
   },
@@ -438,13 +448,14 @@ export const EXERCISES: Exercise[] = [
     alternatives: ['bicep-curl', 'bent-over-row'],
     animationAsset: {
       exerciseSlug: 'hammer-curl',
-      assetStatus: 'unavailable',
+      assetStatus: 'glb_ready',
+      glbModelPath: '/models/avatars/male_athlete.glb',
       glbClipName: 'HammerCurl_Cycle',
       equipmentModel: 'dumbbells',
-      durationSeconds: 2.6,
+      durationSeconds: 4,
       defaultCameraPreset: 'perspective',
       targetMuscleMeshIds: ['biceps', 'forearms'],
-      phases: STANDARD_DYNAMIC_PHASES(
+      phases: LIFT_PHASES(
         'Stand tall holding dumbbells with thumbs pointing forward.',
         'Curl with neutral wrists while upper arms remain quiet.',
         'Pause at top flexion near anterior deltoids.',
@@ -453,7 +464,7 @@ export const EXERCISES: Exercise[] = [
       jointDefinitions: [
         { id: 'elbow', label: 'Elbow Angle', joints: ['shoulder', 'elbow', 'wrist'], targetRangeDeg: [38, 168] },
       ],
-      anatomicalValidationNote: 'Written guidance only. No exercise-specific clip installed.',
+      anatomicalValidationNote: 'Illustrative skeletal motion. Not professionally reviewed.',
     },
     poseConfig: UNSUPPORTED_POSE_RULE('hammer-curl'),
   },
@@ -486,13 +497,14 @@ export const EXERCISES: Exercise[] = [
     alternatives: ['lateral-raise', 'push-up'],
     animationAsset: {
       exerciseSlug: 'shoulder-press',
-      assetStatus: 'unavailable',
+      assetStatus: 'glb_ready',
+      glbModelPath: '/models/avatars/male_athlete.glb',
       glbClipName: 'ShoulderPress_Cycle',
       equipmentModel: 'dumbbells',
-      durationSeconds: 2.8,
+      durationSeconds: 4,
       defaultCameraPreset: 'front',
       targetMuscleMeshIds: ['shoulders', 'triceps'],
-      phases: STANDARD_DYNAMIC_PHASES(
+      phases: LIFT_PHASES(
         'Hold dumbbells at shoulder level with stacked wrists and braced core.',
         'Press upward cleanly in the scapular plane.',
         'Stabilize overhead with ribs tucked down—avoid back arch.',
@@ -502,7 +514,7 @@ export const EXERCISES: Exercise[] = [
         { id: 'elbow', label: 'Elbow Extension', joints: ['shoulder', 'elbow', 'wrist'], targetRangeDeg: [76, 170] },
         { id: 'shoulder_flex', label: 'Shoulder Elevation', joints: ['hip', 'shoulder', 'elbow'], targetRangeDeg: [55, 168] },
       ],
-      anatomicalValidationNote: 'Written guidance only. No exercise-specific clip installed.',
+      anatomicalValidationNote: 'Illustrative skeletal motion. Not professionally reviewed.',
     },
     poseConfig: {
       exerciseId: 'shoulder-press',
@@ -560,13 +572,14 @@ export const EXERCISES: Exercise[] = [
     alternatives: ['shoulder-press'],
     animationAsset: {
       exerciseSlug: 'lateral-raise',
-      assetStatus: 'unavailable',
+      assetStatus: 'glb_ready',
+      glbModelPath: '/models/avatars/male_athlete.glb',
       glbClipName: 'LateralRaise_Cycle',
       equipmentModel: 'dumbbells',
-      durationSeconds: 2.6,
+      durationSeconds: 4,
       defaultCameraPreset: 'front',
       targetMuscleMeshIds: ['shoulders'],
-      phases: STANDARD_DYNAMIC_PHASES(
+      phases: LIFT_PHASES(
         'Stand tall with light dumbbells resting slightly ahead of hips.',
         'Sweep elbows outward to shoulder height with relaxed traps.',
         'Hold briefly at horizontal abduction.',
@@ -575,7 +588,7 @@ export const EXERCISES: Exercise[] = [
       jointDefinitions: [
         { id: 'abduction', label: 'Shoulder Abduction', joints: ['hip', 'shoulder', 'elbow'], targetRangeDeg: [18, 92] },
       ],
-      anatomicalValidationNote: 'Written guidance only. No exercise-specific clip installed.',
+      anatomicalValidationNote: 'Illustrative skeletal motion. Not professionally reviewed.',
     },
     poseConfig: UNSUPPORTED_POSE_RULE('lateral-raise'),
   },
@@ -608,13 +621,14 @@ export const EXERCISES: Exercise[] = [
     alternatives: ['pull-up', 'bent-over-row'],
     animationAsset: {
       exerciseSlug: 'lat-pulldown',
-      assetStatus: 'unavailable',
+      assetStatus: 'glb_ready',
+      glbModelPath: '/models/avatars/male_athlete.glb',
       glbClipName: 'LatPulldown_Cycle',
       equipmentModel: 'cable_stack',
-      durationSeconds: 2.9,
+      durationSeconds: 4,
       defaultCameraPreset: 'perspective',
       targetMuscleMeshIds: ['back', 'biceps'],
-      phases: STANDARD_DYNAMIC_PHASES(
+      phases: LIFT_PHASES(
         'Arms extended overhead gripping pulldown bar with torso upright.',
         'Depress scapulae and drive elbows down toward ribcage.',
         'Squeeze lats with bar near upper collarbone.',
@@ -623,7 +637,7 @@ export const EXERCISES: Exercise[] = [
       jointDefinitions: [
         { id: 'elbow', label: 'Elbow Angle', joints: ['shoulder', 'elbow', 'wrist'], targetRangeDeg: [65, 170] },
       ],
-      anatomicalValidationNote: 'Written guidance only. No exercise-specific clip installed.',
+      anatomicalValidationNote: 'Illustrative skeletal motion. Not professionally reviewed.',
     },
     poseConfig: UNSUPPORTED_POSE_RULE('lat-pulldown'),
   },
@@ -656,13 +670,14 @@ export const EXERCISES: Exercise[] = [
     alternatives: ['lat-pulldown', 'pull-up'],
     animationAsset: {
       exerciseSlug: 'bent-over-row',
-      assetStatus: 'unavailable',
+      assetStatus: 'glb_ready',
+      glbModelPath: '/models/avatars/male_athlete.glb',
       glbClipName: 'BentOverRow_Cycle',
       equipmentModel: 'barbell',
-      durationSeconds: 2.8,
+      durationSeconds: 4,
       defaultCameraPreset: 'side',
       targetMuscleMeshIds: ['back', 'biceps', 'hamstrings'],
-      phases: STANDARD_DYNAMIC_PHASES(
+      phases: LIFT_PHASES(
         'Hold hinged torso posture with neutral spine and arms extended.',
         'Row barbell toward lower ribs by driving elbows back.',
         'Pause briefly squeezing shoulder blades together.',
@@ -672,7 +687,7 @@ export const EXERCISES: Exercise[] = [
         { id: 'hip', label: 'Torso Hinge', joints: ['shoulder', 'hip', 'knee'], targetRangeDeg: [95, 120] },
         { id: 'elbow', label: 'Row Elbow Angle', joints: ['shoulder', 'elbow', 'wrist'], targetRangeDeg: [68, 170] },
       ],
-      anatomicalValidationNote: 'Written guidance only. No exercise-specific clip installed.',
+      anatomicalValidationNote: 'Illustrative skeletal motion. Not professionally reviewed.',
     },
     poseConfig: UNSUPPORTED_POSE_RULE('bent-over-row'),
   },
@@ -705,13 +720,14 @@ export const EXERCISES: Exercise[] = [
     alternatives: ['lat-pulldown', 'bent-over-row'],
     animationAsset: {
       exerciseSlug: 'pull-up',
-      assetStatus: 'unavailable',
+      assetStatus: 'glb_ready',
+      glbModelPath: '/models/avatars/male_athlete.glb',
       glbClipName: 'PullUp_Cycle',
       equipmentModel: 'pullup_rig',
-      durationSeconds: 3.0,
+      durationSeconds: 4.4,
       defaultCameraPreset: 'perspective',
       targetMuscleMeshIds: ['back', 'biceps', 'forearms'],
-      phases: STANDARD_DYNAMIC_PHASES(
+      phases: LIFT_PHASES(
         'Hang braced beneath pull-up bar with active shoulders.',
         'Drive elbows down to elevate chest toward the bar.',
         'Hold briefly with chin clear of bar height.',
@@ -720,7 +736,7 @@ export const EXERCISES: Exercise[] = [
       jointDefinitions: [
         { id: 'elbow', label: 'Elbow Angle', joints: ['shoulder', 'elbow', 'wrist'], targetRangeDeg: [55, 172] },
       ],
-      anatomicalValidationNote: 'Written guidance only. No exercise-specific clip installed.',
+      anatomicalValidationNote: 'Illustrative skeletal motion. Not professionally reviewed.',
     },
     poseConfig: UNSUPPORTED_POSE_RULE('pull-up'),
   },
@@ -752,13 +768,14 @@ export const EXERCISES: Exercise[] = [
     alternatives: ['overhead-triceps-extension', 'push-up'],
     animationAsset: {
       exerciseSlug: 'triceps-pushdown',
-      assetStatus: 'unavailable',
+      assetStatus: 'glb_ready',
+      glbModelPath: '/models/avatars/male_athlete.glb',
       glbClipName: 'TricepsPushdown_Cycle',
       equipmentModel: 'cable_stack',
-      durationSeconds: 2.4,
+      durationSeconds: 3.6,
       defaultCameraPreset: 'side',
       targetMuscleMeshIds: ['triceps'],
-      phases: STANDARD_DYNAMIC_PHASES(
+      phases: LIFT_PHASES(
         'Anchor elbows beside torso gripping cable handle near chest height.',
         'Extend forearms smoothly downward to lockout.',
         'Squeeze triceps at full extension.',
@@ -767,7 +784,7 @@ export const EXERCISES: Exercise[] = [
       jointDefinitions: [
         { id: 'elbow', label: 'Elbow Extension', joints: ['shoulder', 'elbow', 'wrist'], targetRangeDeg: [70, 172] },
       ],
-      anatomicalValidationNote: 'Written guidance only. No exercise-specific clip installed.',
+      anatomicalValidationNote: 'Illustrative skeletal motion. Not professionally reviewed.',
     },
     poseConfig: UNSUPPORTED_POSE_RULE('triceps-pushdown'),
   },
@@ -785,9 +802,9 @@ export const EXERCISES: Exercise[] = [
     isUnilateral: false,
     isBodyweight: false,
     instructions: [
-      'Stand or sit tall holding a dumbbell overhead with both hands cupping the top plate.',
+      'Stand tall with a dumbbell in each hand overhead, palms facing inward.',
       'Keep upper arms pointing nearly vertical and elbows pointing forward rather than flaring wide.',
-      'Lower the dumbbell smoothly behind your head by flexing the elbows.',
+      'Lower both dumbbells smoothly behind your head by flexing the elbows.',
       'Extend back overhead to full triceps contraction without arching your lower back.',
     ],
     commonMistakes: [
@@ -799,14 +816,15 @@ export const EXERCISES: Exercise[] = [
     alternatives: ['triceps-pushdown', 'bench-press'],
     animationAsset: {
       exerciseSlug: 'overhead-triceps-extension',
-      assetStatus: 'unavailable',
+      assetStatus: 'glb_ready',
+      glbModelPath: '/models/avatars/male_athlete.glb',
       glbClipName: 'OverheadTriceps_Cycle',
       equipmentModel: 'dumbbells',
-      durationSeconds: 2.8,
+      durationSeconds: 4,
       defaultCameraPreset: 'side',
       targetMuscleMeshIds: ['triceps'],
       phases: STANDARD_DYNAMIC_PHASES(
-        'Hold dumbbell overhead with upper arms steady and ribs tucked.',
+        'Hold two dumbbells overhead with upper arms steady and ribs tucked.',
         'Flex elbows to lower weight smoothly behind head.',
         'Feel controlled long-head triceps stretch.',
         'Extend elbows back to overhead lockout.'
@@ -814,7 +832,7 @@ export const EXERCISES: Exercise[] = [
       jointDefinitions: [
         { id: 'elbow', label: 'Elbow Angle', joints: ['shoulder', 'elbow', 'wrist'], targetRangeDeg: [48, 170] },
       ],
-      anatomicalValidationNote: 'Written guidance only. No exercise-specific clip installed.',
+      anatomicalValidationNote: 'Illustrative skeletal motion. Not professionally reviewed.',
     },
     poseConfig: UNSUPPORTED_POSE_RULE('overhead-triceps-extension'),
   },
@@ -847,10 +865,11 @@ export const EXERCISES: Exercise[] = [
     alternatives: ['barbell-squat', 'leg-press'],
     animationAsset: {
       exerciseSlug: 'lunges',
-      assetStatus: 'unavailable',
+      assetStatus: 'glb_ready',
+      glbModelPath: '/models/avatars/male_athlete.glb',
       glbClipName: 'Lunges_Cycle',
       equipmentModel: 'none',
-      durationSeconds: 3.0,
+      durationSeconds: 4.8,
       defaultCameraPreset: 'side',
       targetMuscleMeshIds: ['quadriceps', 'glutes', 'hamstrings'],
       phases: STANDARD_DYNAMIC_PHASES(
@@ -862,7 +881,7 @@ export const EXERCISES: Exercise[] = [
       jointDefinitions: [
         { id: 'front_knee', label: 'Lead Knee Angle', joints: ['hip', 'knee', 'ankle'], targetRangeDeg: [88, 172] },
       ],
-      anatomicalValidationNote: 'Written guidance only. No exercise-specific clip installed.',
+      anatomicalValidationNote: 'Illustrative skeletal motion. Not professionally reviewed.',
     },
     poseConfig: {
       exerciseId: 'lunges',
@@ -919,10 +938,11 @@ export const EXERCISES: Exercise[] = [
     alternatives: ['barbell-squat', 'lunges'],
     animationAsset: {
       exerciseSlug: 'leg-press',
-      assetStatus: 'unavailable',
+      assetStatus: 'glb_ready',
+      glbModelPath: '/models/avatars/male_athlete.glb',
       glbClipName: 'LegPress_Cycle',
       equipmentModel: 'leg_press_sled',
-      durationSeconds: 3.0,
+      durationSeconds: 4.4,
       defaultCameraPreset: 'side',
       targetMuscleMeshIds: ['quadriceps', 'glutes'],
       phases: STANDARD_DYNAMIC_PHASES(
@@ -934,7 +954,7 @@ export const EXERCISES: Exercise[] = [
       jointDefinitions: [
         { id: 'knee', label: 'Knee Angle', joints: ['hip', 'knee', 'ankle'], targetRangeDeg: [82, 168] },
       ],
-      anatomicalValidationNote: 'Written guidance only. No exercise-specific clip installed.',
+      anatomicalValidationNote: 'Illustrative skeletal motion. Not professionally reviewed.',
     },
     poseConfig: UNSUPPORTED_POSE_RULE('leg-press'),
   },
@@ -967,10 +987,11 @@ export const EXERCISES: Exercise[] = [
     alternatives: ['lunges', 'barbell-squat'],
     animationAsset: {
       exerciseSlug: 'romanian-deadlift',
-      assetStatus: 'unavailable',
+      assetStatus: 'glb_ready',
+      glbModelPath: '/models/avatars/male_athlete.glb',
       glbClipName: 'RDL_Cycle',
       equipmentModel: 'barbell',
-      durationSeconds: 3.1,
+      durationSeconds: 4.6,
       defaultCameraPreset: 'side',
       targetMuscleMeshIds: ['hamstrings', 'glutes', 'back'],
       phases: STANDARD_DYNAMIC_PHASES(
@@ -982,7 +1003,7 @@ export const EXERCISES: Exercise[] = [
       jointDefinitions: [
         { id: 'hip', label: 'Hip Hinge', joints: ['shoulder', 'hip', 'knee'], targetRangeDeg: [76, 174] },
       ],
-      anatomicalValidationNote: 'Written guidance only. No exercise-specific clip installed.',
+      anatomicalValidationNote: 'Illustrative skeletal motion. Not professionally reviewed.',
     },
     poseConfig: UNSUPPORTED_POSE_RULE('romanian-deadlift'),
   },
@@ -1060,13 +1081,14 @@ export const EXERCISES: Exercise[] = [
     alternatives: ['plank', 'leg-raises'],
     animationAsset: {
       exerciseSlug: 'crunches',
-      assetStatus: 'unavailable',
+      assetStatus: 'glb_ready',
+      glbModelPath: '/models/avatars/male_athlete.glb',
       glbClipName: 'Crunches_Cycle',
       equipmentModel: 'none',
-      durationSeconds: 2.5,
+      durationSeconds: 3.6,
       defaultCameraPreset: 'side',
       targetMuscleMeshIds: ['abdominals'],
-      phases: STANDARD_DYNAMIC_PHASES(
+      phases: LIFT_PHASES(
         'Lie supine with knees bent and fingertips light near temples.',
         'Curl upper torso smoothly upward by flexing ribcage toward hips.',
         'Hold peak abdominal contraction with shoulder blades clear of floor.',
@@ -1075,7 +1097,7 @@ export const EXERCISES: Exercise[] = [
       jointDefinitions: [
         { id: 'trunk', label: 'Trunk Flexion', joints: ['shoulder', 'hip', 'knee'], targetRangeDeg: [78, 128] },
       ],
-      anatomicalValidationNote: 'Written guidance only. No exercise-specific clip installed.',
+      anatomicalValidationNote: 'Illustrative skeletal motion. Not professionally reviewed.',
     },
     poseConfig: UNSUPPORTED_POSE_RULE('crunches'),
   },
@@ -1107,13 +1129,14 @@ export const EXERCISES: Exercise[] = [
     alternatives: ['plank', 'crunches'],
     animationAsset: {
       exerciseSlug: 'leg-raises',
-      assetStatus: 'unavailable',
+      assetStatus: 'glb_ready',
+      glbModelPath: '/models/avatars/male_athlete.glb',
       glbClipName: 'LegRaises_Cycle',
       equipmentModel: 'none',
-      durationSeconds: 2.8,
+      durationSeconds: 4,
       defaultCameraPreset: 'side',
       targetMuscleMeshIds: ['abdominals', 'quadriceps'],
-      phases: STANDARD_DYNAMIC_PHASES(
+      phases: LIFT_PHASES(
         'Lie flat with braced core and legs hovering slightly above floor.',
         'Raise legs smoothly together toward 90 degrees.',
         'Pause at vertical with pelvis stable.',
@@ -1122,7 +1145,7 @@ export const EXERCISES: Exercise[] = [
       jointDefinitions: [
         { id: 'hip', label: 'Hip Flexion', joints: ['shoulder', 'hip', 'ankle'], targetRangeDeg: [90, 174] },
       ],
-      anatomicalValidationNote: 'Written guidance only. No exercise-specific clip installed.',
+      anatomicalValidationNote: 'Illustrative skeletal motion. Not professionally reviewed.',
     },
     poseConfig: UNSUPPORTED_POSE_RULE('leg-raises'),
   },
@@ -1132,4 +1155,14 @@ export const EXERCISE_MAP = Object.fromEntries(
   EXERCISES.map((ex) => [ex.id, ex])
 ) as Record<string, Exercise>;
 
-export const LIVE_TRAINER_SUPPORTED_EXERCISES = EXERCISES.filter((ex) => ex.poseConfig.supported);
+// Camera only: no corresponding strength plan or 3D clip.
+export const jumpingJackRule: PoseLandmarkRule = {
+  exerciseId:'jumping-jack',supported:true,recommendedCameraView:'front',requiredLandmarks:[11,12,15,16,23,24,27,28],
+  confidenceThreshold:.7,minPhaseDurationMs:95,smoothingAlpha:.5,primaryJointLabel:'Mean arm elevation',
+  angleThresholds:{startMin:0,startMax:35,eccentricTrigger:45,bottomPeak:130,concentricTrigger:115,completionThreshold:35},
+  cues:{lowConfidence:'Face the camera with both hands and feet visible.',startingPosition:'Start with arms down and feet together.',
+    shallowDepth:'Open both arms and feet together.',fastTempo:'Slow the movement.',goodRep:'Cycle counted.',
+    formWarning:'Bring arms down as the feet return together.'}
+};
+export const LIVE_TRAINER_SUPPORTED_EXERCISES = [...EXERCISES.filter(ex=>ex.poseConfig.supported),
+  {id:'jumping-jack',name:'Jumping Jack',poseConfig:jumpingJackRule}];

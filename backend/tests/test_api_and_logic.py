@@ -230,19 +230,23 @@ def test_idempotent_workout_retries():
     headers = make_bearer(uuid.uuid4())
     sid, set_id = str(uuid.uuid4()), str(uuid.uuid4())
     with TestClient(app) as client:
-        payload = {'id': sid, 'title': 'Retry test'}
+        payload = {'id': sid, 'title': 'Retry test', 'started_at':'2026-01-02T05:30:00+05:30'}
         for _ in range(2):
             assert client.post('/api/v1/workout-sessions', json=payload, headers=headers).status_code == 201
-        data = {'id': set_id, 'exercise_slug': 'barbell-squat', 'set_number': 1, 'reps': 5, 'weight_kg': 40}
+        data = {'id': set_id, 'completed_at':'2026-01-02T00:02:10Z', 'exercise_slug': 'barbell-squat', 'set_number': 1, 'reps': 5, 'weight_kg': 40}
         for _ in range(2):
             response = client.post(f'/api/v1/workout-sessions/{sid}/sets', json=data, headers=headers)
             assert response.status_code == 201
             assert response.json()['total_volume_kg'] == 200
         assert client.post(f'/api/v1/workout-sessions/{sid}/sets', json={**data, 'reps': 6}, headers=headers).status_code == 409
         for _ in range(2):
-            assert client.post(f'/api/v1/workout-sessions/{sid}/complete', json={'duration_seconds': 200}, headers=headers).status_code == 200
+            assert client.post(f'/api/v1/workout-sessions/{sid}/complete', json={'duration_seconds': 200,'completed_at':'2026-01-02T00:03:20Z'}, headers=headers).status_code == 200
         history = client.get('/api/v1/workout-sessions', headers=headers).json()
         assert len(history) == 1 and len(history[0]['sets']) == 1
+        assert history[0]['started_at']=='2026-01-02T00:00:00+00:00'
+        assert history[0]['completed_at']=='2026-01-02T00:03:20+00:00'
+        assert history[0]['sets'][0]['completed_at']=='2026-01-02T00:02:10+00:00'
+        assert client.post('/api/v1/workout-sessions',json={'title':'bad','started_at':'2099-01-01T00:00:00Z'},headers=headers).status_code==422
 
 
 def test_delete_owned_data_preserves_other_accounts():
@@ -349,9 +353,11 @@ def test_shared_recommendation_contract():
     with TestClient(app) as client:
         catalog = client.get('/api/v1/exercises').json()['items']
     for fixture in cases:
-        plan = build_deterministic_plan(exercises_catalog=catalog, goal='general_fitness', experience_level='beginner',
+        plan = build_deterministic_plan(exercises_catalog=catalog, goal=fixture.get('goal','general_fitness'), experience_level='beginner',
             available_equipment=fixture['equipment'], preferred_days=['Mon'], session_duration_minutes=45,
             exercise_preferences=[], physical_limitations=fixture['limitations'], split_type='custom', custom_exercise_slugs=fixture['custom'])
+        if 'targets' in fixture:
+            assert [e['target_reps'] for e in plan['days'][0]['exercises']] == fixture['targets']
         assert [e['exercise_slug'] for e in plan['days'][0]['exercises']] == fixture['expected'], fixture['name']
 
 
@@ -420,3 +426,76 @@ def test_production_requires_migrations(monkeypatch):
     with pytest.raises(RuntimeError, match='migrations are required'):
         with TestClient(app):
             pass
+
+
+def test_journal_retry_isolation_and_removal():
+    a, b = make_bearer(uuid.uuid4()), make_bearer(uuid.uuid4())
+    path = "/api/v1/journal"
+    entry = {"id": str(uuid.uuid4()), "day": "2026-01-01", "kind": "water", "amount": 200, "name": "Water", "kcal": 0, "protein": 0}
+    with TestClient(app) as client:
+        assert client.post(path, headers=a, json={**entry, "kcal": 2}).status_code == 422
+        for _ in range(2):
+            assert client.post(path, headers=a, json=entry).status_code == 200
+        assert len(client.get(path, headers=a).json()) == 1
+        assert client.get(path, headers=b).json() == []
+        assert client.post(path, headers=b, json=entry).status_code == 409
+        assert client.delete(path+"/"+entry["id"], headers=b).status_code == 404
+        for _ in range(2):
+            assert client.delete(path+"/"+entry["id"], headers=a).json()["deleted"]
+        assert client.post(path, headers=a, json=entry).json()["deleted"]
+        assert client.delete("/api/v1/profile", headers=a).is_success
+        assert client.get(path, headers=a).json() == []
+
+
+def test_catalog_upgrade_is_explicit_and_idempotent():
+    from app.db.models import Exercise
+    from app.db.upgrade_catalog import upgrade
+    from app.db.session import SessionLocal
+    with TestClient(app), SessionLocal() as db:
+        row = db.query(Exercise).filter_by(slug="push-up").one().animation
+        assert row.asset_status == "glb_ready"
+        row.asset_status = "procedural_demo"
+        row.glb_model_path = "/assets/models/push_up.glb"
+        db.commit()
+        assert upgrade(db) == ["push-up"]
+        assert row.asset_status == "procedural_demo"
+        assert upgrade(db, True) == ["push-up"]
+        assert upgrade(db) == []
+
+
+def test_readiness_and_request_id():
+    with TestClient(app) as client:
+        response = client.get('/api/v1/ready')
+        assert response.json() == {'status':'ready'}
+        assert len(response.headers['X-Request-ID']) == 32
+
+
+def test_rotating_public_key_set_refetches_unknown_key(monkeypatch):
+    """Exercise the JWT client's public-key cache without contacting a real tenant."""
+    import json
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from app.core import security
+    from app.core.config import Settings
+    settings = Settings(supabase_url='https://rotation.example', supabase_jwt_secret='')
+    keys = [ec.generate_private_key(ec.SECP256R1()) for _ in range(2)]
+    uid = uuid.uuid4()
+    claims = {'sub':str(uid), 'aud':'authenticated', 'exp':int(time.time())+120,
+              'iss':'https://rotation.example/auth/v1'}
+    jwks = security._jwks_client(settings.supabase_url)
+    public = [{'kid':str(i), 'alg':'ES256', 'use':'sig',
+               **json.loads(jwt.algorithms.ECAlgorithm.to_jwk(k.public_key()))} for i,k in enumerate(keys)]
+    calls = []
+    def fetch(*args, **kwargs):
+        idx = min(len(calls),1)
+        calls.append(idx)
+        result = {'keys':[public[idx]]}
+        jwks.jwk_set_cache.put(result)
+        return result
+    monkeypatch.setattr(jwks, 'fetch_data', fetch)
+    try:
+        for idx in (0,0,1):
+            token = jwt.encode(claims,keys[idx],algorithm='ES256',headers={'kid':str(idx)})
+            assert security.verify_supabase_jwt('Bearer '+token,None,settings)==uid
+        assert calls == [0,1]
+    finally:
+        security._jwks_client.cache_clear()

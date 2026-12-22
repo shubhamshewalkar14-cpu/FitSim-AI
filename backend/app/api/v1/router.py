@@ -4,7 +4,6 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import text
 from app.core.config import Settings, get_settings
 from app.core.security import check_rate_limit, rate_limit_dependency, verify_supabase_jwt
 from app.db.models import (
@@ -17,7 +16,6 @@ from app.db.models import (
     PersonalRecord,
     PoseSessionSummary,
     Profile,
-    UserPreference,
     WorkoutDay,
     WorkoutPlan,
     WorkoutPlanExercise,
@@ -26,6 +24,9 @@ from app.db.models import (
 )
 from app.db.seed import seed_database
 from app.db.session import get_db
+from app.api.v1 import journal, workouts
+from app.api.v1.dependencies import _ensure_profile, _serialize_sqlite_write, _utc
+from app.db.models import JournalEntry
 from app.schemas.fitness import (
     BodyMeasurementCreateRequest,
     CoachChatRequest,
@@ -36,9 +37,6 @@ from app.schemas.fitness import (
     PoseSummaryCreateRequest,
     ProfileResponse,
     ProfileUpdate,
-    SessionCompleteRequest,
-    SessionCreateRequest,
-    SetCreateRequest,
 )
 from app.services.coach import generate_coach_reply
 from app.services.recommendation import build_deterministic_plan, _equipment_matches, _is_safe_for_limitations
@@ -46,55 +44,8 @@ from app.services.recommendation import build_deterministic_plan, _equipment_mat
 router = APIRouter(dependencies=[Depends(rate_limit_dependency)])
 
 
-def _serialize_sqlite_write(db: Session):
-    # Acquire SQLite's write reservation before read/modify/write and retry checks.
-    # PostgreSQL uses row locking below; this does not change its transactions.
-    if db.get_bind().dialect.name == 'sqlite':
-        db.execute(text('BEGIN IMMEDIATE'))
-
-
-def _ensure_profile(db: Session, user_id: uuid.UUID) -> Profile:
-    profile = (
-        db.query(Profile)
-        .options(joinedload(Profile.preferences))
-        .filter(Profile.id == user_id)
-        .first()
-    )
-    if profile:
-        if not profile.preferences:
-            pref = UserPreference(
-                user_id=profile.id,
-                available_equipment=["bodyweight", "dumbbell"],
-                preferred_days=["Mon", "Wed", "Fri"],
-                session_duration_minutes=45,
-                exercise_preferences=[],
-                physical_limitations="",
-            )
-            db.add(pref)
-            db.commit()
-            db.refresh(profile)
-        return profile
-
-    profile = Profile(
-        id=user_id,
-        email=f"user-{str(user_id)[:8]}@fitsim.local",
-        full_name="FitSim Athlete",
-    )
-    db.add(profile)
-    db.flush()
-    db.add(
-        UserPreference(
-            user_id=profile.id,
-            available_equipment=["bodyweight", "dumbbell"],
-            preferred_days=["Mon", "Wed", "Fri"],
-            session_duration_minutes=45,
-            exercise_preferences=[],
-            physical_limitations="",
-        )
-    )
-    db.commit()
-    db.refresh(profile)
-    return profile
+router.include_router(journal.router)
+router.include_router(workouts.router)
 
 
 def _serialize_exercise(ex: Exercise) -> Dict[str, Any]:
@@ -133,7 +84,7 @@ def _serialize_plan(plan: WorkoutPlan) -> Dict[str, Any]:
         "rationale": plan.rationale,
         "progression_rule": plan.progression_rule,
         "is_active": plan.is_active,
-        "created_at": plan.created_at.isoformat(),
+        "created_at": _utc(plan.created_at),
         "days": [
             {
                 "id": str(d.id),
@@ -163,6 +114,18 @@ def _serialize_plan(plan: WorkoutPlan) -> Dict[str, Any]:
             for d in sorted_days
         ],
     }
+
+
+@router.get("/ready")
+def readiness(db: Session = Depends(get_db)):
+    from sqlalchemy.exc import SQLAlchemyError
+    try:
+        db.query(JournalEntry.id).limit(1).all()
+        if not db.query(Exercise.id).first():
+            raise HTTPException(503, "Catalog not ready")
+    except SQLAlchemyError as exc:
+        raise HTTPException(503, "Database unavailable") from exc
+    return {"status": "ready"}
 
 
 @router.get("/health")
@@ -275,6 +238,7 @@ def export_user_data(
     )
     prs = db.query(PersonalRecord).filter(PersonalRecord.user_id == user_id).all()
     return {
+        "journal": [journal.serialize(row) for row in db.query(JournalEntry).filter_by(user_id=user_id)],
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "profile": {
             "id": str(profile.id),
@@ -295,8 +259,8 @@ def export_user_data(
                 "id": str(s.id),
                 "title": s.title,
                 "status": s.status,
-                "started_at": s.started_at.isoformat(),
-                "completed_at": s.completed_at.isoformat() if s.completed_at else None,
+                "started_at": _utc(s.started_at),
+                "completed_at": _utc(s.completed_at) if s.completed_at else None,
                 "duration_seconds": s.duration_seconds,
                 "total_volume_kg": s.total_volume_kg,
                 "sets": [
@@ -304,8 +268,11 @@ def export_user_data(
                         "exercise_slug": st.exercise_slug,
                         "set_number": st.set_number,
                         "reps": st.reps,
-                    "duration_seconds": st.duration_seconds,
-                    "completed_at": st.completed_at.isoformat(),
+                        "id": str(st.id),
+                        "rpe": st.rpe,
+                        "tracking_source": st.tracking_source,
+                        "duration_seconds": st.duration_seconds,
+                        "completed_at": _utc(st.completed_at),
                         "weight_kg": st.weight_kg,
                     }
                     for st in s.sets
@@ -320,12 +287,12 @@ def export_user_data(
                 "total_reps": ps.total_reps,
                 "valid_reps": ps.valid_reps,
                 "average_confidence": ps.average_confidence,
-                "created_at": ps.created_at.isoformat(),
+                "created_at": _utc(ps.created_at),
             }
             for ps in pose_summaries
         ],
         "body_measurements": [
-            {"weight_kg": m.weight_kg, "recorded_at": m.recorded_at.isoformat(), "notes": m.notes}
+            {"weight_kg": m.weight_kg, "recorded_at": _utc(m.recorded_at), "notes": m.notes}
             for m in measurements
         ],
         "personal_records": [
@@ -350,7 +317,7 @@ def delete_user_data(
         for row in db.query(model).filter(model.user_id == user_id).all():
             db.delete(row)
     db.flush()
-    for model in (WorkoutSet, PoseSessionSummary, PersonalRecord, BodyMeasurement):
+    for model in (JournalEntry, WorkoutSet, PoseSessionSummary, PersonalRecord, BodyMeasurement):
         db.query(model).filter(model.user_id == user_id).delete(synchronize_session=False)
     db.flush()
     profile = db.query(Profile).filter(Profile.id == user_id).first()
@@ -657,237 +624,6 @@ def delete_workout_plan(
     return {"deleted": True}
 
 
-@router.post("/workout-sessions", status_code=status.HTTP_201_CREATED)
-def create_workout_session(
-    payload: SessionCreateRequest,
-    user_id: uuid.UUID = Depends(verify_supabase_jwt),
-    db: Session = Depends(get_db),
-):
-    _serialize_sqlite_write(db)
-    _ensure_profile(db, user_id)
-    if payload.plan_id:
-        plan = db.query(WorkoutPlan).filter(WorkoutPlan.id == payload.plan_id, WorkoutPlan.user_id == user_id).first()
-        if not plan:
-            raise HTTPException(status_code=404, detail="Workout plan not found.")
-    if payload.day_id:
-        day = db.query(WorkoutDay).join(WorkoutPlan).filter(WorkoutDay.id == payload.day_id, WorkoutPlan.user_id == user_id).first()
-        if not day or day.plan_id != payload.plan_id:
-            raise HTTPException(status_code=422, detail="Day must belong to the selected plan.")
-    existing = db.get(WorkoutSession, payload.id) if payload.id else None
-    if existing:
-        if (existing.user_id != user_id or existing.title != payload.title
-                or existing.plan_id != payload.plan_id or existing.day_id != payload.day_id):
-            raise HTTPException(status_code=409, detail="Session identifier conflict.")
-        return {"id": str(existing.id), "title": existing.title, "status": existing.status, "started_at": existing.started_at.isoformat()}
-    session = WorkoutSession(
-        id=payload.id or uuid.uuid4(),
-        user_id=user_id,
-        plan_id=payload.plan_id,
-        day_id=payload.day_id,
-        title=payload.title,
-        status="in_progress",
-    )
-    db.add(session)
-    db.commit()
-    db.refresh(session)
-    return {
-        "id": str(session.id),
-        "title": session.title,
-        "status": session.status,
-        "started_at": session.started_at.isoformat(),
-    }
-
-
-@router.get("/workout-sessions")
-def list_workout_sessions(
-    limit: int = Query(default=25, ge=1, le=100),
-    offset: int = Query(default=0, ge=0),
-    user_id: uuid.UUID = Depends(verify_supabase_jwt),
-    db: Session = Depends(get_db),
-):
-    sessions = (
-        db.query(WorkoutSession)
-        .options(joinedload(WorkoutSession.sets))
-        .filter(WorkoutSession.user_id == user_id)
-        .order_by(WorkoutSession.started_at.desc())
-        .offset(offset)
-        .limit(limit)
-        .all()
-    )
-    return [
-        {
-            "id": str(s.id),
-            "plan_id": str(s.plan_id) if s.plan_id else None,
-            "day_id": str(s.day_id) if s.day_id else None,
-            "notes": s.notes,
-            "title": s.title,
-            "status": s.status,
-            "started_at": s.started_at.isoformat(),
-            "completed_at": s.completed_at.isoformat() if s.completed_at else None,
-            "duration_seconds": s.duration_seconds,
-            "perceived_difficulty": s.perceived_difficulty,
-            "total_volume_kg": s.total_volume_kg,
-            "sets": [
-                {
-                    "id": str(st.id),
-                    "exercise_slug": st.exercise_slug,
-                    "set_number": st.set_number,
-                    "reps": st.reps,
-                    "duration_seconds": st.duration_seconds,
-                    "completed_at": st.completed_at.isoformat(),
-                    "weight_kg": st.weight_kg,
-                    "tracking_source": st.tracking_source,
-                }
-                for st in s.sets
-            ],
-        }
-        for s in sessions
-    ]
-
-
-@router.post("/workout-sessions/{session_id}/sets", status_code=status.HTTP_201_CREATED)
-def log_session_set(
-    session_id: uuid.UUID,
-    payload: SetCreateRequest,
-    user_id: uuid.UUID = Depends(verify_supabase_jwt),
-    db: Session = Depends(get_db),
-):
-    _serialize_sqlite_write(db)
-    # Serialize this account's PR decisions on PostgreSQL.
-    db.query(Profile).filter(Profile.id == user_id).with_for_update().first()
-    session = (
-        db.query(WorkoutSession)
-        .filter(WorkoutSession.id == session_id, WorkoutSession.user_id == user_id)
-        .first()
-    )
-    if not session:
-        raise HTTPException(status_code=404, detail="Workout session not found.")
-
-    existing_set = db.get(WorkoutSet, payload.id) if payload.id else None
-    if existing_set:
-        if (existing_set.user_id != user_id or existing_set.session_id != session_id
-                or existing_set.exercise_slug != payload.exercise_slug
-                or existing_set.reps != payload.reps or existing_set.weight_kg != payload.weight_kg
-                or existing_set.set_number != payload.set_number
-                or existing_set.duration_seconds != payload.duration_seconds
-                or existing_set.rpe != payload.rpe or existing_set.tracking_source != payload.tracking_source):
-            raise HTTPException(status_code=409, detail="Set identifier conflict.")
-        return {"id": str(existing_set.id), "total_volume_kg": session.total_volume_kg}
-    if session.status in ("completed", "abandoned"):
-        raise HTTPException(status_code=409, detail="Cannot append to a finished workout.")
-    if not db.query(Exercise).filter(Exercise.slug == payload.exercise_slug).first():
-        raise HTTPException(status_code=422, detail="Unknown exercise.")
-    w_set = WorkoutSet(
-        id=payload.id or uuid.uuid4(),
-        session_id=session.id,
-        user_id=user_id,
-        exercise_slug=payload.exercise_slug,
-        set_number=payload.set_number,
-        reps=payload.reps,
-        duration_seconds=payload.duration_seconds,
-        weight_kg=payload.weight_kg,
-        rpe=payload.rpe,
-        tracking_source=payload.tracking_source,
-    )
-    db.add(w_set)
-    # Atomic SQL increment, and acquire the write lock before reading PR state.
-    db.query(WorkoutSession).filter(WorkoutSession.id == session_id).update(
-        {WorkoutSession.total_volume_kg: WorkoutSession.total_volume_kg + round(payload.reps * payload.weight_kg, 2)},
-        synchronize_session="fetch",
-    )
-
-    # Update Personal Record if weighted set achieves higher Epley e1RM
-    if payload.weight_kg > 0 and payload.reps > 0:
-        e1rm = round(payload.weight_kg if payload.reps == 1 else payload.weight_kg * (1 + min(payload.reps, 15) / 30), 1)
-        existing_pr = (
-            db.query(PersonalRecord)
-            .filter(
-                PersonalRecord.user_id == user_id,
-                PersonalRecord.exercise_slug == payload.exercise_slug,
-            )
-            .first()
-        )
-        if not existing_pr:
-            db.add(
-                PersonalRecord(
-                    user_id=user_id,
-                    exercise_slug=payload.exercise_slug,
-                    best_weight_kg=payload.weight_kg,
-                    best_reps=payload.reps,
-                    estimated_1rm_kg=e1rm,
-                )
-            )
-        elif e1rm > existing_pr.estimated_1rm_kg:
-            existing_pr.best_weight_kg = payload.weight_kg
-            existing_pr.best_reps = payload.reps
-            existing_pr.estimated_1rm_kg = e1rm
-            existing_pr.achieved_at = datetime.now(timezone.utc)
-
-    db.commit()
-    db.refresh(w_set)
-    return {"id": str(w_set.id), "total_volume_kg": session.total_volume_kg}
-
-
-@router.post("/workout-sessions/{session_id}/complete")
-def complete_workout_session(
-    session_id: uuid.UUID,
-    payload: SessionCompleteRequest,
-    user_id: uuid.UUID = Depends(verify_supabase_jwt),
-    db: Session = Depends(get_db),
-):
-    _serialize_sqlite_write(db)
-    db.query(Profile).filter(Profile.id == user_id).with_for_update().first()
-    session = (
-        db.query(WorkoutSession)
-        .filter(WorkoutSession.id == session_id, WorkoutSession.user_id == user_id)
-        .first()
-    )
-    if not session:
-        raise HTTPException(status_code=404, detail="Workout session not found.")
-
-    if session.status == "completed":
-        return {"id": str(session.id), "status": session.status,
-                "total_volume_kg": session.total_volume_kg, "duration_seconds": session.duration_seconds}
-
-    if session.status == "abandoned":
-        raise HTTPException(status_code=409, detail="An abandoned workout cannot be completed.")
-
-    session.status = "completed"
-    session.completed_at = datetime.now(timezone.utc)
-    session.duration_seconds = payload.duration_seconds
-    session.perceived_difficulty = payload.perceived_difficulty
-    session.notes = payload.notes
-    db.commit()
-    return {
-        "id": str(session.id),
-        "status": session.status,
-        "total_volume_kg": session.total_volume_kg,
-        "duration_seconds": session.duration_seconds,
-    }
-
-
-@router.post("/workout-sessions/{session_id}/abandon")
-def abandon_workout_session(
-    session_id: uuid.UUID,
-    payload: SessionCompleteRequest,
-    user_id: uuid.UUID = Depends(verify_supabase_jwt),
-    db: Session = Depends(get_db),
-):
-    _serialize_sqlite_write(db)
-    db.query(Profile).filter(Profile.id == user_id).with_for_update().first()
-    session = db.query(WorkoutSession).filter(WorkoutSession.id == session_id, WorkoutSession.user_id == user_id).first()
-    if not session:
-        raise HTTPException(status_code=404, detail="Workout session not found.")
-    if session.status == "completed":
-        raise HTTPException(status_code=409, detail="A completed workout cannot be abandoned.")
-    if session.status == "abandoned":
-        return {"id": str(session.id), "status": session.status}
-    session.status = "abandoned"
-    session.duration_seconds = payload.duration_seconds
-    db.commit()
-    return {"id": str(session.id), "status": session.status}
-
-
 @router.post("/pose-summaries", status_code=status.HTTP_201_CREATED)
 def create_pose_summary(
     payload: PoseSummaryCreateRequest,
@@ -899,7 +635,7 @@ def create_pose_summary(
     if existing:
         if existing.user_id != user_id or any(getattr(existing, key) != value for key, value in payload.model_dump(exclude={'id'}).items()):
             raise HTTPException(status_code=409, detail="Pose summary identifier conflict.")
-        return {"id": str(existing.id), "created_at": existing.created_at.isoformat()}
+        return {"id": str(existing.id), "created_at": _utc(existing.created_at)}
     summary = PoseSessionSummary(
         id=payload.id or uuid.uuid4(),
         user_id=user_id,
@@ -913,7 +649,7 @@ def create_pose_summary(
     db.add(summary)
     db.commit()
     db.refresh(summary)
-    return {"id": str(summary.id), "created_at": summary.created_at.isoformat()}
+    return {"id": str(summary.id), "created_at": _utc(summary.created_at)}
 
 
 @router.get("/pose-summaries")
@@ -940,7 +676,7 @@ def list_pose_summaries(
             "average_confidence": r.average_confidence,
             "form_feedback_items": r.form_feedback_items,
             "duration_seconds": r.duration_seconds,
-            "created_at": r.created_at.isoformat(),
+            "created_at": _utc(r.created_at),
         }
         for r in rows
     ]
@@ -986,7 +722,7 @@ def analytics_progress(
             "id": str(m.id),
             "weight_kg": m.weight_kg,
             "notes": m.notes,
-            "recorded_at": m.recorded_at.isoformat(),
+            "recorded_at": _utc(m.recorded_at),
         }
         for m in measurements
     ]
@@ -1030,7 +766,7 @@ def list_personal_records(
             "best_weight_kg": r.best_weight_kg,
             "best_reps": r.best_reps,
             "estimated_1rm_kg": r.estimated_1rm_kg,
-            "achieved_at": r.achieved_at.isoformat(),
+            "achieved_at": _utc(r.achieved_at),
         }
         for r in records
     ]

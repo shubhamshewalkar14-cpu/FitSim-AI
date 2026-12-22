@@ -1,3 +1,4 @@
+import type {JournalEntry} from './deviceData';
 import { supabase } from '@/lib/supabase';
 import type {
   BodyMeasurement,
@@ -140,6 +141,7 @@ interface BackendSessionDto {
     set_number: number;
     reps: number;
     weight_kg: number;
+    rpe?: number|null;
     tracking_source: 'manual' | 'live_pose';
   }>;
 }
@@ -223,6 +225,7 @@ export function mapSessionFromBackend(dto: BackendSessionDto): WorkoutSessionRec
       setNumber: s.set_number,
       reps: s.reps,
       weightKg: s.weight_kg,
+      rpe:s.rpe??undefined,
       trackingSource: s.tracking_source,
       completedAt: s.completed_at ?? dto.completed_at ?? dto.started_at,
     })),
@@ -230,6 +233,18 @@ export function mapSessionFromBackend(dto: BackendSessionDto): WorkoutSessionRec
 }
 
 export const apiClient = {
+  async getJournal(user:string,signal:AbortSignal){
+    const result:JournalEntry[]=[];
+    for(let offset=0;;offset+=200){
+      const rows=await request<JournalEntry[]>('/journal?offset='+offset,{},signal,user);
+      result.push(...rows);
+      if(rows.length<200)return result;
+    }
+  },
+  saveJournal(entry:JournalEntry,user:string){
+    return entry.deleted? request<JournalEntry>('/journal/'+entry.id,{method:'DELETE'},undefined,user):
+      request<JournalEntry>('/journal',{method:'POST',body:JSON.stringify(entry)},undefined,user);
+  },
   health: (signal?: AbortSignal) => request<{ status: string }>('/health', {}, signal),
 
   getProfile: async (devUserId?: string, signal?: AbortSignal): Promise<UserProfile> => {
@@ -343,7 +358,7 @@ export const apiClient = {
   },
 
   createSession: (
-    payload: { id?: string; title: string; planId?: string; dayId?: string },
+    payload: { id?: string; startedAt?: string; title: string; planId?: string; dayId?: string },
     devUserId?: string
   ) =>
     request<{ id: string; title: string; status: string; started_at: string }>(
@@ -355,6 +370,7 @@ export const apiClient = {
           title: payload.title,
           plan_id: payload.planId,
           day_id: payload.dayId,
+          started_at: payload.startedAt,
         }),
       },
       undefined,
@@ -377,6 +393,7 @@ export const apiClient = {
     sessionId: string,
     payload: {
       id?: string;
+      completedAt?: string;
       durationSeconds?: number;
       exerciseId: string;
       setNumber: number;
@@ -396,6 +413,7 @@ export const apiClient = {
           exercise_slug: payload.exerciseId,
           set_number: payload.setNumber,
           duration_seconds: payload.durationSeconds,
+          completed_at: payload.completedAt,
           reps: payload.reps,
           weight_kg: payload.weightKg,
           rpe: payload.rpe,
@@ -412,7 +430,7 @@ export const apiClient = {
 
   completeSession: (
     sessionId: string,
-    payload: { durationSeconds: number; perceivedDifficulty?: string; notes?: string },
+    payload: { completedAt?: string; durationSeconds: number; perceivedDifficulty?: string; notes?: string },
     devUserId?: string
   ) =>
     request<{ id: string; status: string; total_volume_kg: number; duration_seconds: number }>(
@@ -421,6 +439,7 @@ export const apiClient = {
         method: 'POST',
         body: JSON.stringify({
           duration_seconds: payload.durationSeconds,
+          completed_at: payload.completedAt,
           perceived_difficulty: payload.perceivedDifficulty ?? 'moderate',
           notes: payload.notes ?? '',
         }),

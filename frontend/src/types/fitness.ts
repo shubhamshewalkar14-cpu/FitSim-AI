@@ -1,5 +1,6 @@
 export type FitnessGoal =
   | 'muscle_gain'
+  | 'recomposition'
   | 'fat_loss'
   | 'strength'
   | 'general_fitness'

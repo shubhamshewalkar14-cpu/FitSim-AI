@@ -110,6 +110,7 @@ export function ProfilePage() {
                 onChange={(e) => setFitnessGoal(e.target.value as FitnessGoal)}
               >
                 <option value="muscle_gain">Muscle Gain</option>
+                <option value="recomposition">Body Recomposition</option>
                 <option value="fat_loss">Fat Loss</option>
                 <option value="strength">Strength Improvement</option>
                 <option value="general_fitness">General Fitness</option>

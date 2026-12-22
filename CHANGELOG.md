@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-22 — Catalog coverage, planning and tracking
+
+- Added 14 rig-specific actions to both athletes, cable/press/pull-up equipment and framing. Extended the browser camera matrix to all 19 movements. Held countdowns use the entered seconds.
+- Added the four-week planner, readiness, effort-aware progression, recomposition, filtered substitutions, equipment presets and favorites.
+- Added jumping-jack counting, voice cues and frame-level benchmark labels; no camera accuracy claim.
+- Added the nutrition journal, activity calendar, milestones, device-only photos and in-app reminders.
+- Preserved occurrence times and account-specific rejected changes. Added hosted recovery, deployment checks, PostgreSQL schema parity, standalone workout endpoints, catalog refresh and a restore drill.
+- See [current verification](DEVELOPMENT_STATUS.md) and [deployment steps](docs/DEPLOYMENT.md).
+
 ## 2026-12-16 — Professional-upgrade brief, stability and workspace UI pass
 
 ### Behavior and interface

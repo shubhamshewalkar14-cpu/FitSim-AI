@@ -38,6 +38,16 @@ def verify(path, columns, original):
         assert snapshot(connection, columns)[1] == original, 'Existing row content changed; investigate before proceeding.'
 
 
+def restore_drill(backup, destination):
+    """Restore only into a new file. Never replace the source or an existing database."""
+    with closing(sqlite3.connect(backup.resolve(strict=True).as_uri() + '?mode=ro', uri=True)) as source:
+        destination.touch(exist_ok=False)
+        columns, original = snapshot(source)
+        with closing(sqlite3.connect(destination)) as target:
+            source.backup(target)
+        verify(destination, columns, original)
+
+
 def migrate(path):
     env = dict(os.environ, DATABASE_URL='sqlite:///' + path.as_posix())
     for arguments in (['upgrade', 'head'], ['check']):
@@ -66,6 +76,7 @@ def main():
         with closing(sqlite3.connect(source)) as connection, closing(sqlite3.connect(backup)) as target:
             assert snapshot(connection, columns)[1] == original, 'Database changed during rehearsal; retry when quiet.'
             connection.backup(target)
+        restore_drill(backup, Path(temporary) / 'verified-restore.db')
         migrate(source)
         verify(source, columns, original)
         print('Applied with all original values preserved. Backup:', backup.name)

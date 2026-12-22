@@ -16,7 +16,7 @@ const onboardingSchema = z.object({
   age: z.coerce.number().int().min(14, 'Minimum age 14').max(95, 'Maximum age 95'),
   heightCm: z.coerce.number().min(120).max(240),
   weightKg: z.coerce.number().min(30).max(250),
-  fitnessGoal: z.enum(['muscle_gain', 'fat_loss', 'strength', 'general_fitness', 'endurance']),
+  fitnessGoal: z.enum(['muscle_gain', 'recomposition', 'fat_loss', 'strength', 'general_fitness', 'endurance']),
   experienceLevel: z.enum(['beginner', 'intermediate', 'advanced']),
   sessionDurationMinutes: z.coerce.number().min(20).max(120),
   physicalLimitations: z.string().optional(),
@@ -185,7 +185,8 @@ export function OnboardingPage() {
                     <label className="mb-1.5 block text-xs text-[#94A3B8]">Primary Fitness Goal</label>
                     <Select {...register('fitnessGoal')}>
                       <option value="muscle_gain">Muscle Gain</option>
-                      <option value="fat_loss">Fat Loss</option>
+                      <option value="recomposition">Body Recomposition</option>
+                <option value="fat_loss">Fat Loss</option>
                       <option value="strength">Strength Improvement</option>
                       <option value="general_fitness">General Fitness</option>
                       <option value="endurance">Endurance</option>
@@ -248,6 +249,11 @@ export function OnboardingPage() {
                     Available Equipment
                   </label>
                   <div className="flex flex-wrap gap-2">
+                    <div className="flex w-full flex-wrap gap-2">
+                      <Button type="button" variant="secondary" onClick={()=>setEquipment(['bodyweight'])}>No equipment</Button>
+                      <Button type="button" variant="secondary" onClick={()=>setEquipment(['bodyweight','dumbbell'])}>Home + dumbbells</Button>
+                      <Button type="button" variant="secondary" onClick={()=>setEquipment(EQUIPMENT_OPTIONS.map(e=>e.id))}>Full gym</Button>
+                    </div>
                     {EQUIPMENT_OPTIONS.map((item) => (
                       <button
                         key={item.id}

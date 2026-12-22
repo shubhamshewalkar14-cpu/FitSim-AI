@@ -4,11 +4,13 @@ FitSim AI is a full-stack virtual fitness trainer combining an interactive Three
 
 ## Key Capabilities
 
-- **Interactive 3D Workout Studio (`/simulation/:id`)**: Two locally bundled skinned GLB athletes demonstrate the barbell squat, push-up, dumbbell curl, plank and bench press. Includes synchronized prompts, views, orbit, zoom, fullscreen, playback speeds, stepping, measured rig angles, a skeleton layer and an expandable Active Workout preview. Other exercises show written guidance. See [simulation status and review limits](SIMULATION_STATUS.md).
-- **AI Live Trainer (`/live-trainer`)**: Browser-local MediaPipe Tasks Vision Pose Landmarker with skeleton overlay, landmark confidence checking, 3-landmark dot-product joint angles, and exercise-specific hysteresis finite-state machines (Squat, Bicep Curl, Push-Up, Shoulder Press, Lunges), plus a Synthetic Pose Test Feed when no webcam is attached.
-- **Deterministic Workout Planner (`/workout-planner`)**: Rule-based recommendation engine generating Full-Body, Upper/Lower, Push/Pull/Legs, Bodyweight, and Custom plans with warm-ups, rest days, progression notes, and swaps—fully functional without a Gemini API key.
-- **Exercise Library & Muscle Explorer (`/exercise-library`, `/muscle-explorer`)**: 19 seeded exercises across 11 muscle groups with search, filtering, instructions, common mistakes, breathing, and safety guidance.
+- **Interactive 3D Workout Studio (`/simulation/:id`)**: Two locally bundled skinned GLB athletes demonstrate all 19 catalog exercises using 19 skeletal clips per athlete. Includes synchronized prompts, views, orbit, zoom, fullscreen, playback speeds, stepping, measured rig angles, a skeleton layer and an expandable Active Workout preview. Missing or invalid actions show written guidance. See [simulation status and review limits](SIMULATION_STATUS.md).
+- **AI Live Trainer (`/live-trainer`)**: Browser-local MediaPipe Tasks Vision Pose Landmarker with skeleton overlay, landmark confidence checking, 3-landmark dot-product joint angles, and exercise-specific hysteresis finite-state machines (Squat, Bicep Curl, Push-Up, Shoulder Press, Lunges, Jumping Jack), optional spoken counts/cues and a Synthetic Pose Test Feed when no webcam is attached.
+- **Deterministic Workout Planner (`/workout-planner`)**: Rule-based recommendation engine generating Full-Body, Upper/Lower, Push/Pull/Legs, Bodyweight, and Custom plans with warm-ups, rest days, four-week progression, readiness, recovery, and filtered swaps—fully functional without a Gemini API key.
+- **Exercise Library & Muscle Explorer (`/exercise-library`, `/muscle-explorer`)**: 19 seeded exercises across 11 muscle groups with favorites, sorting, search, filtering, instructions, common mistakes, breathing, and safety guidance.
 - **Workout Session & Progress Analytics (`/workout-session/:id`, `/progress`)**: Refresh-persistent session state, rest timer, manual/pose rep logging, external-load volume tracking, personal records (estimated 1RM), streaks, and weekly/monthly charts.
+- **Nutrition (`/nutrition`)**: Raw food group estimates, custom label values, dietary preferences, user-entered targets, water and seven-day reports. Non-demo accounts queue journal entries for the API.
+- **Tracking**: Training calendar, milestones, optional private-browser photos (stored locally, not encrypted), in-app reminders and conflict recovery.
 - **AI Fitness Coach (`/ai-coach`)**: FastAPI Gemini integration with safety guardrails and deterministic offline fallback.
 
 ## Project Structure
@@ -125,6 +127,6 @@ The startup helper reuses healthy servers; restart the backend task after changi
 
 ### Deployment gate
 
-Follow the [deployment guide](docs/DEPLOYMENT.md), use the sanitized examples in `config/`, configure hosted authentication and production database credentials outside source control, back up the database before migrations, and run the documented Docker/hosted-service smoke tests. The local development launcher enables development authentication and is **not** a production launch command. Docker, hosted authentication and PostgreSQL remain unverified in this environment; this pass has not deployed the application.
+Follow the [deployment guide](docs/DEPLOYMENT.md), use the sanitized examples in `config/`, configure hosted authentication and production database credentials outside source control, back up the database before migrations, and run the documented Docker/hosted-service smoke tests. The local development launcher enables development authentication and is **not** a production launch command. Local PostgreSQL 16.16 contract tests passed. Docker, hosted authentication and provider-backed coaching remain unverified here; no deployment was performed.
 
-The realistic-asset phase remains gated on licensed models/clips and recorded movement review. Nutrition and later roadmap items are not represented as completed features; see the current plan.
+Professional review, physical phones, an independently annotated posture dataset and segmented anatomy remain open. See the [current development status](DEVELOPMENT_STATUS.md).

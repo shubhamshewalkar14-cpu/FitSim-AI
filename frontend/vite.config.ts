@@ -15,10 +15,14 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'three-vendor': ['three', '@react-three/fiber', '@react-three/drei'],
-          'charts-vendor': ['recharts'],
-          'motion-vendor': ['framer-motion'],
+        onlyExplicitManualChunks: true,
+        // Keep shared React dependencies independent of feature routes. In particular,
+        // loading a chart must never pull the WebGL renderer into the initial page.
+        manualChunks(id) {
+          if (id.includes('/node_modules/three/build/')) return 'three-core';
+          if (id.includes('/node_modules/@react-three/')) return 'three-react';
+          if (id.includes('/node_modules/recharts/')) return 'charts';
+          if (id.includes('/node_modules/framer-motion/')) return 'motion';
         },
       },
     },

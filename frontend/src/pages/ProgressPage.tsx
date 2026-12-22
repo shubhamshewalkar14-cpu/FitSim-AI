@@ -1,3 +1,4 @@
+import {TrainingCalendar} from '@/components/TrainingCalendar';
 import { useMemo, useState } from 'react';
 import { Activity, Award, Calendar, Camera, Scale, TrendingUp } from 'lucide-react';
 import {
@@ -305,7 +306,7 @@ export function ProgressPage() {
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-ink">
-                      {EXERCISE_MAP[ps.exerciseId]?.name ?? ps.exerciseId}
+                      {ps.exerciseId==='jumping-jack'?'Jumping Jack':EXERCISE_MAP[ps.exerciseId]?.name ?? ps.exerciseId}
                     </span>
                     <Badge variant="accent">
                       {ps.validReps} reps • {Math.round(ps.averageConfidence * 100)}% conf
@@ -321,6 +322,7 @@ export function ProgressPage() {
         </Card>
       </div>
 
+      <TrainingCalendar/>
       {/* Personal Records & Muscle Frequency */}
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>

@@ -20,6 +20,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run test:rigs
+      - run: node scripts/export-catalog.mjs --check
       - run: npm run lint
       - run: npm run build
       - run: npm test
@@ -78,3 +80,17 @@ jobs:
         working-directory: backend
         env:
           TEST_POSTGRES_URL: postgresql+psycopg://postgres:ci-only@localhost:5432/fitsim_ci
+
+  containers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --wait --wait-timeout 180
+      - name: API, auth boundary and SPA deep-link smoke test
+        run: |
+          curl --fail --retry 4 --retry-connrefused http://127.0.0.1:8000/api/v1/ready
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/v1/profile)" = 401
+          curl --fail --retry 4 --retry-connrefused http://127.0.0.1:3000/nutrition | grep -q 'id="root"'
+          curl --fail http://127.0.0.1:3000/models/manifest.json | grep -q 'embedded_exercise_clips'
+      - if: always()
+        run: docker compose down

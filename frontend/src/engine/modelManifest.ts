@@ -1,7 +1,7 @@
 import type { MuscleGroupId } from '@/types/fitness';
 
 export type AvatarGender = 'male' | 'female';
-export type CameraFramingMode = 'standing_full' | 'upper_body' | 'bench_horizontal' | 'floor_work';
+export type CameraFramingMode = 'supine' | 'stride' | 'seated' | 'overhead' | 'standing_full' | 'upper_body' | 'bench_horizontal' | 'floor_work';
 
 export interface AvatarManifestEntry {
   id: string;
@@ -37,6 +37,7 @@ export interface EquipmentManifestEntry {
 
 export interface ExerciseModelManifestEntry {
   embedded?: boolean;
+  prop?: 'bells'|'bar'|'none'|'cable'|'sled'|'rig';
   animationPath: string;
   animationNames: string[];
   skeletonCompatibility: string[];

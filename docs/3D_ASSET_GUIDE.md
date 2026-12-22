@@ -1,6 +1,6 @@
 # FitSim skeletal asset pipeline
 
-The [runtime manifest](../frontend/public/models/manifest.json) selects the male or female character and the exact exercise clip. Both GLBs contain five skeletal actions, textures, clothing, a barbell and two dumbbells. The bench is a [separate fixed prop](../frontend/src/components/simulation/EquipmentModel.tsx). No additional download is needed for these demonstrations. A missing, incompatible or differently named action produces written guidance, not a stand-in animation.
+The [runtime manifest](../frontend/public/models/manifest.json) selects the male or female character and the exact exercise clip. Both GLBs contain 19 skeletal actions, textures, clothing, a barbell and two dumbbells. The bench is a [separate fixed prop](../frontend/src/components/simulation/EquipmentModel.tsx). [Machine equipment](../frontend/src/components/simulation/Machine.tsx) follows the same targets as the [additional motion bake](../frontend/scripts/extended-motions.mjs). No additional download is needed for these demonstrations. A missing, incompatible or differently named action produces written guidance, not a stand-in animation.
 
 ## Reproduce the bundled GLBs
 
@@ -12,10 +12,11 @@ From the repository root, with the frontend's locked dependencies installed, run
 npm.cmd exec --yes --ignore-scripts --package=ara3d@0.29.1 -- ara3d export --params frontend/scripts/male.json --params frontend/scripts/female.json --animations barbell_squat,push_up,plank,dumbbell_curl --detail medium --out frontend/test-results/training
 node frontend/scripts/prepare-athletes.mjs frontend/test-results/training
 npm.cmd --prefix frontend run test:rigs
+node frontend/scripts/export-catalog.mjs --check
 npm.cmd --prefix frontend run audit:models
 ```
 
-The input files are `Athletic_man.glb` and `Athletic_woman.glb`. [Preparation](../frontend/scripts/prepare-athletes.mjs) removes unused facial morphs and repacks binary views. [Baking](../frontend/scripts/bake-workouts.mjs) samples the target skeleton, applies the grip and support constraints, builds the custom bench press, makes quaternion signs continuous and stores constant channels at their endpoints. A nonzero audit for missing professional reviews is expected until there is real evidence.
+The input files are `Athletic_man.glb` and `Athletic_woman.glb`. [Preparation](../frontend/scripts/prepare-athletes.mjs) removes unused facial morphs and repacks binary views. [Baking](../frontend/scripts/bake-workouts.mjs) samples the target skeleton, applies the grip and support constraints, builds the custom bench press plus fourteen additional exercise-specific clips, makes quaternion signs continuous and stores constant channels at their endpoints. A nonzero audit for missing professional reviews is expected until there is real evidence.
 
 ## Author an additional action in Blender
 

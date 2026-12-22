@@ -257,9 +257,9 @@ export function useSimulationAssetLoader({
       for (const mesh of skeletonInfo.skinnedMeshes) {
         const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
         if (/^Kettlebell/.test(material.name)) mesh.visible = false;
-        if (/^Dumbbell/.test(material.name)) mesh.visible = exerciseSlug === 'bicep-curl';
+        if (/^Dumbbell/.test(material.name)) mesh.visible = exerciseManifest.prop === 'bells' || exerciseSlug === 'bicep-curl';
         if (/^Barbell/.test(material.name))
-          mesh.visible = ['barbell-squat', 'bench-press'].includes(exerciseSlug);
+          mesh.visible = exerciseManifest.prop === 'bar' || ['barbell-squat', 'bench-press'].includes(exerciseSlug);
         if (material instanceof THREE.MeshStandardMaterial) {
           if (/^Loose shorts (fabric|elastic|gathered)/.test(material.name)) material.color.set('#263147');
           if (material.name === 'Tank top')

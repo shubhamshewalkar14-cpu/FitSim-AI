@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import { Expand, Minimize, ZoomIn, ZoomOut, StepBack, StepForward, Loader2 } from 'lucide-react';
 import { AnimationTimeline } from './AnimationTimeline';
 import { CameraController, type CameraPreset } from './CameraController';
+import { Machine } from './Machine';
 import { FlatBench } from './EquipmentModel';
 import { ExerciseAnimationController, getActiveSimulationPhase } from './ExerciseAnimationController';
 import { ExerciseInstructionPanel } from './ExerciseInstructionPanel';
@@ -241,10 +242,10 @@ function Player({
           onCreated={({ gl }) =>
             gl.domElement.addEventListener('webglcontextlost', () => setContextLost(true), { once: true })
           }
-          gl={{ antialias: true, toneMappingExposure: 1.08 }}
+          gl={{ antialias: !compact && !window.matchMedia('(max-width: 640px)').matches, toneMappingExposure: 1.08 }}
         >
           <StudioEnvironment lightweight={economy || compact || window.matchMedia('(max-width: 640px)').matches} />
-          {exercise.id === 'bench-press' && <FlatBench />}
+          {['bench-press','dumbbell-fly'].includes(exercise.id) && <FlatBench />}
           <ExerciseAnimationController
             isPlaying={running && !timed}
             clockEnabled={clockEnabled}
@@ -273,6 +274,7 @@ function Player({
             showSkeleton={skeleton}
             onAngleReadings={showAngles ? setAngles : undefined}
           />
+          {exerciseManifest?.prop && <Machine id={exercise.id} rig={avatarScene} />}
           <CameraController
             preset={camera}
             zoom={zoom}

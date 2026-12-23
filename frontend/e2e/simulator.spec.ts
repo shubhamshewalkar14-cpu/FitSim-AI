@@ -198,9 +198,9 @@ test('active workout reuses the studio through rest, holds, refresh and completi
       await button('Complete Set').click();
       await expect(button('Complete Set')).toBeDisabled();
       await button('Skip Rest').click();
-      await expect(page.getByText('Set 2 / 2', { exact: true })).toBeVisible();
-      await expect(player.getByText('8s remaining')).toBeVisible();
-      await expect(button('Play simulation')).toBeVisible();
+      await expect(page.getByText('Set 2 of 2', { exact: true })).toBeVisible();
+      await expect(button('Pause simulation')).toBeVisible();
+      await expect(player.getByText(/^[3-7]s remaining/)).toBeVisible();
     }
     await button('Complete Set').click();
     await expect(button('Complete Set')).toBeDisabled();

@@ -117,7 +117,9 @@ function Player({
   const [angles, setAngles] = useState<AvatarAngleReading[]>([]);
   const systemReduced = useReducedMotion();
   const reduced = useAppStore((state) => state.reducedMotionOverride) || !!systemReduced;
-  const autoplay = !reduced && (!timed || !compact);
+  // A fresh standalone hold waits for Play. Once the workout advances, the
+  // next hold starts with its set, without logging anything on the user's behalf.
+  const autoplay = !reduced && (!timed || !compact || (setKey ?? 1) > 1 || (queueIndex ?? 0) > 0);
   const [playing, setPlaying] = useState(autoplay);
   useEffect(() => {
     if (reduced) setPlaying(false);
@@ -128,9 +130,12 @@ function Player({
   // exercise must never write an old time into the newly selected motion.
   const [, refreshHud] = useReducer((revision: number) => revision + 1, 0);
   const [holdRun, setHoldRun] = useState(0);
-  // A fresh clock for each queue slot isolates late ticks from the old R3F root.
+  // Advance the clock on entry to a new set, not on submission of the old one.
+  // Keep the canvas, athlete and the user's camera/speed across sets.
   const motionId = exercise.id + ':' + (queueIndex ?? 0);
-  const progressRef = useMemo(() => ({ current: 0 }), [motionId]);
+  const playbackId = motionId + ':' + (setKey ?? 0);
+  const holdTarget = timed && compact ? holdSeconds : undefined;
+  const progressRef = useMemo(() => ({ current: 0 }), [playbackId, holdTarget]);
   const progress = progressRef.current;
   const [camera, setCamera] = useState<CameraPreset>(asset.defaultCameraPreset);
   const [zoom, setZoom] = useState(1);
@@ -150,11 +155,17 @@ function Player({
   const renderable = ready && !contextLost;
   const running = playing && renderable && !suspended;
   // Canvas has its own React root; guard any in-flight tick before a seek.
-  const clockEnabled = useMemo(() => ({ current: false }), [motionId]);
+  const clockEnabled = useMemo(() => ({ current: false }), [progressRef]);
+  const [lastClock, setLastClock] = useState({ playbackId, holdTarget });
+  if (lastClock.playbackId !== playbackId || lastClock.holdTarget !== holdTarget) {
+    // Editing a running hold resets it for an explicit start. A set transition
+    // instead resumes playback even if the previous demonstration was paused.
+    setPlaying(lastClock.playbackId !== playbackId && autoplay);
+    setLastClock({ playbackId, holdTarget });
+  }
   const [lastMotion, setLastMotion] = useState(motionId);
   if (motionId !== lastMotion) {
     setLastMotion(motionId);
-    setPlaying(autoplay);
     setSpeed(1);
     setCamera(asset.defaultCameraPreset);
     setZoom(1);
@@ -204,12 +215,6 @@ function Player({
   useEffect(() => {
     onPhaseChange?.(phase);
   }, [onPhaseChange, phase]);
-  useEffect(() => {
-    if (timed && compact) {
-      setPlaying(false);
-      seek(0);
-    }
-  }, [setKey, timed, compact, duration, motionId]);
   // Static hold: wall time, not render frames. No loop or automatic set submission.
   useEffect(() => {
     if (!timed || !running) return;
@@ -221,7 +226,7 @@ function Player({
       if (t >= 1) setPlaying(false);
     }, 100);
     return () => window.clearInterval(timer);
-  }, [timed, running, duration, holdRun, motionId]);
+  }, [timed, running, duration, holdRun, progressRef]);
   useEffect(() => {
     const sync = () => setFullscreen(document.fullscreenElement === panel.current);
     const keys = (e: KeyboardEvent) => {
@@ -297,7 +302,7 @@ function Player({
           />
           {['bench-press', 'dumbbell-fly'].includes(exercise.id) && <FlatBench />}
           <ExerciseAnimationController
-            key={'clock-' + motionId}
+            key={'clock-' + playbackId}
             isPlaying={running && !timed}
             clockEnabled={clockEnabled}
             onSlowPlayback={economy ? undefined : () => setEconomy(true)}
@@ -339,6 +344,7 @@ function Player({
     );
   }, [
     motionId,
+    progressRef,
     ready,
     retry,
     economy,

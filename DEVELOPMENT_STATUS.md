@@ -1,5 +1,14 @@
 ﻿# FitSim AI — development status
 
+## Active Workout progression — 2026-12-23
+
+Fixed and verified from checkpoint `264cadc`. No schema change or user data migration.
+
+- Reproduced lost transitions when the highlighted exercise was reselected during rest, when Auto Advance was re-enabled after expiry, and when another tab wrote an older countdown back to storage. The rest clock now runs at app level. It checks session and rest identity, reconciles persisted deadlines, and shares the progression logic with Skip Rest. An explicit manual-mode preference is preserved.
+- Verified the set counter, next exercise name, input reset, 3D playback restart, and summary. Signed-in refresh no longer leaves a second local history entry when saving.
+- [Progression browser suite](./frontend/e2e/workout-advance.spec.ts): 12/12 passed across Chromium, Firefox and WebKit. Each engine completed four exercises × three sets in Sample Demo and with a signed-in local API account. Automated runs shortened rest to four seconds and used real expiry and Skip Rest. Chromium also checked the live animation. Separate demo runs used the original 75-second quick-session and 90-second planner rests at exercise boundaries and completed 12 and 15 sets respectively.
+- Additional browser regressions: 12/12 passed. Frontend: 94 tests passed, TypeScript and production build passed. Backend: 31 passed, optional PostgreSQL test skipped. Signed-in tests used the local development identity and an isolated SQLite database, not hosted authentication.
+
 ## AI Coach — 2026-12-23
 
 Continued from local checkpoint `a1dddea`. No database migration or rewrite of existing workout logs.

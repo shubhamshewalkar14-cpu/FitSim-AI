@@ -92,6 +92,97 @@ it('Auto Advance off waits for Continue after both expiry and Skip Rest', () => 
   expect(active().currentExerciseIndex).toBe(1);
 });
 
+it('reselecting the current exercise cannot consume its rest or strand a completed slot', () => {
+  for (let n = 1; n <= 3; n++) {
+    expect(log()).toBe(true);
+    const resting = active();
+    store().setActiveExerciseIndex(0);
+    expect(active()).toBe(resting);
+    vi.advanceTimersByTime(5000);
+    store().tickRestTimer(resting.sessionId, resting.restToken);
+    expect(active().currentExerciseIndex).toBe(n === 3 ? 1 : 0);
+  }
+});
+
+it('enabling auto advance honors an active deadline and releases a finished rest exactly once', () => {
+  store().setAutoAdvance(false);
+  log();
+  store().setAutoAdvance(true);
+  expect(active().restRunning).toBe(true);
+  store().clearRestTimer();
+  log(); store().clearRestTimer();
+  store().setAutoAdvance(false);
+  log();
+  const last = active();
+  vi.advanceTimersByTime(5000);
+  store().tickRestTimer();
+  expect(active()).toMatchObject({ currentExerciseIndex: 0, pendingAdvance: true, restRunning: false });
+  store().setAutoAdvance(true);
+  store().tickRestTimer(last.sessionId, last.restToken);
+  store().advanceAfterRest();
+  expect(active()).toMatchObject({ currentExerciseIndex: 1, pendingAdvance: false, summaryReady: false });
+  expect(active().loggedSets).toHaveLength(3);
+});
+
+it('rejects stale skips, stale session submissions and previous slots with the same exercise', () => {
+  store().replaceActiveExercise(1, 'bicep-curl');
+  log();
+  const first = active();
+  store().clearRestTimer();
+  log();
+  store().clearRestTimer(first.sessionId, first.restToken);
+  expect(active().restRunning).toBe(true);
+  store().clearRestTimer();
+  log(); store().clearRestTimer();
+  const previous = { exerciseId: 'bicep-curl', setNumber: 1, queueIndex: 0,
+    weightKg: 10, reps: 8, trackingSource: 'manual' as const };
+  expect(store().logWorkoutSet(previous, first.sessionId)).toBe(false);
+  expect(store().logWorkoutSet({ ...previous, queueIndex: 1 }, 'prior-session')).toBe(false);
+  expect(setsForQueueItem(active())).toHaveLength(0);
+  expect(log()).toBe(true);
+  expect(setsForQueueItem(active())).toHaveLength(1);
+});
+
+it.each([true, false])('recovers a stopped final rest with pendingAdvance=%s but preserves deliberate review', async (pendingAdvance) => {
+  for (let n = 0; n < 3; n++) { log(); store().clearRestTimer(); }
+  const logged = active().loggedSets;
+  useAppStore.setState({ activeWorkout: { ...active(), currentExerciseIndex: 0, pendingAdvance } });
+  await useAppStore.persist.rehydrate();
+  expect(active().currentExerciseIndex).toBe(1);
+  expect(active().loggedSets).toEqual(logged);
+  store().setActiveExerciseIndex(0);
+  await useAppStore.persist.rehydrate();
+  expect(active()).toMatchObject({ reviewingCompleted: true, currentExerciseIndex: 0 });
+  expect(log()).toBe(false);
+});
+
+it('advances past already finished later slots and opens the summary only at the end', () => {
+  const [curl, plank] = active().exerciseQueue;
+  useAppStore.setState({ activeWorkout: { ...active(), exerciseQueue: [curl, plank, curl] } });
+  store().setActiveExerciseIndex(1);
+  for (let n = 0; n < 3; n++) { log(); store().clearRestTimer(); }
+  store().setActiveExerciseIndex(0);
+  for (let n = 0; n < 3; n++) { log(); store().clearRestTimer(); }
+  expect(active()).toMatchObject({ currentExerciseIndex: 2, summaryReady: false });
+  expect(setsForQueueItem(active())).toEqual([]);
+  for (let n = 0; n < 3; n++) { log(); store().clearRestTimer(); }
+  expect(active().summaryReady).toBe(true);
+  expect(active().loggedSets).toHaveLength(9);
+});
+
+it('does not credit legacy sets to every occurrence of a repeated exercise', async () => {
+  const slot = active().exerciseQueue[0];
+  useAppStore.setState({ activeWorkout: { ...active(), exerciseQueue: [slot, slot] } });
+  for (let n = 0; n < 3; n++) { log(); store().clearRestTimer(); }
+  useAppStore.setState({ activeWorkout: { ...active(),
+    loggedSets: active().loggedSets.map(set => ({ ...set, queueIndex: undefined })) } });
+  await useAppStore.persist.rehydrate();
+  expect(setsForQueueItem(active(), 0)).toHaveLength(3);
+  expect(setsForQueueItem(active(), 1)).toHaveLength(0);
+  expect(log()).toBe(true);
+  expect(active().loggedSets.at(-1)).toMatchObject({queueIndex: 1, setNumber: 1});
+});
+
 it('pause freezes rest; resume uses remaining time rather than elapsed paused time', () => {
   log(); vi.advanceTimersByTime(2000); store().togglePauseWorkout();
   vi.advanceTimersByTime(20000); store().tickRestTimer(); store().clearRestTimer();
@@ -144,6 +235,22 @@ it('discarding stops a workout without deleting already recorded sets or countin
   expect(store().sessions).toHaveLength(1);
   expect(store().sessions[0].status).toBe('abandoned');
   expect(store().sessions[0].sets).toHaveLength(1);
+});
+
+it.each(['completed', 'abandoned'] as const)('finalizing as %s replaces the hydrated session snapshot', (status) => {
+  const id = active().sessionId;
+  const record = {
+    id, title: active().title, status: 'in_progress' as const, startedAt: new Date().toISOString(),
+    sets: [], durationSeconds: 0, totalVolumeKg: 0,
+  };
+  const other = { ...record, id: 'another-workout' };
+  useAppStore.setState({ sessions: [record, other] });
+  log();
+  if (status === 'completed') store().completeActiveWorkout('moderate');
+  else store().discardActiveWorkout();
+  expect(store().sessions).toHaveLength(2);
+  expect(store().sessions[0]).toMatchObject({ id, status, sets: [{ setNumber: 1 }] });
+  expect(store().sessions[1]).toEqual(other);
 });
 
 it('backend failure retains stable IDs without blocking local progress; retry drains once', async () => {

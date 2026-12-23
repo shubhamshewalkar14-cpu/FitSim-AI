@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { AppShell } from '@/components/layout/AppShell';
+import { WorkoutRestClock } from '@/components/WorkoutRestClock';
 import { Skeleton } from '@/components/ui/Primitives';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -120,6 +121,7 @@ export function App() {
   return (
     <>
       <MotionConfig reducedMotion={reducedMotionOverride ? 'always' : 'user'}>
+        <WorkoutRestClock />
         <BrowserRouter>
           <Suspense fallback={<PageLoadingFallback />}>
             <Routes>

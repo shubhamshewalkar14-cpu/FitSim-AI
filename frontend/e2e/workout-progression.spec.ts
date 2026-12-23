@@ -38,7 +38,7 @@ test('complete workout advances through rest, refresh and offline retries withou
   await expect(page.getByText(/Next set starts in/)).toBeVisible();
   await page.reload();
   await expect(complete).toBeEnabled({ timeout: 10000 });
-  await expect(page.getByText('Set 2 / 2', { exact: true })).toBeVisible();
+  await expect(page.getByText('Set 2 of 2', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Repetitions', { exact: true })).toHaveValue('8');
   await complete.click();
   await expect(page.getByText(/Next exercise starts in/)).toBeVisible();

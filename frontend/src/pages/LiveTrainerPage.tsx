@@ -623,12 +623,13 @@ export function LiveTrainerPage() {
                 onClick={() => {
                   const setsForEx = setsForQueueItem(activeWorkout).length;
                   const accepted = logWorkoutSet({
+                    queueIndex: activeWorkout.currentExerciseIndex,
                     exerciseId: exercise.id,
                     setNumber: setsForEx + 1,
                     reps: evalResult.repCount - loggedRepCount,
                     weightKg: 0,
                     trackingSource: 'live_pose',
-                  });
+                  }, activeWorkout.sessionId);
                   if (!accepted) {
                     setSessionSavedMsg(
                       'Finish rest and select this exercise in the active workout before logging another set.',

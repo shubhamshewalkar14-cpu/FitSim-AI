@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 — Active Workout automatic progression
+
+- Rest expiry and Skip Rest now use the same saved set count to start the next set, load the next unfinished exercise, or open the completion summary. The countdown names the upcoming exercise.
+- Rest survives refresh and route changes. Reselecting the current exercise no longer cancels a rest, and turning Auto Advance back on releases an elapsed rest immediately.
+- The 3D preview resumes for the new set, with fresh exercise-specific inputs on a movement change. Stale countdowns from another tab no longer roll back newer sets, and saving after refresh replaces the in-progress history entry.
+
 ## 2026-12-23 — Personalized AI Coach and confirmed workout actions
 
 - Added a mobile and desktop coaching conversation, daily readiness shared with the planner, weekly training summaries, exercise records and links to the exercise guides and 3D demonstrations.

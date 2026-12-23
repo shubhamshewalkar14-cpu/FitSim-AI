@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { WorkoutSessionPage } from './WorkoutSessionPage';
+import { WorkoutRestClock } from '@/components/WorkoutRestClock';
 import { useAppStore } from '@/store/useAppStore';
 import type { Exercise } from '@/types/fitness';
 
@@ -10,11 +11,11 @@ vi.mock('@/components/simulation/SimulationCanvas', () => ({
 }));
 beforeEach(() => {
   vi.useFakeTimers(); localStorage.clear(); useAppStore.setState(useAppStore.getInitialState());
-  useAppStore.setState({ isDemoMode: true });
+  useAppStore.setState({ isDemoMode: true, isAuthenticated: true });
   const id = useAppStore.getState().startQuickWorkoutSession('UI workout', ['bicep-curl', 'plank']);
   const active = useAppStore.getState().activeWorkout!;
   useAppStore.setState({ activeWorkout: { ...active, exerciseQueue: active.exerciseQueue.map((item) => ({ ...item, targetSets: 1, restSeconds: 2 })) } });
-  render(<MemoryRouter initialEntries={[`/workout-session/${id}`]}><Routes>
+  render(<MemoryRouter initialEntries={[`/workout-session/${id}`]}><WorkoutRestClock /><Routes>
     <Route path="/workout-session/:id" element={<WorkoutSessionPage />} />
     <Route path="/progress" element={<div>Saved workout history</div>} />
   </Routes></MemoryRouter>);
@@ -36,7 +37,7 @@ it('updates exercise, simulation, instructions, muscles and inputs, then opens f
   expect(screen.getByLabelText('External load in kilograms')).toBeDisabled();
   expect(screen.getByText(/Primary muscles:/)).toBeInTheDocument();
   expect(screen.getByText(/Secondary muscles:/)).toBeInTheDocument();
-  expect(screen.getByText('Set 1 / 1')).toBeInTheDocument();
+  expect(screen.getByText('Set 1 of 1')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Hold seconds'), { target: { value: '32' } });
   fireEvent.click(screen.getByRole('button', { name: 'Complete Set' }));
   fireEvent.click(screen.getByRole('button', { name: 'Skip Rest' }));

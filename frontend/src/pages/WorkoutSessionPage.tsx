@@ -8,7 +8,8 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { EmptyState, Input, Select } from '@/components/ui/Primitives';
 import { EXERCISES, EXERCISE_MAP } from '@/data/exercises';
 import { formatDuration } from '@/lib/utils';
-import { setsForQueueItem, useAppStore } from '@/store/useAppStore';
+import { setsForQueueItem, workoutStep } from '@/engine/workoutSession';
+import { useAppStore } from '@/store/useAppStore';
 import type { WorkoutSessionRecord } from '@/types/fitness';
 
 export function WorkoutSessionPage() {
@@ -23,7 +24,6 @@ export function WorkoutSessionPage() {
     skipActiveExercise,
     setActiveExerciseIndex,
     togglePauseWorkout,
-    tickRestTimer,
     clearRestTimer,
     setAutoAdvance,
     advanceAfterRest,
@@ -32,61 +32,39 @@ export function WorkoutSessionPage() {
   } = useAppStore();
 
   const [announce, setAnnounce] = useState(false);
-  const [repsInput, setRepsInput] = useState(10);
-  const [setEffort, setSetEffort] = useState('');
-  const [weightInput, setWeightInput] = useState(0);
-  const [weightedVariation, setWeightedVariation] = useState(false);
+  const [draft, setDraft] = useState<{
+    key: string;
+    repsInput: number;
+    weightInput: number;
+    weightedVariation: boolean;
+    setEffort: string;
+  }>();
   const [difficulty, setDifficulty] =
     useState<NonNullable<WorkoutSessionRecord['perceivedDifficulty']>>('moderate');
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
-    if (!activeWorkout?.restRunning || activeWorkout.isPaused) return;
-    const tick = () => {
-      const before = useAppStore.getState().activeWorkout;
-      tickRestTimer(activeWorkout.sessionId, activeWorkout.restToken);
-      const after = useAppStore.getState().activeWorkout;
+    if (!announce || !id) return;
+    return useAppStore.subscribe((state, previous) => {
+      const before = previous.activeWorkout;
+      const after = state.activeWorkout;
       if (
-        announce &&
-        before?.sessionId === activeWorkout.sessionId &&
+        before?.sessionId === id &&
         before.restRunning &&
-        !after?.restRunning &&
-        after?.sessionId === before.sessionId
+        (before.restEndsAtMs ?? Infinity) <= Date.now() &&
+        after?.sessionId === id &&
+        !after.restRunning &&
+        !after.isPaused
       ) {
         window.speechSynthesis?.speak(new SpeechSynthesisUtterance('Rest complete.'));
       }
-    };
-    tick(); // Reconcile an elapsed deadline immediately after refresh or returning to this page.
-    const timer = window.setInterval(tick, 250);
-    return () => window.clearInterval(timer);
-  }, [
-    activeWorkout?.sessionId,
-    activeWorkout?.restToken,
-    activeWorkout?.restRunning,
-    activeWorkout?.isPaused,
-    tickRestTimer,
-    announce,
-  ]);
+    });
+  }, [announce, id]);
 
   const currentItem = activeWorkout
     ? activeWorkout.exerciseQueue[activeWorkout.currentExerciseIndex]
     : undefined;
   const currentExercise = currentItem ? EXERCISE_MAP[currentItem.exerciseId] : undefined;
-
-  useEffect(() => {
-    if (!currentItem) return;
-    const active = useAppStore.getState().activeWorkout;
-    const last = active ? setsForQueueItem(active).at(-1) : undefined;
-    setSetEffort('');
-    setRepsInput(last?.durationSeconds ?? last?.reps ?? currentItem.targetReps);
-    setWeightInput(last?.weightKg ?? 0);
-    setWeightedVariation(!!last && last.weightKg > 0);
-  }, [
-    activeWorkout?.sessionId,
-    activeWorkout?.currentExerciseIndex,
-    currentItem?.exerciseId,
-    currentItem?.targetReps,
-  ]);
 
   const previousSetsForExercise = useMemo(() => {
     if (!currentExercise) return [];
@@ -146,27 +124,46 @@ export function WorkoutSessionPage() {
     );
   }
 
-  const setsDoneForCurrent = setsForQueueItem(activeWorkout);
-  const currentDone = setsDoneForCurrent.length >= currentItem.targetSets;
-  const upcoming = activeWorkout.exerciseQueue[activeWorkout.currentExerciseIndex + 1];
-  const nextLabel = !currentDone
-    ? 'Next set'
-    : activeWorkout.currentExerciseIndex < activeWorkout.exerciseQueue.length - 1
-      ? 'Next exercise'
-      : 'Workout summary';
+  const {
+    sets: setsDoneForCurrent,
+    complete: currentDone,
+    setNumber,
+    nextIndex,
+  } = workoutStep(activeWorkout);
+  const upcoming = currentDone ? activeWorkout.exerciseQueue[nextIndex] : undefined;
+  const nextLabel = !currentDone ? 'Next set' : upcoming ? 'Next exercise' : 'Workout summary';
+  // Never render the previous exercise's inputs, even for one frame while a new
+  // hold or movement starts. Only this queue slot may supply previous values.
+  const key = [id, activeWorkout.currentExerciseIndex, currentItem.exerciseId].join(':');
+  const last = setsDoneForCurrent.at(-1);
+  const fields =
+    draft?.key === key
+      ? draft
+      : {
+          key,
+          repsInput: last?.durationSeconds ?? last?.reps ?? currentItem.targetReps,
+          weightInput: last?.weightKg ?? 0,
+          weightedVariation: (last?.weightKg ?? 0) > 0,
+          setEffort: '',
+        };
+  const { repsInput, weightInput, weightedVariation, setEffort } = fields;
 
   const handleCompleteSet = () => {
     const timed = currentExercise.movementPattern === 'core_stability';
-    const saved = logWorkoutSet({
-      exerciseId: currentExercise.id,
-      setNumber: setsDoneForCurrent.length + 1,
-      reps: timed ? 0 : Math.max(1, repsInput),
-      durationSeconds: timed ? Math.max(1, repsInput) : undefined,
-      weightKg: currentExercise.isBodyweight && !weightedVariation ? 0 : Math.max(0, weightInput),
-      rpe: setEffort ? Number(setEffort) : undefined,
-      trackingSource: 'manual',
-    });
-    if (saved) setSetEffort('');
+    const saved = logWorkoutSet(
+      {
+        exerciseId: currentExercise.id,
+        queueIndex: activeWorkout.currentExerciseIndex,
+        setNumber,
+        reps: timed ? 0 : Math.max(1, repsInput),
+        durationSeconds: timed ? Math.max(1, repsInput) : undefined,
+        weightKg: currentExercise.isBodyweight && !weightedVariation ? 0 : Math.max(0, weightInput),
+        rpe: setEffort ? Number(setEffort) : undefined,
+        trackingSource: 'manual',
+      },
+      activeWorkout.sessionId,
+    );
+    if (saved) setDraft(undefined);
   };
 
   const handleFinish = () => {
@@ -305,12 +302,9 @@ export function WorkoutSessionPage() {
                 <CardTitle className="text-xl">{currentExercise.name}</CardTitle>
               </div>
               <Badge variant="accent">
-                Set{' '}
-                {Math.min(
-                  currentItem.targetSets,
-                  setsDoneForCurrent.length + (activeWorkout.pendingAdvance ? 0 : 1),
-                )}{' '}
-                / {currentItem.targetSets}
+                <span aria-live="polite" aria-atomic="true">
+                  Set {setNumber} of {currentItem.targetSets}
+                </span>
               </Badge>
             </CardHeader>
 
@@ -322,9 +316,15 @@ export function WorkoutSessionPage() {
                   {activeWorkout.autoAdvance === false ? 'Rest ends in' : `${nextLabel} starts in`}{' '}
                   {formatDuration(activeWorkout.restRemainingSeconds)}
                   {activeWorkout.isPaused ? ' (paused)' : ''}
-                  {currentDone && upcoming && ' · ' + EXERCISE_MAP[upcoming.exerciseId]?.name}
+                  {upcoming && ' · ' + EXERCISE_MAP[upcoming.exerciseId]?.name}
+                  {!currentDone && ' · Set ' + (setNumber + 1) + ' of ' + currentItem.targetSets}
                 </span>
-                <Button size="sm" variant="ghost" onClick={clearRestTimer} disabled={activeWorkout.isPaused}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => clearRestTimer(activeWorkout.sessionId, activeWorkout.restToken)}
+                  disabled={activeWorkout.isPaused}
+                >
                   Skip Rest
                 </Button>
               </div>
@@ -332,6 +332,9 @@ export function WorkoutSessionPage() {
 
             {activeWorkout.pendingAdvance && !activeWorkout.restRunning && !activeWorkout.isPaused && (
               <Button onClick={advanceAfterRest}>Continue to {nextLabel.toLowerCase()}</Button>
+            )}
+            {activeWorkout.reviewingCompleted && (
+              <p className="text-sm text-accent">Reviewing a completed exercise · All sets logged</p>
             )}
             <p className="text-xs text-muted">Rest between sets: {currentItem.restSeconds}s</p>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -348,7 +351,7 @@ export function WorkoutSessionPage() {
                   }
                   className="h-16 text-2xl font-heading tabular-nums"
                   value={repsInput}
-                  onChange={(e) => setRepsInput(Number(e.target.value))}
+                  onChange={(e) => setDraft({ ...fields, repsInput: Number(e.target.value) })}
                 />
               </div>
               <div>
@@ -363,7 +366,7 @@ export function WorkoutSessionPage() {
                   className="h-16 text-2xl font-heading tabular-nums"
                   value={weightInput}
                   disabled={currentExercise.isBodyweight && !weightedVariation}
-                  onChange={(e) => setWeightInput(Number(e.target.value))}
+                  onChange={(e) => setDraft({ ...fields, weightInput: Number(e.target.value) })}
                 />
               </div>
             </div>
@@ -373,7 +376,7 @@ export function WorkoutSessionPage() {
               <Select
                 className="w-auto"
                 value={setEffort}
-                onChange={(e) => setSetEffort(e.target.value)}
+                onChange={(e) => setDraft({ ...fields, setEffort: e.target.value })}
                 disabled={activeWorkout.pendingAdvance || activeWorkout.isPaused}
               >
                 <option value="">Not rated</option>
@@ -391,8 +394,11 @@ export function WorkoutSessionPage() {
                   type="checkbox"
                   checked={weightedVariation}
                   onChange={(e) => {
-                    setWeightedVariation(e.target.checked);
-                    if (!e.target.checked) setWeightInput(0);
+                    setDraft({
+                      ...fields,
+                      weightedVariation: e.target.checked,
+                      weightInput: e.target.checked ? weightInput : 0,
+                    });
                   }}
                 />{' '}
                 Weighted variation
@@ -536,7 +542,7 @@ export function WorkoutSessionPage() {
               queueIndex={activeWorkout.currentExerciseIndex}
               exercise={currentExercise}
               compact
-              setKey={setsDoneForCurrent.length}
+              setKey={setNumber}
               holdSeconds={
                 Number.isInteger(repsInput) && repsInput > 0 && repsInput <= 3600
                   ? repsInput
@@ -546,7 +552,7 @@ export function WorkoutSessionPage() {
                 activeWorkout.isPaused ||
                 !!activeWorkout.pendingAdvance ||
                 activeWorkout.restRunning ||
-                currentDone
+                (currentDone && !activeWorkout.reviewingCompleted)
               }
             />
             <ol className="list-decimal pl-5 text-sm leading-relaxed text-muted">

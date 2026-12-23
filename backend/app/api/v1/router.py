@@ -4,11 +4,9 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.exc import IntegrityError
-from app.core.config import Settings, get_settings
-from app.core.security import check_rate_limit, rate_limit_dependency, verify_supabase_jwt
+from app.core.security import rate_limit_dependency, verify_supabase_jwt
 from app.db.models import (
     AiConversation,
-    AiMessage,
     BodyMeasurement,
     Exercise,
     ExerciseMuscle,
@@ -24,13 +22,12 @@ from app.db.models import (
 )
 from app.db.seed import seed_database
 from app.db.session import get_db
-from app.api.v1 import journal, workouts
+from app.api.v1 import coach, journal, workouts
 from app.api.v1.dependencies import _ensure_profile, _serialize_sqlite_write, _utc
 from app.db.models import JournalEntry
 from app.schemas.fitness import (
     BodyMeasurementCreateRequest,
-    CoachChatRequest,
-    CoachChatResponse,
+    PlanScheduleUpdate,
     PlanGenerateRequest,
     PlanUpdateRequest,
     PlanDayUpdateRequest,
@@ -38,12 +35,12 @@ from app.schemas.fitness import (
     ProfileResponse,
     ProfileUpdate,
 )
-from app.services.coach import generate_coach_reply
-from app.services.recommendation import build_deterministic_plan, _equipment_matches, _is_safe_for_limitations
+from app.services.recommendation import build_deterministic_plan, estimate_workout_minutes, WEEK_DAYS
 
 router = APIRouter(dependencies=[Depends(rate_limit_dependency)])
 
 
+router.include_router(coach.router)
 router.include_router(journal.router)
 router.include_router(workouts.router)
 
@@ -584,6 +581,29 @@ def update_workout_plan(
     return get_workout_plan(plan_id=plan_id, user_id=user_id, db=db)
 
 
+@router.put("/workout-plans/{plan_id}/schedule")
+def reorder_schedule(plan_id: uuid.UUID, payload: PlanScheduleUpdate,
+                     user_id: uuid.UUID = Depends(verify_supabase_jwt), db: Session = Depends(get_db)):
+    # Reorder existing day records in one transaction. Never relink historical sessions.
+    _serialize_sqlite_write(db)
+    plan = db.query(WorkoutPlan).filter(
+        WorkoutPlan.id == plan_id, WorkoutPlan.user_id == user_id
+    ).with_for_update().first()
+    if not plan:
+        raise HTTPException(404, 'Plan not found.')
+    current = [day.id for day in sorted(plan.days, key=lambda day: day.day_index)]
+    if current == payload.day_ids:
+        return {'updated': True}  # lost acknowledgement
+    if current != payload.previous_day_ids:
+        raise HTTPException(409, 'Schedule changed. Review the current plan before reordering.')
+    by_id = {day.id: day for day in plan.days}
+    for index, day_id in enumerate(payload.day_ids):
+        day = by_id[day_id]
+        day.day_index, day.day_name = index, WEEK_DAYS[index]
+    db.commit()
+    return {'updated': True}
+
+
 @router.put("/workout-plans/{plan_id}/days/{day_id}")
 def update_workout_day(plan_id: uuid.UUID, day_id: uuid.UUID, payload: PlanDayUpdateRequest,
                        user_id: uuid.UUID = Depends(verify_supabase_jwt), db: Session = Depends(get_db)):
@@ -597,6 +617,10 @@ def update_workout_day(plan_id: uuid.UUID, day_id: uuid.UUID, payload: PlanDayUp
     catalog = {ex.slug: ex for ex in db.query(Exercise).all()}
     if any(ex.exercise_slug not in catalog for ex in payload.exercises):
         raise HTTPException(status_code=422, detail="Unknown exercise.")
+    day.estimated_minutes = estimate_workout_minutes(
+        [ex.model_dump() for ex in payload.exercises],
+        {slug for slug, ex in catalog.items() if ex.movement_pattern == "core_stability"},
+    )
     day.exercises = [WorkoutPlanExercise(
         **ex.model_dump(), order_index=index,
         target_muscles=_serialize_exercise(catalog[ex.exercise_slug])["primary_muscles"],
@@ -770,101 +794,3 @@ def list_personal_records(
         }
         for r in records
     ]
-
-
-@router.post("/coach/chat", response_model=CoachChatResponse)
-async def coach_chat(
-    payload: CoachChatRequest,
-    user_id: uuid.UUID = Depends(verify_supabase_jwt),
-    db: Session = Depends(get_db),
-    settings: Settings = Depends(get_settings),
-):
-    check_rate_limit(f"coach:{user_id}", max(5, settings.rate_limit_per_minute // 4))
-    profile = _ensure_profile(db, user_id)
-    convo = None
-    if payload.conversation_id:
-        convo = (
-            db.query(AiConversation)
-            .filter(AiConversation.id == payload.conversation_id, AiConversation.user_id == user_id)
-            .first()
-        )
-    if not convo:
-        convo = AiConversation(user_id=user_id, title="FitSim AI Coach")
-        db.add(convo)
-        db.flush()
-
-    clean_message = payload.message.strip()
-    db.add(AiMessage(conversation_id=convo.id, role="user", content=clean_message, source="user"))
-
-    if db.query(Exercise).count() == 0:
-        seed_database(db)
-
-    recent_sessions = (
-        db.query(WorkoutSession)
-        .filter(WorkoutSession.user_id == user_id, WorkoutSession.status == "completed")
-        .order_by(WorkoutSession.completed_at.desc())
-        .limit(5)
-        .all()
-    )
-    active_plan = (
-        db.query(WorkoutPlan)
-        .filter(WorkoutPlan.user_id == user_id, WorkoutPlan.is_active.is_(True))
-        .first()
-    )
-    msg_lower = clean_message.lower()
-    all_exercises = db.query(Exercise).all()
-    available = profile.preferences.available_equipment if profile.preferences else ['bodyweight']
-    limitations = profile.preferences.physical_limitations if profile.preferences else ''
-    eligible_slugs = {ex.slug for ex in all_exercises if
-        _equipment_matches(ex.equipment, available, False) and
-        _is_safe_for_limitations(ex.slug, limitations) and
-        not (profile.experience_level == 'beginner' and ex.difficulty == 'advanced')}
-    matched_exercises = [
-        {
-            "slug": ex.slug,
-            "name": ex.name,
-            "difficulty": ex.difficulty,
-            "instructions": ex.instructions[:3],
-            "breathing_guidance": ex.breathing_guidance,
-            "alternatives": [slug for slug in ex.alternatives if slug in eligible_slugs],
-        }
-        for ex in all_exercises
-        if ex.name.lower() in msg_lower or ex.slug.replace("-", " ") in msg_lower
-    ][:3]
-
-    merged_context = {
-        **(payload.context or {}),
-        "goal": profile.fitness_goal,
-        "experience_level": profile.experience_level,
-        "availableEquipment": profile.preferences.available_equipment if profile.preferences else [],
-        "activePlanName": active_plan.name if active_plan else None,
-        "recentSessionsCount": len(recent_sessions),
-        "recentTotalVolumeKg": round(sum(s.total_volume_kg for s in recent_sessions), 1),
-        "matchedExercises": matched_exercises,
-        "eligibleExerciseNames": [ex.name for ex in all_exercises if ex.slug in eligible_slugs],
-        "physicalLimitations": limitations,
-        "conversationHistory": [{"role": message.role, "content": message.content} for message in
-            reversed(db.query(AiMessage).filter(AiMessage.conversation_id == convo.id).order_by(AiMessage.created_at.desc()).limit(10).all())],
-    }
-    reply, source, safety_flagged = await generate_coach_reply(
-        clean_message, merged_context, settings
-    )
-
-    assistant_msg = AiMessage(
-        conversation_id=convo.id,
-        role="assistant",
-        content=reply,
-        source=source,
-        safety_flagged=safety_flagged,
-    )
-    db.add(assistant_msg)
-    db.commit()
-    db.refresh(assistant_msg)
-
-    return CoachChatResponse(
-        conversation_id=convo.id,
-        reply=reply,
-        source=source,  # type: ignore[arg-type]
-        safety_flagged=safety_flagged,
-        created_at=assistant_msg.created_at,
-    )

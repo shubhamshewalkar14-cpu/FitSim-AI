@@ -1,6 +1,26 @@
 ﻿# FitSim AI — development status
 
-## Current implementation — 2026-12-23
+## AI Coach — 2026-12-23
+
+Continued from local checkpoint `a1dddea`. No database migration or rewrite of existing workout logs.
+
+- **Personalization:** [Coach](frontend/src/pages/AiCoachPage.tsx) shows the active session or next planned day, local-week stats, and the same daily readiness choice as the planner. The check-in is scoped to the account, local date and browser tab. Reports use completed sessions only, compare recent sets and distinguish timed holds, weight, reps and effort. Demo history is labeled and excluded from real accounts.
+- **User control:** [Workout previews](frontend/src/engine/coachWorkout.ts) reuse the planner and exercise catalog. Time requests are estimated upper bounds, not promises to fill every minute. One-off sessions do not attach to a fictitious day. Scheduled changes require confirmation and support undo of the latest edit while the page is open. The existing outbox retries writes; stale weekly orders return a conflict. An unfinished workout is resumed, never automatically replaced.
+- **Conversation and privacy:** Local previews, reports, guides and demo chat work without Gemini. For other questions, the [API](backend/app/api/v1/coach.py) derives context from the signed-in profile, up to five completed sessions and ten prior server messages. The prompt omits email, workout notes and raw limitation text; user-entered questions may be sent to the configured provider. Model text cannot execute actions. Clearing a linked conversation requires server acknowledgement before local deletion.
+- **Try it:** “I only have dumbbells at home for 30 minutes” → “Make it lighter” → Review workout. Other examples: “How did I do last time on plank?”, “Show me how to squat”, “Replace bench press with pushups”, “Move Monday to Tuesday”.
+
+### Verification for this change
+
+| Check | Result |
+|---|---|
+| Frontend | TypeScript and production build passed; 85 Vitest tests across 22 files. Existing Zod annotation and Three.js chunk-size warnings remain. |
+| API | 31 pytest tests passed. One optional PostgreSQL contract test skipped: no disposable service supplied. |
+| Browsers | Four [coach scenarios](frontend/e2e/coach.spec.ts) passed in Chromium, Firefox and WebKit (12 runs), including a mobile viewport, recovery, reload, undo, offline guidance, failed deletion and real API writes. Seven additional Chromium regressions passed, including workout completion and offline replay. |
+| Services | Local Vite coach route responded on 5173. Restarted the API on 8000 and verified database readiness and both new routes. Browser tests used isolated accounts and disposable SQLite on 5174/8001. |
+
+Live Gemini, hosted sign-in, physical phone testing and professional review remain unverified. The local command interpreter covers supported phrases, not arbitrary natural language. A server fallback test is not a live-provider evaluation.
+
+## Prior studio and platform update — 2026-12-23
 
 Continued from local checkpoint `2bc3734`. This update supersedes older verification counts and pending items below.
 

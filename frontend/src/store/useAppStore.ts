@@ -61,6 +61,7 @@ interface AppState {
     customExerciseIds?: string[];
   }) => WorkoutPlan;
   setActivePlan: (planId: string) => void;
+  reorderSchedule: (planId: string, previousDayIds: string[], dayIds: string[]) => boolean;
   updatePlanDay: (planId: string, updatedDay: WorkoutDay) => void;
   deletePlan: (planId: string) => void;
 
@@ -134,7 +135,7 @@ export const useAppStore = create<AppState>()(
         }
         const saved = restoreAccount(email, userId);
         if (saved) {
-          set({ ...saved, isAuthenticated: true, isDemoMode: false });
+          set({ coachConversationId: undefined, ...saved, isAuthenticated: true, isDemoMode: false });
           void get().hydrateFromBackend();
           return;
         }
@@ -241,6 +242,7 @@ export const useAppStore = create<AppState>()(
               createdAt: new Date().toISOString(),
             },
           ],
+          coachConversationId: undefined,
           coachMessages: [
             {
               id: 'demo-coach-welcome',
@@ -352,6 +354,20 @@ export const useAppStore = create<AppState>()(
         }
       },
 
+      reorderSchedule: (planId, previousDayIds, dayIds) => {
+        const { profile, workoutPlans, isDemoMode, isAuthenticated } = get();
+        const plan = workoutPlans.find(p => p.id === planId && p.isActive);
+        if (!profile || !isAuthenticated || !plan || plan.days.length !== 7 || dayIds.length !== 7 ||
+            new Set(dayIds).size !== 7 || previousDayIds.length !== 7 ||
+            plan.days.some((day, index) => day.id !== previousDayIds[index] || !dayIds.includes(day.id))) return false;
+        const days = dayIds.map((id, index) => ({
+          ...plan.days.find(day => day.id === id)!, dayIndex: index, dayName: plan.days[index].dayName,
+        }));
+        set({ workoutPlans: workoutPlans.map(p => p.id === planId ? { ...plan, days } : p) });
+        if (!isDemoMode) queueSessionWrite(profile.id, { kind: 'schedule', sessionId: planId, payload: { previousDayIds, dayIds } });
+        return true;
+      },
+
       updatePlanDay: (planId, updatedDay) => {
         set((state) => ({
           workoutPlans: state.workoutPlans.map((p) =>
@@ -395,7 +411,7 @@ export const useAppStore = create<AppState>()(
           activeWorkout: {
             sessionId,
             planId,
-            dayId: day.id,
+            dayId: planId ? day.id : undefined,
             title: day.title,
             exerciseQueue: day.exercises.map((ex) => ({
               exerciseId: ex.exerciseId,
@@ -415,7 +431,7 @@ export const useAppStore = create<AppState>()(
         });
         const profileId = get().profile?.id;
         if (!get().isDemoMode && profileId) {
-          queueSessionWrite(profileId, { kind: 'create', sessionId, payload: { startedAt: new Date(get().activeWorkout!.startedAtMs).toISOString(), id: sessionId, title: day.title, planId, dayId: day.id } });
+          queueSessionWrite(profileId, { kind: 'create', sessionId, payload: { startedAt: new Date(get().activeWorkout!.startedAtMs).toISOString(), id: sessionId, title: day.title, planId, dayId: planId ? day.id : undefined } });
         }
         return sessionId;
       },
@@ -640,7 +656,18 @@ export const useAppStore = create<AppState>()(
         }));
       },
 
-      clearCoachMessages: () => set({ coachMessages: [], coachConversationId: undefined }),
+      clearCoachMessages: () => {
+        const { profile, isDemoMode } = get();
+        // The account-switch backup can outlive the current browser session.
+        if (profile && !isDemoMode) {
+          const key = 'fitsim-account-v1:' + profile.id;
+          const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
+          if (saved?.profile?.id === profile.id) {
+            localStorage.setItem(key, JSON.stringify({ ...saved, coachMessages: [], coachConversationId: undefined }));
+          }
+        }
+        set({ coachMessages: [], coachConversationId: undefined });
+      },
 
       setReducedMotionOverride: (val) => set({ reducedMotionOverride: val }),
 

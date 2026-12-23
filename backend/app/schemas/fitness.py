@@ -144,10 +144,29 @@ class BodyMeasurementCreateRequest(BaseModel):
     notes: str = Field(default="", max_length=400)
 
 
+class PlanScheduleUpdate(BaseModel):
+    previous_day_ids: List[uuid.UUID] = Field(min_length=7, max_length=7)
+    day_ids: List[uuid.UUID] = Field(min_length=7, max_length=7)
+
+    @model_validator(mode='after')
+    def same_days(self):
+        if len(set(self.day_ids)) != 7 or set(self.day_ids) != set(self.previous_day_ids):
+            raise ValueError('Reorder the seven existing days without adding or removing any.')
+        return self
+
+
+class CoachCheckIn(BaseModel):
+    # Profile, history and eligibility come exclusively from the authenticated account.
+    readiness: Literal['normal', 'reduced', 'rest'] = 'normal'
+    programWeek: int = Field(default=0, ge=0, le=4)
+    weekday: Optional[Literal['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']] = None
+    currentExercise: Optional[str] = Field(default=None, max_length=80)
+
+
 class CoachChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     conversation_id: Optional[uuid.UUID] = None
-    context: Optional[Dict[str, Any]] = None
+    context: Optional[CoachCheckIn] = None
 
 
 class CoachChatResponse(BaseModel):

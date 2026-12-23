@@ -346,6 +346,11 @@ export const apiClient = {
       devUserId
     ),
 
+  reorderSchedule: (planId: string, previousDayIds: string[], dayIds: string[], devUserId: string) =>
+    request<{ updated: boolean }>(`/workout-plans/${planId}/schedule`, {
+      method: 'PUT', body: JSON.stringify({ previous_day_ids: previousDayIds, day_ids: dayIds }),
+    }, undefined, devUserId),
+
   updateWorkoutDay: async (planId: string, day: WorkoutDay, devUserId?: string) => {
     const dto = await request<BackendPlanDto>(`/workout-plans/${planId}/days/${day.id}`, {
       method: 'PUT', body: JSON.stringify({ exercises: day.exercises.map((ex) => ({
@@ -508,6 +513,10 @@ export const apiClient = {
       undefined,
       devUserId
     ),
+
+  deleteCoachThread: (conversationId: string, user: string) =>
+    request<{ deleted: boolean }>(`/coach/conversations/${encodeURIComponent(conversationId)}`,
+      { method: 'DELETE' }, undefined, user),
 
   chatWithCoach: async (
     message: string,

@@ -268,6 +268,13 @@ function getDayBlueprint(
   };
 }
 
+// Estimate only: preparation, work, inter-set rest and transitions, not a prescribed tempo.
+export function estimateWorkoutMinutes(items: PlannedExercise[]) {
+  return items.length ? Math.ceil((300 + items.reduce((total, ex) => total +
+    ex.sets * ex.targetReps * (EXERCISE_MAP[ex.exerciseId].movementPattern === 'core_stability' ? 1 : 3) +
+    Math.max(0, ex.sets - 1) * ex.restSeconds + 60, 0)) / 60) : 0;
+}
+
 export function generateDeterministicWorkoutPlan(input: PlanGenerationInput): WorkoutPlan {
   const { profile, recentSessions } = input;
   const preferredDays = profile.preferredDays.length > 0 ? profile.preferredDays : ['Mon', 'Wed', 'Fri'];
@@ -341,11 +348,7 @@ export function generateDeterministicWorkoutPlan(input: PlanGenerationInput): Wo
       };
     });
 
-    // Scheduling estimate, not a prescribed movement tempo: 3 seconds per rep,
-    // plus configured holds/rest, five-minute preparation and one-minute transitions.
-    const estimate = () => Math.ceil((300 + plannedExercises.reduce((total, ex) => total +
-      ex.sets * ex.targetReps * (EXERCISE_MAP[ex.exerciseId].movementPattern === 'core_stability' ? 1 : 3) +
-      Math.max(0, ex.sets - 1) * ex.restSeconds + 60, 0)) / 60);
+    const estimate = () => estimateWorkoutMinutes(plannedExercises);
     while (plannedExercises.length > 1 && estimate() > profile.sessionDurationMinutes) plannedExercises.pop();
 
     return {

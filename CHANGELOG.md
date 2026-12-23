@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 — Personalized AI Coach and confirmed workout actions
+
+- Added a mobile and desktop coaching conversation, daily readiness shared with the planner, weekly training summaries, exercise records and links to the exercise guides and 3D demonstrations.
+- Added one-time workout previews, equipment-aware replacements and weekly schedule exchanges. Starting a session and saving plan changes are separate, explicit actions. The latest saved edit can be undone on the coach page.
+- Added authenticated coaching context, linked conversation deletion and retryable schedule writes. Corrected demo plank units, one-off workout synchronization and duration estimates after edits. No database migration.
+- Added [coach tests](frontend/e2e/coach.spec.ts) and [implementation notes and verification](DEVELOPMENT_STATUS.md).
+
 ## 2026-12-23 — Studio reuse, browser compatibility and validation
 
 - Kept the renderer and parsed athlete mounted between embedded exercises; reset the motion, clock, equipment and camera without resetting workout history. Added reduced-motion playback and a no-WebGL path that skips athlete downloads.

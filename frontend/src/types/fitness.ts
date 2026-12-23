@@ -252,11 +252,29 @@ export interface BodyMeasurement {
   notes?: string;
 }
 
+// Navigation and review intents only. Never store executable model output or stale workout targets.
+export type CoachAction =
+  | {
+      kind: 'workout';
+      minutes?: number;
+      home?: boolean;
+      reduced?: boolean;
+      exclude?: EquipmentType[];
+      only?: EquipmentType;
+      swap?: string;
+      replacement?: string;
+      focus?: string;
+    }
+  | { kind: 'schedule'; from?: string; to?: string }
+  | { kind: 'exercise'; exerciseId: string }
+  | { kind: 'progress' | 'planner' | 'resume' };
+
 export interface AiMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   createdAt: string;
   safetyFlagged?: boolean;
-  source?: 'gemini' | 'deterministic_fallback';
+  source?: 'gemini' | 'deterministic_fallback' | 'local';
+  action?: CoachAction;
 }

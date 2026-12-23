@@ -1,6 +1,7 @@
 import { apiClient, ApiError } from './api';
 
 export type WorkoutWrite =
+  | { kind: 'schedule'; sessionId: string; payload: { previousDayIds: string[]; dayIds: string[] } }
   | { kind: 'journal'; sessionId: string; payload: Parameters<typeof apiClient.saveJournal>[0] }
   | { kind: 'abandon'; sessionId: string; payload: { durationSeconds: number } }
   | { kind: 'activate-plan'; sessionId: string; payload: { planId: string } }
@@ -125,6 +126,8 @@ export class WorkoutOutbox {
           } else if (next.kind === 'create') await apiClient.createSession(next.payload, user);
           else if (next.kind === 'plan') await apiClient.generateWorkoutPlan(next.payload, user);
           else if (next.kind === 'profile') await apiClient.updateProfile(next.payload, user);
+          else if (next.kind === 'schedule')
+            await apiClient.reorderSchedule(next.sessionId, next.payload.previousDayIds, next.payload.dayIds, user);
           else if (next.kind === 'day')
             await apiClient.updateWorkoutDay(next.payload.planId, next.payload.day, user);
           else if (next.kind === 'set') await apiClient.addSessionSet(next.sessionId, next.payload, user);

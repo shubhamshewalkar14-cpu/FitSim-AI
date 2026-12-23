@@ -142,6 +142,17 @@ def compute_progression_note(last_difficulty: Optional[str]) -> str:
     return "Steady progression: add 1 rep if all sets felt controlled below RPE 8."
 
 
+def estimate_workout_minutes(planned: List[Dict], timed_slugs: set[str]) -> int:
+    """Same preparation, movement, rest and setup allowance as the local planner."""
+    if not planned:
+        return 0
+    seconds = 300
+    for item in planned:
+        seconds += item["sets"] * item["target_reps"] * (1 if item["exercise_slug"] in timed_slugs else 3)
+        seconds += max(0, item["sets"] - 1) * item["rest_seconds"] + 60
+    return math.ceil(seconds / 60)
+
+
 def build_deterministic_plan(
     *,
     exercises_catalog: List[Dict],
@@ -166,6 +177,7 @@ def build_deterministic_plan(
     bw_only = split == "bodyweight"
 
     by_slug = {ex["slug"]: ex for ex in exercises_catalog}
+    timed_slugs = {slug for slug, ex in by_slug.items() if ex["movement_pattern"] == "core_stability"}
     def eligible(ex):
         return (_equipment_matches(ex["equipment"], available_equipment, bw_only)
                 and _is_safe_for_limitations(ex["slug"], physical_limitations)
@@ -251,11 +263,7 @@ def build_deterministic_plan(
                 }
             )
 
-        def estimate_minutes():
-            return math.ceil((300 + sum(ex['sets'] * ex['target_reps'] *
-                (1 if by_slug[ex['exercise_slug']]['movement_pattern'] == 'core_stability' else 3) +
-                max(0, ex['sets'] - 1) * ex['rest_seconds'] + 60 for ex in planned)) / 60)
-        while len(planned) > 1 and estimate_minutes() > session_duration_minutes:
+        while len(planned) > 1 and estimate_workout_minutes(planned, timed_slugs) > session_duration_minutes:
             planned.pop()
 
         days_out.append(
@@ -265,7 +273,7 @@ def build_deterministic_plan(
                 "title": blueprint["title"],
                 "is_rest_day": False,
                 "warmup_guidance": ('Warm-up selection needs review against your stated limitations; no automatic movement-specific warm-up is prescribed.' if physical_limitations.strip() else blueprint["warmup"]),
-                "estimated_minutes": estimate_minutes(),
+                "estimated_minutes": estimate_workout_minutes(planned, timed_slugs),
                 "exercises": planned,
             }
         )

@@ -216,6 +216,80 @@ def test_coach_safety_guardrails_and_fallback():
         assert "stop" in body["reply"].lower()
 
 
+def test_coach_uses_owned_history_and_deletes_only_the_selected_thread(monkeypatch):
+    from app.api.v1 import coach
+    from app.db.models import AiMessage
+    from app.db.session import SessionLocal
+    a, b = make_bearer(uuid.uuid4()), make_bearer(uuid.uuid4())
+    with TestClient(app) as client:
+        path = '/api/v1/coach/chat'
+        plan = client.post('/api/v1/workout-plans/generate', json={}, headers=a).json()
+        for owner, seconds in [(a, 27), (b, 89)]:
+            sid = client.post('/api/v1/workout-sessions', json={'title': 'Test'}, headers=owner).json()['id']
+            assert client.post(f'/api/v1/workout-sessions/{sid}/sets', headers=owner, json={
+                'exercise_slug': 'plank', 'set_number': 1, 'duration_seconds': seconds, 'reps': 0, 'rpe': 6,
+            }).is_success
+            assert client.post(f'/api/v1/workout-sessions/{sid}/complete', headers=owner, json={
+                'duration_seconds': 120, 'notes': 'private note', 'perceived_difficulty': 'hard',
+            }).is_success
+        first = client.post(path, json={'message': 'Summarize my progress'}, headers=a).json()
+        assert '27s' in first['reply'] and '89s' not in first['reply']
+        cid = first['conversation_id']
+        other = client.post(path, json={'message': 'Plank technique'}, headers=b).json()
+        follow = {'conversation_id': cid, 'message': 'What was my effort?', 'context': {
+            'readiness': 'reduced', 'programWeek': 3, 'weekday': 'Mon', 'recentSessionsCount': 999,
+            'goal': 'injected goal', 'conversationHistory': [{'content': 'other user'}],
+        }}
+        assert client.post(path, json=follow, headers=b).status_code == 404
+        assert client.post(path, headers=a, json={'message': '   '}).status_code == 422
+        assert client.post(path, headers=a, json={'message': 'Hi', 'context': {'programWeek': 7}}).status_code == 422
+        captured = {}
+
+        async def capture(message, context, settings):
+            captured.update(context)
+            return 'Test answer', 'deterministic_fallback', False
+
+        monkeypatch.setattr(coach, 'generate_coach_reply', capture)
+        delete = '/api/v1/coach/conversations/' + cid
+        assert client.delete(delete, headers=b).is_success
+        assert client.post(path, json=follow, headers=a).is_success
+        assert captured['checkIn']['readiness'] == 'reduced'
+        assert captured['scheduledBaseline']['title'] == plan['days'][0]['title']
+        assert captured['recentSessionsCount'] == 1
+        assert captured['recentSessions'][0]['exercises'][0]['lastSets'][0]['effort'] == 6
+        assert [m['role'] for m in captured['conversationHistory']] == ['user', 'assistant']
+        assert not any(s in str(captured) for s in ['private note', 'injected goal', 'other user'])
+        assert client.delete(delete, headers=a).is_success
+        assert client.delete(delete, headers=a).is_success
+        assert client.post(path, json=follow, headers=a).status_code == 404
+        with SessionLocal() as db:
+            assert db.query(AiMessage).filter_by(conversation_id=uuid.UUID(cid)).count() == 0
+            assert db.query(AiMessage).filter_by(conversation_id=uuid.UUID(other['conversation_id'])).count() == 2
+
+
+def test_schedule_preserves_day_ids_and_rejects_stale_or_foreign_edits():
+    a, b = make_bearer(uuid.uuid4()), make_bearer(uuid.uuid4())
+    with TestClient(app) as client:
+        plan = client.post('/api/v1/workout-plans/generate', json={}, headers=a).json()
+        path = '/api/v1/workout-plans/' + plan['id']
+        before = [d['id'] for d in plan['days']]
+        after = [before[1], before[0], *before[2:]]
+
+        def reorder(previous, current, headers=a):
+            return client.put(path + '/schedule', headers=headers,
+                              json={'previous_day_ids': previous, 'day_ids': current}).status_code
+
+        assert reorder(before, after, b) == 404
+        assert reorder(before, [before[1], *before[1:]]) == 422
+        assert reorder(before, after) == reorder(before, after) == 200
+        assert reorder(before, before[::-1]) == 409
+        changed = client.get(path, headers=a).json()['days']
+        assert [d['id'] for d in changed] == after
+        assert changed[1]['day_name'] == 'Tue' and changed[1]['exercises'] == plan['days'][0]['exercises']
+        assert reorder(after, before) == 200
+        assert client.get(path, headers=a).json()['days'] == plan['days']
+
+
 def test_duplicate_email_and_owned_session_references():
     a, b = make_bearer(uuid.uuid4()), make_bearer(uuid.uuid4())
     with TestClient(app) as client:
@@ -291,6 +365,9 @@ def test_plan_day_edits_are_persisted_and_owned():
         assert response.status_code == 200, response.text
         saved = client.get(f"/api/v1/workout-plans/{plan['id']}", headers=owner).json()
         assert next(d for d in saved['days'] if d['id'] == day['id'])['exercises'][0]['sets'] == 4
+        data['exercises'][0].update(exercise_slug='plank', sets=2, target_reps=30, rest_seconds=60)
+        updated = client.put(path, json=data, headers=owner).json()
+        assert next(d for d in updated['days'] if d['id'] == day['id'])['estimated_minutes'] == 8
 
 
 def test_timed_hold_is_not_repetitions_or_weighted_volume():

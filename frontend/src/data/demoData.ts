@@ -79,7 +79,7 @@ export function createDemoSessions(): WorkoutSessionRecord[] {
         { id: 'ds-10', exerciseId: 'barbell-squat', setNumber: 3, reps: 8, weightKg: 80, completedAt: daysAgo(9), trackingSource: 'manual' },
         { id: 'ds-11', exerciseId: 'romanian-deadlift', setNumber: 1, reps: 10, weightKg: 70, completedAt: daysAgo(9), trackingSource: 'manual' },
         { id: 'ds-12', exerciseId: 'romanian-deadlift', setNumber: 2, reps: 10, weightKg: 70, completedAt: daysAgo(9), trackingSource: 'manual' },
-        { id: 'ds-13', exerciseId: 'plank', setNumber: 1, reps: 45, weightKg: 0, completedAt: daysAgo(9), trackingSource: 'manual' },
+        { id: 'ds-13', exerciseId: 'plank', setNumber: 1, reps: 0, durationSeconds: 45, weightKg: 0, completedAt: daysAgo(9), trackingSource: 'manual' },
       ],
     },
     {

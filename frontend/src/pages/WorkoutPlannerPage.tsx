@@ -1,4 +1,5 @@
 import { useDeviceData } from '@/lib/useDeviceData';
+import { useReadiness } from '@/lib/useReadiness';
 import { adjustDay, swapOptions, weeks, type Readiness } from '@/engine/program';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -26,7 +27,7 @@ export function WorkoutPlannerPage() {
 
   const { data, save } = useDeviceData();
   const [weekError, setWeekError] = useState(false);
-  const [readiness, setReadiness] = useState<Readiness>('normal');
+  const {readiness, setReadiness} = useReadiness(profile?.id);
   const [splitType, setSplitType] = useState<SplitType>('upper_lower');
   const [customName, setCustomName] = useState('');
   const [selectedDay, setSelectedDay] = useState(

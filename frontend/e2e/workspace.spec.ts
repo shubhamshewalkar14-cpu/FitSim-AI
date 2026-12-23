@@ -25,10 +25,13 @@ test('workspace navigation adapts across desktop and mobile without losing prefe
   for (const width of [768, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.getByRole('button', { name: 'Open navigation menu' }).click();
+    await expect(page.getByRole('dialog', { name: 'Workspace navigation' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Close navigation menu' })).toBeFocused();
     const drawer = page.getByRole('navigation', { name: 'Drawer navigation' });
     await expect(drawer.getByRole('link', { name: 'Overview', exact: true })).toBeVisible();
     await drawer.getByRole('link', { name: 'Overview', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Open navigation menu' })).toHaveAttribute('aria-expanded', 'false');
+    await expect(page).toHaveURL(/dashboard$/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.getByRole('button', { name: 'Open navigation menu' }).click();
     await page.keyboard.press('Escape');

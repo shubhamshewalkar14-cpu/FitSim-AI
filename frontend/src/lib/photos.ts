@@ -14,14 +14,17 @@ function open(): Promise<IDBDatabase> {
     request.onerror = () => reject(request.error);
   });
 }
-async function change(owner: string, action: (store: IDBObjectStore, rows: Photo[]) => void, write = false) {
+
+// WebKit can decode File objects but refuse to commit them in IndexedDB.
+// Keep v1 Blob rows readable in place; new rows preserve the original bytes and type.
+type StoredPhoto = Photo | (Omit<Photo, 'file'> & { bytes: ArrayBuffer; mime: string });
+
+async function transaction<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>) {
   const db = await open();
   try {
-    return await new Promise<Photo[]>((resolve, reject) => {
-      const tx = db.transaction('photos', write ? 'readwrite' : 'readonly');
-      const store = tx.objectStore('photos');
-      const request = store.index('owner').getAll(owner);
-      request.onsuccess = () => action(store, request.result);
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction('photos', mode);
+      const request = run(tx.objectStore('photos'));
       tx.oncomplete = () => resolve(request.result);
       tx.onabort = () => reject(tx.error);
     });
@@ -29,13 +32,25 @@ async function change(owner: string, action: (store: IDBObjectStore, rows: Photo
     db.close();
   }
 }
-export const listPhotos = (owner: string) => change(owner, () => {});
-export const addPhoto = (item: Photo) => change(item.owner, (store) => store.add(item), true);
-export const deletePhotos = (owner: string, id?: string) =>
-  change(
-    owner,
-    (store, rows) => {
-      for (const row of rows) if (!id || row.id === id) store.delete(row.id);
-    },
-    true,
-  );
+export async function listPhotos(owner: string): Promise<Photo[]> {
+  const rows: StoredPhoto[] = await transaction('readonly', (store) => store.index('owner').getAll(owner));
+  return rows.map((row) => {
+    if ('file' in row) return row;
+    const { bytes, mime, ...metadata } = row;
+    return { ...metadata, file: new Blob([bytes], { type: mime }) };
+  });
+}
+export async function addPhoto({ file, ...metadata }: Photo) {
+  const bytes = await file.arrayBuffer();
+  const row: StoredPhoto = { ...metadata, bytes, mime: file.type };
+  await transaction('readwrite', (store) => store.add(row));
+}
+export async function deletePhotos(owner: string, id?: string) {
+  await transaction('readwrite', (store) => {
+    const keys = store.index('owner').getAllKeys(owner);
+    keys.onsuccess = () => {
+      for (const key of keys.result) if (id === undefined || key === id) store.delete(key);
+    };
+    return keys;
+  });
+}

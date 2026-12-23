@@ -94,6 +94,8 @@ export function GlbProductionAvatar({
   }, [skeletonHelper]);
 
   useLayoutEffect(() => {
+    lastAngles.current = '';
+    lastMeasurement.current = 0;
     const action = createSeekableAction(mixer, clip);
     actionRef.current = action;
 
@@ -103,7 +105,7 @@ export function GlbProductionAvatar({
       mixer.stopAllAction();
       mixer.uncacheRoot(avatarScene);
     };
-  }, [avatarScene, clip, mixer]);
+  }, [avatarScene, clip, mixer, normProgress]);
 
   useFrame(() => {
     if (!actionRef.current) return;
@@ -172,6 +174,7 @@ export function GlbProductionAvatar({
 }
 
 export function HumanAvatar({
+  exerciseId,
   asset,
   avatarScene,
   skeletonInfo,
@@ -194,6 +197,16 @@ export function HumanAvatar({
   equipmentAttachments?: EquipmentAttachmentRule[];
   equipmentScenes?: Record<string, THREE.Object3D>;
 }) {
+  const prop = manifest?.exercises[exerciseId]?.prop;
+  useLayoutEffect(() => {
+    for (const mesh of skeletonInfo?.skinnedMeshes ?? []) {
+      const name = [mesh.material].flat()[0]?.name ?? '';
+      if (/^Kettlebell/.test(name)) mesh.visible = false;
+      if (/^Dumbbell/.test(name)) mesh.visible = prop === 'bells' || exerciseId === 'bicep-curl';
+      if (/^Barbell/.test(name))
+        mesh.visible = prop === 'bar' || ['barbell-squat', 'bench-press'].includes(exerciseId);
+    }
+  }, [skeletonInfo, exerciseId, prop]);
   if (avatarScene && clip) {
     return (
       <GlbProductionAvatar

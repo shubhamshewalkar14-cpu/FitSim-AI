@@ -18,6 +18,14 @@ export function SimulationStudioPage() {
   const [customAvatarUrl, setCustomAvatarUrl] = useState<string | null>(null);
   const [customAnimationUrl, setCustomAnimationUrl] = useState<string | null>(null);
 
+  // A local clip belongs to the exercise it was selected for.
+  const [previousId, setPreviousId] = useState(id);
+  if (previousId !== id) {
+    setPreviousId(id);
+    setActivePhase(undefined);
+    setCustomAnimationUrl(null);
+  }
+
   useEffect(() => {
     return () => {
       if (customAvatarUrl) URL.revokeObjectURL(customAvatarUrl);
@@ -35,11 +43,7 @@ export function SimulationStudioPage() {
     setter: React.Dispatch<React.SetStateAction<string | null>>,
   ) => {
     if (!file) return;
-    const url = URL.createObjectURL(file);
-    setter((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return url;
-    });
+    setter(URL.createObjectURL(file));
   };
 
   if (id && !EXERCISE_MAP[id])
@@ -135,7 +139,10 @@ export function SimulationStudioPage() {
                     type="file"
                     accept=".glb,.gltf"
                     className="sr-only"
-                    onChange={(e) => handleFileUpload(e.target.files?.[0], setCustomAvatarUrl)}
+                    onChange={(e) => {
+                      handleFileUpload(e.target.files?.[0], setCustomAvatarUrl);
+                      e.target.value = '';
+                    }}
                   />
                 </label>
 
@@ -148,7 +155,10 @@ export function SimulationStudioPage() {
                     type="file"
                     accept=".glb,.gltf"
                     className="sr-only"
-                    onChange={(e) => handleFileUpload(e.target.files?.[0], setCustomAnimationUrl)}
+                    onChange={(e) => {
+                      handleFileUpload(e.target.files?.[0], setCustomAnimationUrl);
+                      e.target.value = '';
+                    }}
                   />
                 </label>
               </div>

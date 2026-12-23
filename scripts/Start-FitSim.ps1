@@ -33,13 +33,18 @@ if (!(Test-FitSimEndpoint 'http://127.0.0.1:5173' 'FitSim')) {
         -WorkingDirectory (Join-Path $projectRoot 'frontend') -WindowStyle Hidden `
         -RedirectStandardOutput ($logPrefix + '-frontend.log') -RedirectStandardError ($logPrefix + '-frontend-error.log') | Out-Null
 }
-foreach ($endpoint in @(@('http://127.0.0.1:8000/api/v1/health','fitsim-ai-api'), @('http://127.0.0.1:5173','FitSim'))) {
+foreach ($endpoint in @(@('http://127.0.0.1:8000/api/v1/health','fitsim-ai-api'), @('http://127.0.0.1:8000/api/v1/ready','"status"\s*:\s*"ready"'), @('http://127.0.0.1:5173','FitSim'))) {
     $ready = $false
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
         if (Test-FitSimEndpoint $endpoint[0] $endpoint[1]) { $ready = $true; break }
         Start-Sleep -Milliseconds 250
     }
-    if (!$ready) { throw "Startup failed for $($endpoint[0]). Inspect logs matching $logPrefix*" }
+    if (!$ready) {
+        if ($endpoint[0] -like '*/ready') {
+            throw "The API is running but the database, journal schema or exercise catalog is not ready. Check docs/DEPLOYMENT.md before migrating; no automatic reset was attempted."
+        }
+        throw "Startup failed for $($endpoint[0]). Inspect logs matching $logPrefix*"
+    }
     Write-Output "Ready: $($endpoint[0])"
 }
 Write-Output "New-server logs (if started): $logPrefix*"

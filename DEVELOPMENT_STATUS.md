@@ -1,6 +1,27 @@
 ﻿# FitSim AI — development status
 
-## Current implementation — 2026-12-22
+## Current implementation — 2026-12-23
+
+Continued from local checkpoint `2bc3734`. This update supersedes older verification counts and pending items below.
+
+- **Studio and active workouts:** reuse the parsed rig and renderer across embedded exercise changes. Per-motion playback, equipment, context recovery, reduced-motion behavior and both athlete camera matrices are covered in [simulation status](SIMULATION_STATUS.md).
+- **Browser compatibility:** fixed delayed drawer dismissal/focus and WebKit photo writes. New photos retain their original bytes and MIME type. Old Blob records remain readable without rewriting the store. Browser tests cover byte equality after reload and deletion; Chromium also checks an old row and a second owner.
+- **Posture evaluation:** local, bounded comparison batches with separate development/held-out results, participant and duplicate checks, stratified counts and aggregate JSON export. [Validation instructions](docs/VALIDATION_WORKFLOW.md) cover the recording format and exercise review records. No real camera data was collected.
+- **Local data and startup:** backed up, rehearsed and applied the existing additive journal migration to the development SQLite database. A later read-only comparison found every original row intact across 16 tables, clean integrity/foreign key checks and one additional default profile/preferences pair during runtime, left intact. The [migration helper](backend/scripts/migrate_sqlite_safely.py) now enforces checks even under optimized Python, verifies the backup and refuses unversioned databases. The launcher checks API readiness. Browser tests run on ports 5174/8001 with a disposable database. Unit tests use offline fetch defaults.
+
+### Verification
+
+| Local check | Result |
+|---|---|
+| Frontend | TypeScript and production build passed; 76 Vitest tests across 21 files. The lazy Three.js core remains 688 kB before compression. |
+| API and database | 29 pytest tests passed. One optional PostgreSQL test skipped because no disposable server was supplied for this run. A separate PostgreSQL run is recorded below. |
+| Browsers | All 16 Chromium tests passed. Seven focused checks each in Firefox and WebKit also passed: navigation, journal/photos, synthetic jumping jacks, two posture checks, keyboard/reduced motion and unavailable WebGL. |
+| Assets | Catalog snapshot, 38 rig/action checks, asset presence/license metadata and three evidence-checker tests passed. The full model audit exits 2 for 19 missing professional reviews, not missing GLBs. |
+| Local services | Vite responded at port 5173; API health and database readiness passed on port 8000. |
+
+**Open gates:** qualified exercise, progression, curriculum and nutrition review; licensed anatomical segmentation; independent consented camera data; physical phones and prolonged GPU/heap testing; hosted auth and coaching, Docker, remote CI, monitoring and deployment restore verification. No remote deployment or external sign-off was performed. See [upgrade plan](UPGRADE_PLAN.md).
+
+## Previous implementation — 2026-12-22
 
 Continued from the existing application at local checkpoint `3340181`. This section supersedes the historical counts and open-work lists below. No live database reset, user-data migration, remote push or deployment was performed.
 

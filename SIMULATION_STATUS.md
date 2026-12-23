@@ -1,6 +1,15 @@
-# FitSim AI simulation status — 2026-12-22
+# FitSim AI simulation status — 2026-12-23
 
 **Implemented in the existing application; technical verification is not a professional form review.** Open the [local studio](http://127.0.0.1:5173/simulation/barbell-squat) after signing in or entering Demo Mode. No manual download, paid asset or additional runtime service is required for the 19 catalog exercises.
+
+## Latest verification — 2026-12-23
+
+- A [player](frontend/src/components/simulation/SimulationCanvas.tsx) retains its own parsed athlete and WebGL canvas across the 19 embedded exercises. Changes reset the motion clock, camera, zoom, layers and equipment. Imported clips are exercise-specific. A queued frame from the previous exercise cannot write its timeline position to a new paused clip. Athlete changes and explicit renderer recovery still create fresh instances.
+- [Chromium studio and active workout](frontend/e2e/simulator.spec.ts) and [repeat-switch test](frontend/e2e/studio-stress.spec.ts) passed. The two athletes produced **114 camera samples** (19 exercises × three views × two athletes). A real workout flow covered six sets across five exercises, timed holds, rest, refresh, skip and summary/save on disposable data. No replacement GLBs or generic animations were used.
+- Three full catalog passes on the second athlete used one canvas. Instrumented WebGL allocation-minus-deletion counts at each pass end: **85 buffers, 24 textures, 17 programs**, unchanged across all three readings. A forced context loss showed written recovery guidance, then retry restored the selected clip and joint overlay. These checks do not measure GPU bytes, general heap growth or prove leak freedom.
+- [Keyboard and fallback tests](frontend/e2e/studio-accessibility.spec.ts) passed in Chromium, Firefox and WebKit. With reduced motion, playback waits for input, including after exercise changes. If the WebGL 2 API is missing, the page skips GLB downloads and keeps the written guide available.
+- [Draw sampling](frontend/e2e/render-profile.spec.ts) on Chromium software rendering: 13.5 draw-bearing frames/s at 1450×955 and 40.3/s at 390×844 (DPR 2), zero draw frames in each paused window, no horizontal overflow. Short samples are not physical device measurements or a performance trend.
+- The [review workflow](docs/VALIDATION_WORKFLOW.md) now checks recorded observations and ties them to the exercise and GLB revision. All 38 technical rig checks passed; **all 19 professional reviews remain open**. No independent joint-path, skin contact or safety certification is implied.
 
 ## 1. Rig and rendering
 
@@ -48,4 +57,4 @@ All 19 actions are present in each athlete download, so subsequent motions requi
 
 1. Qualified assessment of all movements on both physiques, including grip, joint paths, shoe contact, soft tissue, clothing, camera occlusion and exercise variation. The sled blocks some front views and plates can obscure exact side views. Use orbit or the suggested view. See [review workflow](docs/VALIDATION_WORKFLOW.md).
 2. Licensed, mapped anatomical meshes for muscle highlighting on the bundled avatars. No whole-body tint or invented activation values are used.
-3. Consented camera benchmarks, physical iOS/Android and other browsers, and longer memory/GPU stress tests. See [development status](DEVELOPMENT_STATUS.md) for the broader release gates.
+3. Consented camera benchmarks, physical iOS/Android and longer memory/GPU stress tests. Desktop Playwright engines and mobile-sized viewports do not replace these. See [development status](DEVELOPMENT_STATUS.md) for the broader release gates.

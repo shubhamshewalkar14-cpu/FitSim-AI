@@ -532,7 +532,8 @@ export function WorkoutSessionPage() {
               {currentExercise.equipment.map((name) => name.replaceAll('_', ' ')).join(', ') || 'Bodyweight'}
             </p>
             <SimulationCanvas
-              key={`${activeWorkout.sessionId}:${activeWorkout.currentExerciseIndex}:${currentExercise.id}`}
+              key={activeWorkout.sessionId}
+              queueIndex={activeWorkout.currentExerciseIndex}
               exercise={currentExercise}
               compact
               setKey={setsDoneForCurrent.length}

@@ -14,6 +14,12 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Never inherit a developer's hosted tenant or live API in unit tests.
+    env: {
+      VITE_API_BASE_URL: 'https://fitsim.invalid/api/v1',
+      VITE_SUPABASE_URL: '',
+      VITE_SUPABASE_ANON_KEY: '',
+    },
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],

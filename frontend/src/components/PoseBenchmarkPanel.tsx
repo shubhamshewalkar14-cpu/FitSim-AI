@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { evaluatePoseRecording } from '@/engine/poseBenchmark';
+import { ZodError } from 'zod';
+import { PoseBenchmarkBatch, type BatchReport } from '@/engine/poseBenchmarkBatch';
+import { PoseBatchResults } from './PoseBatchResults';
 import { Card, CardTitle } from '@/components/ui/Card';
 
 export function PoseBenchmarkPanel() {
   const [report, setReport] = useState<ReturnType<typeof evaluatePoseRecording>>();
+  const [batch, setBatch] = useState<BatchReport>();
+  const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
   const request = useRef(0);
   useEffect(
@@ -16,33 +21,62 @@ export function PoseBenchmarkPanel() {
     <Card className="space-y-3">
       <CardTitle>Recorded posture benchmark</CardTitle>
       <p className="text-xs text-muted">
-        Import an annotated landmark recording. Processing stays on this device and never adds workout
-        records.
+        Import one recording or compare up to 50 files (10 MB each, 50 MB total). Batches require recordingId,
+        pseudonymous participantId and a development or held-out split. Processing stays on this device and
+        never adds workout records.
       </p>
       <input
         className="block w-full min-w-0 text-xs"
         aria-label="Annotated posture recording"
         type="file"
+        multiple
         accept=".json,application/json"
         onChange={async (event) => {
           const input = event.target;
           const generation = ++request.current;
-          const file = input.files?.[0];
+          const files = Array.from(input.files ?? []);
+          input.value = '';
           setReport(undefined);
+          setBatch(undefined);
           setError('');
-          if (!file) return;
+          setProgress('');
+          if (!files.length) return;
+          let index = 0;
           try {
-            if (file.size > 10 * 1024 * 1024) throw new Error('Recording exceeds the 10 MB limit.');
-            const text = await file.text();
-            if (generation !== request.current) return;
-            setReport(evaluatePoseRecording(JSON.parse(text)));
+            if (files.length > 50 || files.reduce((sum, file) => sum + file.size, 0) > 50 * 1024 * 1024)
+              throw Error('Select at most 50 recordings totaling up to 50 MB.');
+            if (files.some((file) => file.size > 10 * 1024 * 1024))
+              throw Error('Recording exceeds the 10 MB limit.');
+            const results = new PoseBenchmarkBatch();
+            for (const file of files) {
+              index++;
+              setProgress('Checking recording ' + index + ' of ' + files.length);
+              const text = await file.text();
+              if (generation !== request.current) return;
+              const data: unknown = JSON.parse(text);
+              if (files.length === 1) setReport(evaluatePoseRecording(data));
+              else results.add(data);
+            }
+            if (files.length > 1) setBatch(results.report());
           } catch (cause) {
-            if (generation === request.current)
-              setError(cause instanceof Error ? cause.message : 'Invalid recording');
+            if (generation === request.current) {
+              const reason =
+                cause instanceof SyntaxError
+                  ? 'Invalid JSON.'
+                  : cause instanceof ZodError
+                    ? 'Invalid field: ' + cause.issues[0]?.path.join('.')
+                    : cause instanceof Error
+                      ? cause.message
+                      : 'Invalid recording.';
+              setError((index ? 'Recording ' + index + ': ' : '') + reason);
+            }
+          } finally {
+            if (generation === request.current) setProgress('');
           }
-          if (generation === request.current) input.value = '';
         }}
       />
+      {progress && <p role="status">{progress}</p>}
+      {batch && <PoseBatchResults report={batch} />}
       {error && (
         <p role="alert" className="text-sm text-muted">
           {error}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 — Studio reuse, browser compatibility and validation
+
+- Kept the renderer and parsed athlete mounted between embedded exercises; reset the motion, clock, equipment and camera without resetting workout history. Added reduced-motion playback and a no-WebGL path that skips athlete downloads.
+- Corrected mobile drawer focus and WebKit photo storage while retaining original image bytes, old Blob records and account isolation.
+- Added local batch posture comparisons, a privacy-conscious aggregate export and revision-specific simulation evidence checks. No professional reviews or camera accuracy results were generated.
+- Added cross-engine tests, repeated WebGL switch/recovery checks and a startup readiness probe. See [current verification](DEVELOPMENT_STATUS.md).
+
 ## 2026-12-22 — Catalog coverage, planning and tracking
 
 - Added 14 rig-specific actions to both athletes, cable/press/pull-up equipment and framing. Extended the browser camera matrix to all 19 movements. Held countdowns use the entered seconds.

@@ -29,7 +29,7 @@ export function ExerciseAnimationController({
   speed: number;
   durationSeconds: number;
   progressRef: React.MutableRefObject<number>;
-  onProgressTick: (normProgress: number) => void;
+  onProgressTick: () => void;
 }) {
   const invalidate = useThree((s) => s.invalidate);
   // Seeking while paused and enabling joint readings require one render.
@@ -61,7 +61,7 @@ export function ExerciseAnimationController({
     }
     progressRef.current = (progressRef.current + (delta * speed) / durationSeconds) % 1;
     if (now - reported.current >= 65) {
-      onProgressTick(progressRef.current);
+      onProgressTick();
       reported.current = now;
     }
   }, -2);

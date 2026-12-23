@@ -1,6 +1,8 @@
-import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Component, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { Expand, Minimize, ZoomIn, ZoomOut, StepBack, StepForward, Loader2 } from 'lucide-react';
+import { useReducedMotion } from 'framer-motion';
+import { useAppStore } from '@/store/useAppStore';
 import { AnimationTimeline } from './AnimationTimeline';
 import { CameraController, type CameraPreset } from './CameraController';
 import { Machine } from './Machine';
@@ -30,7 +32,18 @@ class CanvasErrorBoundary extends Component<{ onError: () => void; children: Rea
   }
 }
 
+function ContextMonitor({ onLost }: { onLost: (lost: boolean) => void }) {
+  const canvas = useThree((state) => state.gl.domElement);
+  useLayoutEffect(() => {
+    const lost = () => onLost(true);
+    canvas.addEventListener('webglcontextlost', lost);
+    return () => canvas.removeEventListener('webglcontextlost', lost);
+  }, [canvas, onLost]);
+  return null;
+}
+
 export interface SimulationCanvasProps {
+  queueIndex?: number;
   exercise: Exercise;
   compact?: boolean;
   avatarGender?: AvatarGender;
@@ -61,9 +74,16 @@ export function SimulationCanvas(props: SimulationCanvasProps) {
     props.onAvatarGenderChange?.(next);
   };
   const selected = props.avatarGender ?? gender;
+  if (!window.WebGL2RenderingContext) {
+    return (
+      <p role="status" className="rounded-2xl border border-line bg-panel p-6 text-sm">
+        3D rendering unavailable. This browser needs WebGL 2. Follow the written guide below.
+      </p>
+    );
+  }
   return (
     <Player
-      key={[props.exercise.id, selected, props.customAnimationUrl, props.customAvatarUrl].join(':')}
+      key={[selected, props.customAnimationUrl, props.customAvatarUrl].join(':')}
       {...props}
       avatarGender={selected}
       onAvatarGenderChange={selectAthlete}
@@ -82,6 +102,7 @@ function Player({
   suspended = false,
   holdSeconds,
   setKey,
+  queueIndex,
 }: SimulationCanvasProps) {
   const { animationAsset: asset, primaryMuscles, secondaryMuscles } = exercise;
   const timed = exercise.id === 'plank';
@@ -94,12 +115,23 @@ function Player({
   });
   const { avatarScene, clip, skeletonInfo, manifest, exerciseManifest } = loaded;
   const [angles, setAngles] = useState<AvatarAngleReading[]>([]);
-  const [playing, setPlaying] = useState(!timed || !compact);
+  const systemReduced = useReducedMotion();
+  const reduced = useAppStore((state) => state.reducedMotionOverride) || !!systemReduced;
+  const autoplay = !reduced && (!timed || !compact);
+  const [playing, setPlaying] = useState(autoplay);
+  useEffect(() => {
+    if (reduced) setPlaying(false);
+  }, [reduced]);
   const [speed, setSpeed] = useState(1);
   const [economy, setEconomy] = useState(false);
-  const [progress, setProgress] = useState(0);
+  // Ticks only request a repaint. An already queued update from a previous
+  // exercise must never write an old time into the newly selected motion.
+  const [, refreshHud] = useReducer((revision: number) => revision + 1, 0);
   const [holdRun, setHoldRun] = useState(0);
-  const progressRef = useRef(0);
+  // A fresh clock for each queue slot isolates late ticks from the old R3F root.
+  const motionId = exercise.id + ':' + (queueIndex ?? 0);
+  const progressRef = useMemo(() => ({ current: 0 }), [motionId]);
+  const progress = progressRef.current;
   const [camera, setCamera] = useState<CameraPreset>(asset.defaultCameraPreset);
   const [zoom, setZoom] = useState(1);
   const [reset, setReset] = useState(0);
@@ -115,16 +147,29 @@ function Player({
   const duration = timed
     ? Math.max(1, Math.min(3600, holdSeconds || 30))
     : clip?.duration || asset.durationSeconds;
-  const renderable = ready && !contextLost && !!window.WebGL2RenderingContext;
+  const renderable = ready && !contextLost;
   const running = playing && renderable && !suspended;
   // Canvas has its own React root; guard any in-flight tick before a seek.
-  const clockEnabled = useRef(false);
+  const clockEnabled = useMemo(() => ({ current: false }), [motionId]);
+  const [lastMotion, setLastMotion] = useState(motionId);
+  if (motionId !== lastMotion) {
+    setLastMotion(motionId);
+    setPlaying(autoplay);
+    setSpeed(1);
+    setCamera(asset.defaultCameraPreset);
+    setZoom(1);
+    setReset((value) => value + 1);
+    setAngles([]);
+    setShowAngles(false);
+    setSkeleton(false);
+    setMuscles(false);
+  }
   useLayoutEffect(() => {
     clockEnabled.current = running;
     return () => {
       clockEnabled.current = false;
     };
-  }, [running]);
+  }, [clockEnabled, running]);
   const phase = renderable ? getActiveSimulationPhase(asset.phases, progress) : undefined;
   const canHighlight = useMemo(
     () =>
@@ -137,7 +182,7 @@ function Player({
   );
   const seek = (t: number) => {
     progressRef.current = Math.max(0, Math.min(1, t));
-    setProgress(progressRef.current);
+    refreshHud();
   };
   const scrub = (t: number) => {
     clockEnabled.current = false;
@@ -164,7 +209,7 @@ function Player({
       setPlaying(false);
       seek(0);
     }
-  }, [setKey, timed, compact, duration]);
+  }, [setKey, timed, compact, duration, motionId]);
   // Static hold: wall time, not render frames. No loop or automatic set submission.
   useEffect(() => {
     if (!timed || !running) return;
@@ -176,7 +221,7 @@ function Player({
       if (t >= 1) setPlaying(false);
     }, 100);
     return () => window.clearInterval(timer);
-  }, [timed, running, duration, holdRun]);
+  }, [timed, running, duration, holdRun, motionId]);
   useEffect(() => {
     const sync = () => setFullscreen(document.fullscreenElement === panel.current);
     const keys = (e: KeyboardEvent) => {
@@ -189,6 +234,8 @@ function Player({
         e.metaKey ||
         e.altKey ||
         e.repeat ||
+        e.defaultPrevented ||
+        document.querySelector('dialog[open]') ||
         (e.target as HTMLElement)?.closest('input,select,textarea,button,a,summary,[contenteditable]')
       )
         return;
@@ -204,7 +251,7 @@ function Player({
       document.removeEventListener('fullscreenchange', sync);
       window.removeEventListener('keydown', keys);
     };
-  }, [compact, renderable, suspended]);
+  }, [compact, renderable, suspended, motionId]);
   const expand = async () => {
     if (document.fullscreenElement) {
       await document.exitFullscreen();
@@ -239,14 +286,18 @@ function Player({
           dpr={economy && running ? Math.min(1, window.devicePixelRatio * 0.78) : [1, compact ? 1.15 : 1.5]}
           camera={{ position: [2.1, 1.5, 2.5], fov: 40, near: 0.035, far: 40 }}
           frameloop={running && !timed ? 'always' : 'demand'}
-          onCreated={({ gl }) =>
-            gl.domElement.addEventListener('webglcontextlost', () => setContextLost(true), { once: true })
-          }
-          gl={{ antialias: !compact && !window.matchMedia('(max-width: 640px)').matches, toneMappingExposure: 1.08 }}
+          gl={{
+            antialias: !compact && !window.matchMedia('(max-width: 640px)').matches,
+            toneMappingExposure: 1.08,
+          }}
         >
-          <StudioEnvironment lightweight={economy || compact || window.matchMedia('(max-width: 640px)').matches} />
-          {['bench-press','dumbbell-fly'].includes(exercise.id) && <FlatBench />}
+          <ContextMonitor onLost={setContextLost} />
+          <StudioEnvironment
+            lightweight={economy || compact || window.matchMedia('(max-width: 640px)').matches}
+          />
+          {['bench-press', 'dumbbell-fly'].includes(exercise.id) && <FlatBench />}
           <ExerciseAnimationController
+            key={'clock-' + motionId}
             isPlaying={running && !timed}
             clockEnabled={clockEnabled}
             onSlowPlayback={economy ? undefined : () => setEconomy(true)}
@@ -255,7 +306,7 @@ function Player({
             poseTime={poseTime}
             measure={showAngles}
             progressRef={progressRef}
-            onProgressTick={setProgress}
+            onProgressTick={refreshHud}
           />
           <HumanAvatar
             exerciseId={exercise.id}
@@ -276,6 +327,7 @@ function Player({
           />
           {exerciseManifest?.prop && <Machine id={exercise.id} rig={avatarScene} />}
           <CameraController
+            key={'camera-' + motionId}
             preset={camera}
             zoom={zoom}
             reset={reset}
@@ -286,9 +338,32 @@ function Player({
       </CanvasErrorBoundary>
     );
   }, [
-    ready, retry, economy, running, compact, timed, speed, duration, poseTime, showAngles,
-    exercise.id, asset, avatarScene, skeletonInfo, clip, manifest, exerciseManifest,
-    loaded.equipmentScenes, primaryMuscles, secondaryMuscles, muscles, skeleton, camera, zoom, reset,
+    motionId,
+    ready,
+    retry,
+    economy,
+    running,
+    compact,
+    timed,
+    speed,
+    duration,
+    poseTime,
+    showAngles,
+    exercise.id,
+    asset,
+    avatarScene,
+    skeletonInfo,
+    clip,
+    manifest,
+    exerciseManifest,
+    loaded.equipmentScenes,
+    primaryMuscles,
+    secondaryMuscles,
+    muscles,
+    skeleton,
+    camera,
+    zoom,
+    reset,
   ]);
 
   const failure = (
@@ -340,6 +415,8 @@ function Player({
   return (
     <div
       ref={panel}
+      role="region"
+      aria-label={exercise.name + ' movement demonstration'}
       data-clip={clip.name}
       data-camera={camera}
       data-athlete={avatarGender}

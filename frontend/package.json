@@ -8,6 +8,7 @@
   },
   "scripts": {
     "audit:models": "node scripts/audit-model-assets.mjs",
+    "test:evidence": "node --test scripts/review-evidence.test.mjs",
     "test:rigs": "node scripts/check-workouts.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",

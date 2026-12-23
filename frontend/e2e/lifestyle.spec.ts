@@ -1,12 +1,15 @@
 import { expect, test } from '@playwright/test';
 
-test('planner readiness, favorites and real API journal replay across reload', async ({ page }) => {
+test('planner readiness, favorites and real API journal replay across reload', async ({
+  page,
+  browserName,
+}) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/register');
   await page.getByPlaceholder('Jordan Taylor').fill('Journal Athlete');
-  await page.getByPlaceholder('you@example.com').fill('journal@fitsim.test');
+  await page.getByPlaceholder('you@example.com').fill('journal-' + browserName + '@fitsim.test');
   await page.getByPlaceholder('Minimum 6 characters').fill('password123');
   await page.getByRole('button', { name: /Continue to Onboarding/ }).click();
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
@@ -71,9 +74,69 @@ test('planner readiness, favorites and real API journal replay across reload', a
   await expect(page.getByAltText(/Progress on /)).toBeVisible();
   await page.reload();
   await expect(page.getByAltText(/Progress on /)).toBeVisible();
+  const bytes = await page.getByAltText(/Progress on /).evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    return Array.from(new Uint8Array(await (await fetch(img.src)).arrayBuffer()));
+  });
+  expect(Buffer.from(bytes).equals(png)).toBe(true);
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Delete photo' }).click();
   await expect(page.getByAltText(/Progress on /)).toHaveCount(0);
+  if (browserName === 'chromium') {
+    // Exercise pre-upgrade Blob rows without ever opening a user's real origin.
+    await page.evaluate(
+      async ({ owner, bytes }) => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open('fitsim-local-progress', 1);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        try {
+          await new Promise<void>((resolve, reject) => {
+            const tx = db.transaction('photos', 'readwrite');
+            for (const [id, account] of [
+              ['old', owner],
+              ['other', 'another-owner'],
+            ]) {
+              tx.objectStore('photos').add({
+                id,
+                owner: account,
+                day: '2025-01-01',
+                file: new Blob([new Uint8Array(bytes)], { type: 'image/png' }),
+              });
+            }
+            tx.oncomplete = () => resolve();
+            tx.onabort = () => reject(tx.error);
+          });
+        } finally {
+          db.close();
+        }
+      },
+      { owner: user as string, bytes },
+    );
+    await page.reload();
+    await expect(page.getByAltText(/Progress on /)).toHaveCount(1);
+    await page.getByAltText('Progress on 2025-01-01').evaluate((img: HTMLImageElement) => img.decode());
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: 'Delete photo' }).click();
+    await expect(page.getByAltText(/Progress on /)).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        async () =>
+          new Promise((resolve, reject) => {
+            const request = indexedDB.open('fitsim-local-progress', 1);
+            request.onsuccess = () => {
+              const db = request.result;
+              const keys = db.transaction('photos').objectStore('photos').getAllKeys();
+              keys.onsuccess = () => resolve(keys.result);
+              keys.onerror = () => reject(keys.error);
+              db.close();
+            };
+            request.onerror = () => reject(request.error);
+          }),
+      ),
+    ).toEqual(['other']);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });

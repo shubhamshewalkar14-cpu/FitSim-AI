@@ -1,6 +1,15 @@
 ﻿# FitSim AI — verified project audit
 
-## Current audit delta — 2026-12-22
+## Current audit delta — 2026-12-23
+
+- **Studio lifetime:** the route, player and workout preview all used exercise-specific React keys. Even a buffer cache hit required a fresh GLB parse and WebGL canvas. The [loader](frontend/src/components/simulation/SimulationAssetLoader.tsx) now owns one mutable athlete per player. Clip, props, phase, camera and clock reset per motion or queue position. A reduced-motion browser test exposed a stale timeline update on navigation; the HUD now samples only the currently selected clock.
+- **Compatibility:** WebKit reproduced an IndexedDB error when writing a File or Blob. The [photo store](frontend/src/lib/photos.ts) writes original bytes and MIME type, reads legacy rows without rewriting them and looks up keys by owner before deleting. Drawer focus no longer depends on a delayed close event. Keyboard, no-WebGL and responsive checks were run in three desktop browser engines.
+- **Validation:** the old audit accepted any nonempty evidence path. The [revised check](frontend/scripts/review-evidence.mjs) requires matching asset revisions and athlete-specific observations. No genuine approvals are present. The [posture benchmark](frontend/src/engine/poseBenchmarkBatch.ts) checks participant separation and supports subgroup comparisons, but no independent camera recordings were supplied.
+- **Data:** the local development SQLite database was one revision behind. The [safe upgrade helper](backend/scripts/migrate_sqlite_safely.py) rehearsed on a restored backup before the additive journal migration; checks preserved existing rows. The [launcher](scripts/Start-FitSim.ps1) now probes readiness as well as liveness. Test registrations, simulations and journal writes used disposable data, not the personal database.
+
+See [current verification and limits](DEVELOPMENT_STATUS.md) and [the remaining gates](UPGRADE_PLAN.md).
+
+## Prior audit delta — 2026-12-22
 
 - The [studio manifest](frontend/public/models/manifest.json) now resolves all 19 exercises on both rigs. Geometry/contact tests and Chromium camera checks are separate from the **19 outstanding professional reviews**. No anatomical segmentation is present.
 - The planner now supports readiness, a four-week training block, filtered swaps and recomposition. Equipment and limitations remain rules, not clinical screening. A camera-only jumping-jack counter, warning-label evaluation and optional speech extend local pose tracking.

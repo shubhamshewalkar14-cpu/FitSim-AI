@@ -16,6 +16,7 @@ async function enterDemo(page: Page) {
   await page.goto('/login');
   await page.getByRole('button', { name: /Continue in Demo Mode/ }).click();
   await expect(page).toHaveURL(/dashboard/);
+  await expect(page.getByRole('region', { name: "This week's training statistics" })).toBeVisible();
 }
 
 test('all skinned demonstrations, cameras, playback and written fallback', async ({ page }, info) => {
@@ -167,6 +168,9 @@ test('active workout reuses the studio through rest, holds, refresh and completi
       }[id],
     );
     await expect(page.locator('canvas')).toHaveCount(1);
+    if (id === 'barbell-squat' || id === 'bicep-curl')
+      await page.locator('canvas').evaluate((el) => el.setAttribute('data-workout', 'current'));
+    else await expect(page.locator('canvas')).toHaveAttribute('data-workout', 'current');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(
       1,
     );

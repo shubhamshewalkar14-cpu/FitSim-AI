@@ -1,5 +1,5 @@
 import {TrainingReminder} from '@/components/TrainingReminder';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Utensils, Activity, BarChart3, Bot, Box, CalendarDays, Camera, Dumbbell, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Play, Search, Settings, User, X } from 'lucide-react';
 import { Brand } from '@/components/ui/Brand';
@@ -43,7 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { profile, isDemoMode, activeWorkout, logout, backendSyncStatus, backendSyncError, hydrateFromBackend } = useAppStore();
   const current = GROUPS.flatMap((g) => g.items).find((i) => location.pathname === i.to)?.label
     ?? (location.pathname.startsWith('/simulation') ? '3D Studio' : location.pathname.startsWith('/exercise/') ? 'Exercise guide' : location.pathname.startsWith('/workout-session') ? 'Active workout' : location.pathname === '/profile' ? 'Profile' : 'Settings');
-  useEffect(() => {
+  useLayoutEffect(() => {
     setOpen(false);
     window.scrollTo({ top: 0 });
     document.title = current + ' · FitSim AI';
@@ -52,9 +52,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const dialog = dialogRef.current;
     if (open) {
       dialog?.showModal();
+      dialog?.querySelector('button')?.focus();
       document.body.style.overflow = 'hidden';
     } else {
-      dialog?.close();
+      if (dialog?.open) { dialog.close(); menuRef.current?.focus(); }
       document.body.style.overflow = '';
     }
     return () => { document.body.style.overflow = ''; };
@@ -104,7 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-20 flex min-h-[76px] items-center justify-between gap-3 border-b border-line bg-canvas/95 px-4 backdrop-blur-xl sm:px-7 lg:px-9">
           <div className="flex min-w-0 items-center gap-3">
             <button type="button" className="icon-button hidden lg:flex" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} aria-controls="desktop-sidebar" onClick={() => setCollapsed((value) => !value)}>{collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button>
-            <button ref={menuRef} className="icon-button lg:hidden" aria-label="Open navigation menu" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={19} /></button>
+            <button ref={menuRef} className="icon-button lg:hidden" aria-label="Open navigation menu" aria-controls="workspace-drawer" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={19} /></button>
             <span className="hidden text-sm text-muted sm:inline">Workspace <span className="mx-3 text-line">/</span> <span className="text-ink">{current}</span></span>
             <span className="font-heading font-semibold sm:hidden">FitSim AI</span>
           </div>
@@ -118,10 +119,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
         <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1500px] px-4 pb-28 pt-7 sm:px-7 lg:px-9 lg:pb-12">
           <TrainingReminder/>
-          <div key={location.pathname} className="route-page">{children}</div>
+          <div key={location.pathname.startsWith('/simulation/') ? '/simulation' : location.pathname} className="route-page">{children}</div>
         </main>
       </div>
-      <dialog ref={dialogRef} onCancel={() => setOpen(false)} onClose={() => { setOpen(false); menuRef.current?.focus(); }}
+      <dialog ref={dialogRef} id="workspace-drawer" aria-label="Workspace navigation" onCancel={(event) => { event.preventDefault(); setOpen(false); }}
         onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}
         className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-ink backdrop:bg-black/65">
         <div className="flex h-full w-[min(300px,88vw)] flex-col border-r border-line bg-panel">{open && navigation}</div>

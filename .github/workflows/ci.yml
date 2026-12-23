@@ -21,6 +21,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run test:rigs
+      - run: npm run test:evidence
+      - run: npm run audit:models -- --assets-only
       - run: node scripts/export-catalog.mjs --check
       - run: npm run lint
       - run: npm run build
@@ -52,10 +54,15 @@ jobs:
       - run: pip install -r backend/requirements.lock.txt
       - run: npm ci
         working-directory: frontend
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
         working-directory: frontend
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --workers=1
         working-directory: frontend
+      - name: Firefox and WebKit workspace, journal and offline validation
+        working-directory: frontend
+        run: |
+          npm run test:e2e -- workspace.spec.ts lifestyle.spec.ts validation-tools.spec.ts --browser=firefox --workers=1 --output=test-results/firefox
+          npm run test:e2e -- workspace.spec.ts lifestyle.spec.ts validation-tools.spec.ts --browser=webkit --workers=1 --output=test-results/webkit
 
   postgres:
     runs-on: ubuntu-latest

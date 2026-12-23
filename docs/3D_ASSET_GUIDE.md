@@ -4,7 +4,9 @@ The [runtime manifest](../frontend/public/models/manifest.json) selects the male
 
 ## Reproduce the bundled GLBs
 
-The [Ara 3D Gen](https://github.com/olatunde85/3d-gen) exporter uses [MakeHuman-derived CC0 character assets and permits commercial and noncommercial use of exported characters](https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt). The exercise exports do not use the unrelated CMU motions named there. The exporter is an offline authoring tool, not an application dependency. Preserve the asset provenance in the manifest.
+The [asset notices](../frontend/public/ASSET_NOTICES.md) distinguish the character data from the generator code, gym props and FitSim-authored actions. Keep the notices with redistributed builds.
+
+The [Ara 3D Gen](https://github.com/olatunde85/3d-gen) exporter uses [MakeHuman-derived CC0 character assets and permits commercial and noncommercial use of exported characters](https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/scripts/ASSETS_LICENSE.txt). The exercise exports do not use the unrelated CMU motions named there. The exporter is an offline authoring tool, not an application dependency. Preserve the asset provenance in the manifest.
 
 From the repository root, with the frontend's locked dependencies installed, run the following in PowerShell. The export uses the two tracked clothing and physique presets. The second command **overwrites both bundled GLBs**. Keep any hand-edited versions separately before regenerating. The raw exports in the temporary test-results directory are not deliverables; Playwright may clear them.
 

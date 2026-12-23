@@ -131,12 +131,9 @@ Pre-repair Git checkpoint: **0180dd9**; earlier 86db989 retained. Completed phas
 
 Environment files, databases/sidecars/backups, keys, dependencies and generated outputs are ignored. [Config templates](config) intentionally contain sanitized examples. Candidate-path/common-credential scans supplement exclusions, not exhaustive secret detection.
 
-Development database is now **0003_timed_sets**. Copy rehearsal and post-migration checks preserved counts/hashes of every pre-existing column value; integrity/FK checks and Alembic drift checks passed. Whole-file hash changed because schema changed. Ignored backups:
+At this checkpoint the development database reached **0003_timed_sets**. Copy rehearsal and post-migration checks preserved pre-existing column values; integrity, foreign key and Alembic drift checks passed. Backup names and database fingerprints are kept private.
 
-- backend/fitsim_dev.pre-index-20261215-115518.db
-- backend/fitsim_dev.pre-upgrade-20261215-234647-897699.db
-
-Legacy test database was not migrated/reset: SHA-256 remains **4AE09BD2E7E1367F23D32FAD5CD18DBD900DFEE104D964B7578586DCB72F9C23**. Shared-browser storage was not cleared. [Migration helper](backend/scripts/migrate_sqlite_safely.py) defaults to rehearsal; --apply backs up before changing a quiet, versioned database; unversioned files are refused.
+The legacy test database and shared-browser storage were left intact. The [migration helper](backend/scripts/migrate_sqlite_safely.py) defaults to rehearsal; --apply backs up before changing a quiet, versioned database; unversioned files are refused.
 
 ## Final checks
 

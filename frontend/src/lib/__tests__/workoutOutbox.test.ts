@@ -6,6 +6,34 @@ vi.mock('../api', async (importOriginal) => ({ ...(await importOriginal<typeof i
   apiClient: { createSession: vi.fn(), addSessionSet: vi.fn(), completeSession: vi.fn(), updateWorkoutPlan: vi.fn(), deleteWorkoutPlan: vi.fn() } }));
 beforeEach(() => { localStorage.clear(); vi.resetAllMocks(); });
 
+it('coalesces reconnect signals received while an offline request is still failing', async () => {
+  const box = new WorkoutOutbox();
+  box.add('alice', { kind: 'complete', sessionId: 's', payload: { durationSeconds: 80 } });
+  vi.mocked(apiClient.completeSession).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+  const original = box.flush('alice', () => true);
+  const first = box.flushForSync('alice', () => true);
+  const second = box.flushForSync('alice', () => true);
+  await expect(original).rejects.toThrow('Failed to fetch');
+  await Promise.all([first, second]);
+  expect(apiClient.completeSession).toHaveBeenCalledTimes(2);
+  expect(box.read('alice')).toHaveLength(0);
+});
+
+it('does not repeat a rejected command or retry after changing accounts', async () => {
+  for (const error of [new ApiError('conflict', 409), new TypeError('offline')]) {
+    localStorage.clear();
+    const send = vi.mocked(apiClient.completeSession).mockReset().mockRejectedValueOnce(error);
+    const box = new WorkoutOutbox();
+    box.add('alice', { kind: 'complete', sessionId: 's', payload: { durationSeconds: 80 } });
+    const original = box.flush('alice', () => true);
+    const reconnect = box.flushForSync('alice', () => error instanceof ApiError);
+    await expect(original).rejects.toBe(error);
+    await expect(reconnect).rejects.toBe(error);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(box.read('alice')).toHaveLength(1);
+  }
+});
+
 it('retains failed work across reload and replays create, set, complete in order', async () => {
   const box = new WorkoutOutbox();
   box.add('alice', { kind: 'create', sessionId: 's', payload: { id: 's', title: 'Training' } });

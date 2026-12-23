@@ -32,9 +32,12 @@ The repository includes `render.yaml` at the root:
 
 ## 4. Local Docker Compose Deployment
 
+Compose requires a nonempty `POSTGRES_PASSWORD` in the ignored root `.env` or shell environment. For a new database use a unique, URL-safe value, e.g. 32 random bytes encoded as hex. For an existing volume use its current password. Changing the environment does **not** change an initialized database password. If you previously used the published development default, rotate the password interactively with `\password postgres` in a trusted psql session and update the ignored configuration to match. Do not delete the volume. Avoid posting resolved Compose configuration or logs with credentials.
+
 ```bash
 # Only on a fresh install; keep existing environment files.
 test -f .env || cp config/compose.env.example .env
+# Fill POSTGRES_PASSWORD privately before the next command.
 docker compose up --build --wait
 ```
 

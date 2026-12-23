@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { fillTestCredentials } from './test-account';
 import type { WorkoutPlan } from '../src/types/fitness';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -120,8 +121,7 @@ test('account chat, failed deletion, schedule sync and detached workout use the 
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/register');
   await page.getByPlaceholder('Jordan Taylor').fill('Coach Athlete');
-  await page.getByPlaceholder('you@example.com').fill('coach-' + browserName + '@fitsim.test');
-  await page.getByPlaceholder('Minimum 6 characters').fill('password123');
+  await fillTestCredentials(page, 'coach-' + browserName);
   await page.getByRole('button', { name: /Continue to Onboarding/ }).click();
   for (let n = 0; n < 2; n++) await button(page, 'Next').click();
   await button(page, 'No equipment').click();

@@ -12,7 +12,8 @@ if config.config_file_name is not None:
 
 db_url = os.getenv("DATABASE_URL") or get_settings().database_url
 if db_url:
-    config.set_main_option("sqlalchemy.url", db_url)
+    # ConfigParser treats percent escapes in URL-encoded passwords as interpolation.
+    config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))
 
 target_metadata = Base.metadata
 

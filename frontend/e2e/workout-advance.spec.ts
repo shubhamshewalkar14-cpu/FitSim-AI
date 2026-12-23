@@ -1,3 +1,4 @@
+import { fillTestCredentials } from './test-account';
 import { expect, test, type Page } from '@playwright/test';
 import { EXERCISE_MAP } from '../src/data/exercises';
 import type { ActiveWorkoutState } from '../src/engine/workoutSession';
@@ -14,15 +15,14 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const read = (page: Page): Promise<ActiveWorkoutState> =>
   page.evaluate(() => JSON.parse(localStorage.getItem('fitsim-ai-storage-v1')!).state.activeWorkout);
 
-async function start(page: Page, demo: boolean, browser: string) {
+async function start(page: Page, demo: boolean, browser: string, restSeconds = 4) {
   if (demo) {
     await page.goto('/login');
     await page.getByRole('button', { name: /Continue in Demo Mode/ }).click();
   } else {
     await page.goto('/register');
     await page.getByPlaceholder('Jordan Taylor').fill('Advance Tester');
-    await page.getByPlaceholder('you@example.com').fill('advance-' + browser + '@fitsim.test');
-    await page.getByPlaceholder('Minimum 6 characters').fill('password123');
+    await fillTestCredentials(page, 'advance-' + browser);
     await page.getByRole('button', { name: /Continue to Onboarding/ }).click();
     for (let n = 0; n < 2; n++) await button(page, 'Next').click();
     const plan = page.waitForResponse((r) => r.url().endsWith('/workout-plans/generate'));
@@ -39,12 +39,12 @@ async function start(page: Page, demo: boolean, browser: string) {
   await button(page, 'Complete Set').waitFor();
   // Use the real four-movement session. Shorten only the wait in this isolated
   // browser, leaving targets, counts, clock, auto-advance and callbacks untouched.
-  const user = await page.evaluate(() => {
+  const user = await page.evaluate((seconds) => {
     const saved = JSON.parse(localStorage.getItem('fitsim-ai-storage-v1')!);
-    for (const slot of saved.state.activeWorkout.exerciseQueue) slot.restSeconds = 4;
+    for (const slot of saved.state.activeWorkout.exerciseQueue) slot.restSeconds = seconds;
     localStorage.setItem('fitsim-ai-storage-v1', JSON.stringify(saved));
     return saved.state.profile.id;
-  });
+  }, restSeconds);
   await page.reload();
   await expect(page.getByLabel('Auto Advance')).toBeChecked();
   return user;
@@ -221,15 +221,18 @@ test('another open workout tab cannot restore an old rest or overwrite newer set
   page,
   browserName,
 }) => {
-  await start(page, true, browserName);
+  // Give both WebGL contexts time to render the skip control before real expiry.
+  await start(page, true, browserName, 15);
   const second = await page.context().newPage();
   await second.goto(page.url());
   const complete = button(page, 'Complete Set');
   await button(second, 'Complete Set').waitFor();
   await complete.click();
-  await expect(button(second, 'Skip Rest')).toBeVisible();
+  await expect(button(second, 'Skip Rest')).toBeVisible({ timeout: 10000 });
+  const deadline = (await read(second)).restEndsAtMs!;
   await button(page, 'Skip Rest').click();
   await expect(second.getByText('Set 2 of 3', { exact: true })).toBeVisible();
+  expect(await second.evaluate(() => Date.now())).toBeLessThan(deadline);
   await complete.click();
   await button(page, 'Skip Rest').click();
   await second.bringToFront();
@@ -237,10 +240,16 @@ test('another open workout tab cannot restore an old rest or overwrite newer set
   await button(second, 'Complete Set').click();
   await expect(page.getByText(/Next exercise starts in/)).toContainText('Push-Up');
   for (const tab of [second, page]) {
-    await expect(tab.getByRole('heading', { name: 'Push-Up', exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(tab.getByRole('heading', { name: 'Push-Up', exact: true })).toBeVisible({ timeout: 30000 });
   }
+  // Reload in the foreground. The route is lazy-loaded and may still be showing
+  // the workspace skeleton after navigation, especially with two WebGL contexts.
+  await page.bringToFront();
   await page.reload();
+  await expect(page.getByRole('heading', { name: 'Push-Up', exact: true })).toBeVisible({ timeout: 20000 });
   await expect(page.getByText('Set 1 of 3', { exact: true })).toBeVisible();
-  expect((await read(page)).loggedSets).toHaveLength(3);
+  const restored = await read(page);
+  expect(restored.currentExerciseIndex).toBe(1);
+  expect(restored.loggedSets).toHaveLength(3);
   await second.close();
 });

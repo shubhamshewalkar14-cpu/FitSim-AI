@@ -1,4 +1,5 @@
 import os
+import secrets
 import uuid
 import time
 import tempfile
@@ -9,7 +10,8 @@ from fastapi.testclient import TestClient
 
 _test_directory = tempfile.TemporaryDirectory(prefix="fitsim-pytest-")
 os.environ["DATABASE_URL"] = f"sqlite:///{(Path(_test_directory.name) / 'test.db').as_posix()}"
-os.environ["SUPABASE_JWT_SECRET"] = "test-super-secret-signing-key-for-ci"
+_test_signing_key = secrets.token_hex(32)
+os.environ["SUPABASE_JWT_SECRET"] = _test_signing_key
 os.environ["SUPABASE_URL"] = ""
 os.environ["ALLOW_DEV_FALLBACK_AUTH"] = "false"
 os.environ["GEMINI_API_KEY"] = ""
@@ -30,7 +32,7 @@ def cleanup_test_database():
 def make_bearer(user_id: uuid.UUID) -> dict:
     token = jwt.encode(
         {"sub": str(user_id), "role": "authenticated", "aud": "authenticated", "exp": int(time.time()) + 3600},
-        "test-super-secret-signing-key-for-ci",
+        _test_signing_key,
         algorithm="HS256",
     )
     return {"Authorization": f"Bearer {token}"}
@@ -443,7 +445,7 @@ def test_auth_rejects_missing_expiry_expired_and_wrong_audience():
     invalid = [{k: v for k, v in base.items() if k != 'exp'}, {**base, 'exp': 1}, {**base, 'aud': 'other'}]
     with TestClient(app) as client:
         for claims in invalid:
-            token = jwt.encode(claims, 'test-super-secret-signing-key-for-ci', algorithm='HS256')
+            token = jwt.encode(claims, _test_signing_key, algorithm='HS256')
             assert client.get('/api/v1/profile', headers={'Authorization': f'Bearer {token}'}).status_code == 401
 
 

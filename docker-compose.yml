@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the ignored root .env before starting Compose}
       POSTGRES_DB: fitsim_ai
     ports:
       - "127.0.0.1:5432:5432"
@@ -19,7 +19,7 @@ services:
     build: ./backend
     environment:
       APP_ENV: development
-      DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/fitsim_ai
+      DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the ignored root .env before starting Compose}@postgres:5432/fitsim_ai
       CORS_ORIGINS: http://localhost:5173,http://localhost:3000,http://127.0.0.1:3000,http://127.0.0.1:5173
       SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}
       SUPABASE_URL: ${SUPABASE_URL:-}

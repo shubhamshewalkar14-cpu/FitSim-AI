@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { fillTestCredentials } from './test-account';
 
 test.describe('FitSim AI End-to-End Flows', () => {
   test('offline timed workout survives reload and syncs once after reconnect', async ({ page }) => {
     await page.goto('/register');
     await page.getByPlaceholder('Jordan Taylor').fill('Offline Athlete');
-    await page.getByPlaceholder('you@example.com').fill('offline@fitsim.ai');
-    await page.getByPlaceholder('Minimum 6 characters').fill('password123');
+    await fillTestCredentials(page, 'offline');
     await page.getByRole('button', { name: /Continue to Onboarding/i }).click();
     await page.getByRole('button', { name: /^Next$/i }).click();
     await page.getByRole('button', { name: /^Next$/i }).click();
@@ -48,8 +48,7 @@ test.describe('FitSim AI End-to-End Flows', () => {
     });
     await page.goto('/register');
     await page.getByPlaceholder('Jordan Taylor').fill('E2E Athlete');
-    await page.getByPlaceholder('you@example.com').fill('e2e@fitsim.ai');
-    await page.getByPlaceholder('Minimum 6 characters').fill('password123');
+    await fillTestCredentials(page, 'e2e');
     await page.getByRole('button', { name: /Continue to Onboarding/i }).click();
 
     await expect(page).toHaveURL(/\/onboarding/);

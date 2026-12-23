@@ -1,5 +1,5 @@
 """Add account-scoped nutrition journal without rewriting historical records."""
-from alembic import op
+from alembic import context, op
 import sqlalchemy as sa
 
 revision = "0004_journal"
@@ -9,7 +9,7 @@ depends_on = None
 
 
 def upgrade():
-    if sa.inspect(op.get_bind()).has_table("journal_entries"):
+    if not context.is_offline_mode() and sa.inspect(op.get_bind()).has_table("journal_entries"):
         return  # Development create_all may already have created this table.
     op.create_table("journal_entries",
                     sa.Column("id", sa.Uuid(), primary_key=True),

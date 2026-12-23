@@ -58,40 +58,41 @@ jobs:
         working-directory: frontend
       - run: npm run test:e2e -- --workers=1
         working-directory: frontend
-      - name: Firefox and WebKit workspace, journal and offline validation
+      - name: Firefox and WebKit workspace, journal, workout progression and offline validation
         working-directory: frontend
         run: |
-          npm run test:e2e -- workspace.spec.ts lifestyle.spec.ts validation-tools.spec.ts --browser=firefox --workers=1 --output=test-results/firefox
-          npm run test:e2e -- workspace.spec.ts lifestyle.spec.ts validation-tools.spec.ts --browser=webkit --workers=1 --output=test-results/webkit
+          specs=(workspace.spec.ts lifestyle.spec.ts validation-tools.spec.ts workout-advance.spec.ts workout-progression.spec.ts)
+          for browser in firefox webkit; do
+            npm run test:e2e -- "${specs[@]}" --browser="$browser" --workers=1 --output="test-results/$browser"
+          done
 
   postgres:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: ci-only
-          POSTGRES_DB: fitsim_ci
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install -r backend/requirements.lock.txt
-      - run: pytest -q tests/test_postgres_contract.py
-        working-directory: backend
-        env:
-          TEST_POSTGRES_URL: postgresql+psycopg://postgres:ci-only@localhost:5432/fitsim_ci
+      - name: Test migrations against an isolated database
+        run: |
+          POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          export POSTGRES_PASSWORD
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          trap 'docker compose -p fitsim-contract down' EXIT
+          docker compose -p fitsim-contract up --wait --wait-timeout 120 postgres
+          export TEST_POSTGRES_URL="postgresql+psycopg://postgres:$POSTGRES_PASSWORD@127.0.0.1:5432/fitsim_ai"
+          (cd backend && python -m pytest -q tests/test_postgres_contract.py)
 
   containers:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare a disposable database credential
+        run: |
+          password="$(openssl rand -hex 32)"
+          echo "::add-mask::$password"
+          echo "POSTGRES_PASSWORD=$password" >> "$GITHUB_ENV"
       - run: docker compose up --build --wait --wait-timeout 180
       - name: API, auth boundary and SPA deep-link smoke test
         run: |

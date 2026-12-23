@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { fillTestCredentials } from './test-account';
 
 test('planner readiness, favorites and real API journal replay across reload', async ({
   page,
@@ -9,8 +10,7 @@ test('planner readiness, favorites and real API journal replay across reload', a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/register');
   await page.getByPlaceholder('Jordan Taylor').fill('Journal Athlete');
-  await page.getByPlaceholder('you@example.com').fill('journal-' + browserName + '@fitsim.test');
-  await page.getByPlaceholder('Minimum 6 characters').fill('password123');
+  await fillTestCredentials(page, 'journal-' + browserName);
   await page.getByRole('button', { name: /Continue to Onboarding/ }).click();
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'No equipment', exact: true }).click();

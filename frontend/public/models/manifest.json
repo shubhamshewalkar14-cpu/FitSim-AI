@@ -183,7 +183,7 @@
       ],
       "targetHeightMeters": 1.77,
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/scripts/ASSETS_LICENSE.txt",
         "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
         "attributionRequired": false
       }
@@ -198,7 +198,7 @@
       ],
       "targetHeightMeters": 1.7,
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/scripts/ASSETS_LICENSE.txt",
         "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
         "attributionRequired": false
       }
@@ -210,9 +210,8 @@
       "modelPath": "",
       "fallbackPrimitive": "barbell",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/props/equip.ts",
+        "license": "Ara 3D Gen exported gym weights. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "embedded": true,
       "joints": [
@@ -224,9 +223,8 @@
       "modelPath": "",
       "fallbackPrimitive": "dumbbells",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/props/equip.ts",
+        "license": "Ara 3D Gen exported gym weights. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "embedded": true,
       "joints": [
@@ -277,9 +275,8 @@
       ],
       "cameraFraming": "standing_full",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim rebake of Ara 3D Gen fitness motion. Export and MIT code notices: /ASSET_NOTICES.md"
       }
     },
     "push-up": {
@@ -323,9 +320,8 @@
       ],
       "cameraFraming": "floor_work",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim rebake of Ara 3D Gen fitness motion. Export and MIT code notices: /ASSET_NOTICES.md"
       }
     },
     "bicep-curl": {
@@ -369,9 +365,8 @@
       ],
       "cameraFraming": "standing_full",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim rebake of Ara 3D Gen fitness motion. Export and MIT code notices: /ASSET_NOTICES.md"
       }
     },
     "plank": {
@@ -395,9 +390,8 @@
       ],
       "cameraFraming": "floor_work",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim rebake of Ara 3D Gen fitness motion. Export and MIT code notices: /ASSET_NOTICES.md"
       }
     },
     "bench-press": {
@@ -440,9 +434,8 @@
       ],
       "cameraFraming": "bench_horizontal",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "author": "FitSim custom two-link IK",
       "support": "FitSim FlatBench (Three.js scene geometry)"
@@ -487,9 +480,8 @@
       ],
       "cameraFraming": "bench_horizontal",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "prop": "bells",
       "author": "FitSim per-rig skeletal animation"
@@ -534,9 +526,8 @@
       ],
       "cameraFraming": "standing_full",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "prop": "bells",
       "author": "FitSim per-rig skeletal animation"
@@ -581,9 +572,8 @@
       ],
       "cameraFraming": "overhead",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "prop": "bells",
       "author": "FitSim per-rig skeletal animation"
@@ -628,9 +618,8 @@
       ],
       "cameraFraming": "standing_full",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "prop": "bells",
       "author": "FitSim per-rig skeletal animation"
@@ -675,9 +664,8 @@
       ],
       "cameraFraming": "standing_full",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "prop": "cable",
       "author": "FitSim per-rig skeletal animation"
@@ -722,9 +710,8 @@
       ],
       "cameraFraming": "standing_full",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "prop": "bar",
       "author": "FitSim per-rig skeletal animation"
@@ -769,9 +756,8 @@
       ],
       "cameraFraming": "overhead",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "prop": "rig",
       "author": "FitSim per-rig skeletal animation"
@@ -816,9 +802,8 @@
       ],
       "cameraFraming": "standing_full",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "prop": "cable",
       "author": "FitSim per-rig skeletal animation"
@@ -863,9 +848,8 @@
       ],
       "cameraFraming": "overhead",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "prop": "bells",
       "author": "FitSim per-rig skeletal animation"
@@ -910,9 +894,8 @@
       ],
       "cameraFraming": "stride",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "prop": "none",
       "author": "FitSim per-rig skeletal animation"
@@ -957,9 +940,8 @@
       ],
       "cameraFraming": "seated",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "prop": "sled",
       "author": "FitSim per-rig skeletal animation"
@@ -1004,9 +986,8 @@
       ],
       "cameraFraming": "standing_full",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "prop": "bar",
       "author": "FitSim per-rig skeletal animation"
@@ -1051,9 +1032,8 @@
       ],
       "cameraFraming": "floor_work",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "prop": "none",
       "author": "FitSim per-rig skeletal animation"
@@ -1098,9 +1078,8 @@
       ],
       "cameraFraming": "supine",
       "licensing": {
-        "source": "https://github.com/olatunde85/3d-gen/blob/84334fbdf7a9d4f77f73daf62184db96ead2fe70/scripts/ASSETS_LICENSE.txt",
-        "license": "CC0 1.0 MakeHuman data; Ara 3D Gen exported characters permitted for commercial and non-commercial use",
-        "attributionRequired": false
+        "source": "https://github.com/olatunde85/3d-gen/blob/dffcad4e301f887a38b9631360f476deb87a7da3/src/core/anim/clips/fitness.ts",
+        "license": "FitSim-authored exercise using an Ara 3D Gen starting pose. Export and MIT code notices: /ASSET_NOTICES.md"
       },
       "prop": "none",
       "author": "FitSim per-rig skeletal animation"

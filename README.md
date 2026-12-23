@@ -22,8 +22,12 @@ Fit_slim_Ai/
 ├── docs/                      # Architecture, API, 3D Asset Guide, Deployment, Status
 ├── .github/workflows/ci.yml   # GitHub Actions CI
 ├── docker-compose.yml         # PostgreSQL + FastAPI + Nginx Frontend
-└── .env.example
+└── config/                    # Sanitized setup templates only
 ```
+
+## Bundled media
+
+See the [asset credits and redistribution terms](frontend/public/ASSET_NOTICES.md) for the rigged athletes, exercise motions, weights and photography. The [3D asset guide](docs/3D_ASSET_GUIDE.md) documents the build process.
 
 ## Quick Start
 
@@ -61,7 +65,8 @@ uvicorn app.main:app --reload --port 8000
 ### 3. Docker Compose (Full Stack)
 
 ```bash
-cp config/compose.env.example .env
+test -f .env || cp config/compose.env.example .env
+# Set POSTGRES_PASSWORD in .env before starting. See docs/DEPLOYMENT.md.
 docker compose up --build
 ```
 

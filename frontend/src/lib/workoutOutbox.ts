@@ -101,6 +101,20 @@ export class WorkoutOutbox {
     this.storage().removeItem(this.key(user) + ':conflicts');
     this.rejected.delete(user);
   }
+  // A reconnect can arrive while the last offline fetch is still failing.
+  // Joining that old promise alone would consume the only retry signal.
+  async flushForSync(user: string, isCurrent: () => boolean): Promise<void> {
+    const pending = this.running.get(user);
+    if (pending) {
+      try {
+        await pending;
+      } catch (error) {
+        // Never retry an explicit server rejection or replay another account.
+        if (error instanceof ApiError || !isCurrent()) throw error;
+      }
+    }
+    if (isCurrent() && this.entries(user).length) await this.flush(user, isCurrent);
+  }
   flush(user: string, isCurrent: () => boolean): Promise<void> {
     const running = this.running.get(user);
     if (running) return running;

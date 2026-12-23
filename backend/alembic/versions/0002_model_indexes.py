@@ -1,5 +1,5 @@
 """Bring the initial schema indexes into parity without changing user rows."""
-from alembic import op
+from alembic import context, op
 import sqlalchemy as sa
 
 revision = "0002_model_indexes"
@@ -31,13 +31,15 @@ INDEXES = [
 
 
 def upgrade():
-    connection = op.get_bind()
-    duplicates = connection.execute(sa.text(
-        "SELECT user_id, exercise_slug FROM personal_records "
-        "GROUP BY user_id, exercise_slug HAVING COUNT(*) > 1"
-    )).first()
-    if duplicates:
-        raise RuntimeError("Duplicate personal-record keys: review a database backup before migration; no rows were removed.")
+    # SQL generation has no live rows to inspect. The unique index below
+    # still rejects duplicates when the generated script is executed.
+    if not context.is_offline_mode():
+        duplicates = op.get_bind().execute(sa.text(
+            "SELECT user_id, exercise_slug FROM personal_records "
+            "GROUP BY user_id, exercise_slug HAVING COUNT(*) > 1"
+        )).first()
+        if duplicates:
+            raise RuntimeError("Duplicate personal-record keys: review a database backup before migration; no rows were removed.")
     for table, column, unique in INDEXES:
         op.create_index(f"ix_{table}_{column}", table, [column], unique=unique)
     op.create_index("ix_personal_records_user_ex", "personal_records", ["user_id", "exercise_slug"], unique=True)

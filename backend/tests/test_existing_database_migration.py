@@ -11,6 +11,33 @@ import pytest
 from scripts.migrate_sqlite_safely import restore_drill, snapshot, verify
 
 
+def test_alembic_passes_percent_escapes_to_sqlalchemy(tmp_path):
+    # ConfigParser must pass the escape through; SQLAlchemy decodes it once.
+    target = tmp_path / 'test@literal.db'
+    env = dict(os.environ, DATABASE_URL=f'sqlite:///{tmp_path.as_posix()}/test%40literal.db')
+    subprocess.run(
+        [sys.executable, '-m', 'alembic', 'upgrade', 'head'],
+        cwd=Path(__file__).resolve().parents[1], env=env, check=True,
+    )
+    assert target.is_file()
+    with closing(sqlite3.connect(target)) as db:
+        assert db.execute('SELECT version_num FROM alembic_version').fetchone()
+
+
+def test_offline_postgresql_ddl_has_constraints_and_no_credentials():
+    # Generate SQL only. No PostgreSQL server or saved credentials are used.
+    import secrets
+    credential = secrets.token_hex(12)
+    env = dict(os.environ, DATABASE_URL=f'postgresql+psycopg://postgres:{credential}%40@localhost/unused')
+    result = subprocess.run(
+        [sys.executable, '-m', 'alembic', 'upgrade', 'head', '--sql'],
+        cwd=Path(__file__).resolve().parents[1], env=env, check=True, capture_output=True, text=True,
+    )
+    assert credential not in result.stdout + result.stderr
+    assert 'CREATE UNIQUE INDEX ix_personal_records_user_ex' in result.stdout
+    assert 'CREATE TABLE journal_entries' in result.stdout
+
+
 def test_existing_database_upgrade(tmp_path):
     source = Path(__file__).resolve().parents[1] / 'fitsim_dev.db'
     if not source.exists():

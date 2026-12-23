@@ -1,12 +1,13 @@
+import { fillTestCredentials } from './test-account';
 import { expect, test } from '@playwright/test';
 
 test('complete workout advances through rest, refresh and offline retries without duplicate sets', async ({ page }) => {
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/register');
   await page.getByPlaceholder('Jordan Taylor').fill('Progression Athlete');
-  await page.getByPlaceholder('you@example.com').fill('progression@fitsim.ai');
-  await page.getByPlaceholder('Minimum 6 characters').fill('password123');
+  await fillTestCredentials(page, 'progression');
   await page.getByRole('button', { name: /Continue to Onboarding/i }).click();
   await page.getByRole('button', { name: /^Next$/i }).click();
   await page.getByRole('button', { name: /^Next$/i }).click();
@@ -17,27 +18,32 @@ test('complete workout advances through rest, refresh and offline retries withou
   const created = page.waitForResponse((r) => r.url().endsWith('/workout-sessions') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Quick Session', exact: true }).click();
   expect((await created).status()).toBe(201);
+  // The session API may finish before the lazy workout route. Don't reload
+  // mid-import or let the initial session write overwrite the short fixture.
+  await page.waitForURL(/\/workout-session\/[^/]+$/);
+  const complete = page.getByRole('button', { name: 'Complete Set', exact: true });
+  await expect(complete).toBeEnabled({ timeout: 20000 });
   const sessionId = page.url().split('/').pop();
   // A short two-exercise fixture keeps this a real-browser timer/integration test, not a 5-minute wait.
   const user = await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('fitsim-ai-storage-v1')!);
     saved.state.activeWorkout.exerciseQueue = [
-      { exerciseId: 'bicep-curl', targetSets: 2, targetReps: 10, restSeconds: 3 },
+      { exerciseId: 'bicep-curl', targetSets: 2, targetReps: 10, restSeconds: 8 },
       { exerciseId: 'plank', targetSets: 1, targetReps: 40, restSeconds: 3 },
     ];
     localStorage.setItem('fitsim-ai-storage-v1', JSON.stringify(saved));
     return saved.state.profile.id;
   });
-  await page.reload();
   await page.route('**/api/v1/**', (route) => route.abort());
+  await page.reload();
+  await expect(page.getByText('Set 1 of 2', { exact: true })).toBeVisible({ timeout: 20000 });
   await page.getByLabel('Repetitions', { exact: true }).fill('8');
   await page.getByLabel('External load in kilograms').fill('12.5');
-  const complete = page.getByRole('button', { name: 'Complete Set', exact: true });
   await complete.click();
   await expect(complete).toBeDisabled();
   await expect(page.getByText(/Next set starts in/)).toBeVisible();
   await page.reload();
-  await expect(complete).toBeEnabled({ timeout: 10000 });
+  await expect(complete).toBeEnabled({ timeout: 20000 });
   await expect(page.getByText('Set 2 of 2', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Repetitions', { exact: true })).toHaveValue('8');
   await complete.click();

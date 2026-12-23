@@ -184,7 +184,8 @@ export const useAppStore = create<AppState>()(
         if (!isAuthenticated || isDemoMode || !profile) return;
         set({ backendSyncStatus: 'syncing' });
         try {
-          await workoutOutbox.flush(profile.id, () => get().isAuthenticated && !get().isDemoMode && get().profile?.id === profile.id);
+          await workoutOutbox.flushForSync(profile.id, () => get().isAuthenticated && !get().isDemoMode && get().profile?.id === profile.id);
+          if (!get().isAuthenticated || get().isDemoMode || get().profile?.id !== profile.id) return;
           const revision = writeRevision;
           const [remoteProfile, remotePlans, remoteSessions, remoteMeasurements, remotePose] =
             await Promise.all([

@@ -2,6 +2,7 @@ services:
   - type: web
     name: fitsim-ai-backend
     runtime: python
+    plan: free
     healthCheckPath: /api/v1/ready
     rootDir: backend
     buildCommand: pip install -r requirements.lock.txt
@@ -9,15 +10,21 @@ services:
     envVars:
       - key: APP_ENV
         value: production
+      - key: ALLOW_DEV_FALLBACK_AUTH
+        value: "false"
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "60"
+      - key: TRUSTED_PROXY_CIDRS
+        value: ""
       - key: DATABASE_URL
         sync: false
       - key: CORS_ORIGINS
         sync: false
-      - key: SUPABASE_JWT_SECRET
-        sync: false
       - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_JWT_SECRET
         sync: false
       - key: GEMINI_API_KEY
         sync: false
-      - key: ALLOW_DEV_FALLBACK_AUTH
-        value: "false"

@@ -17,6 +17,8 @@ test('planner readiness, favorites and real API journal replay across reload', a
   const created = page.waitForResponse((r) => r.url().endsWith('/workout-plans/generate'));
   await page.getByRole('button', { name: /Generate My Plan/ }).click();
   expect((await created).status()).toBe(201);
+  await expect(page).toHaveURL(/dashboard$/);
+  await expect(page.locator('main h1')).toBeVisible();
   await page.goto('/workout-planner');
   await page
     .getByRole('group', { name: 'Choose a training day' })

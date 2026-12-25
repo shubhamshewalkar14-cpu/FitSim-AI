@@ -578,3 +578,134 @@ def test_rotating_public_key_set_refetches_unknown_key(monkeypatch):
         assert calls == [0,1]
     finally:
         security._jwks_client.cache_clear()
+
+
+def test_security_headers_and_production_startup_guards(monkeypatch):
+    import app.main as main
+    from app.core import security
+
+    with TestClient(app) as client:
+        ready = client.get("/api/v1/ready")
+        assert ready.headers["X-Content-Type-Options"] == "nosniff"
+        assert ready.headers["X-Frame-Options"] == "DENY"
+        assert ready.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+        assert "Cache-Control" not in ready.headers
+
+        prof = client.get("/api/v1/profile")
+        assert prof.status_code == 401
+        assert prof.headers["Cache-Control"] == "no-store"
+
+        # Untrusted clients cannot spoof X-Forwarded-For to bypass rate limits
+        for _ in range(5):
+            r = client.get("/api/v1/health", headers={"X-Forwarded-For": "203.0.113.10, 10.0.0.1"})
+            assert r.status_code == 200
+        security._RATE_LIMIT_BUCKETS.clear()
+
+    monkeypatch.setattr(main.settings, "app_env", "production")
+    monkeypatch.setattr(main.settings, "allow_dev_fallback_auth", True)
+    with pytest.raises(RuntimeError, match="ALLOW_DEV_FALLBACK_AUTH"):
+        with TestClient(app):
+            pass
+
+
+def test_rate_limit_trusted_proxy_forwarding():
+    from pydantic import ValidationError
+    from app.core import security
+    from app.core.config import Settings, get_settings
+
+    assert Settings().trusted_proxy_cidrs == ""
+    with pytest.raises(ValidationError):
+        Settings(trusted_proxy_cidrs="not-a-cidr")
+
+    security._RATE_LIMIT_BUCKETS.clear()
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        app_env="development",
+        rate_limit_per_minute=2,
+        trusted_proxy_cidrs="10.0.0.0/8, 127.0.0.1/32",
+    )
+    try:
+        # Untrusted peer: X-Forwarded-For is completely ignored even when rotated
+        with TestClient(app, client=("198.51.100.5", 50000)) as untrusted_client:
+            assert untrusted_client.get("/api/v1/health", headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 200
+            assert untrusted_client.get("/api/v1/health", headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 200
+            assert untrusted_client.get("/api/v1/health", headers={"X-Forwarded-For": "3.3.3.3"}).status_code == 429
+
+        # Verified trusted proxy: uses rightmost untrusted hop; spoofed left hops cannot evade limits
+        with TestClient(app, client=("10.0.0.2", 50000)) as proxy_client:
+            assert proxy_client.get("/api/v1/health", headers={"X-Forwarded-For": "1.1.1.1, 203.0.113.9"}).status_code == 200
+            assert proxy_client.get("/api/v1/health", headers={"X-Forwarded-For": "8.8.8.8, 203.0.113.9"}).status_code == 200
+            assert proxy_client.get("/api/v1/health", headers={"X-Forwarded-For": "9.9.9.9, 203.0.113.9"}).status_code == 429
+            # Separate real client forwarded through a trusted hop chain retains its own bucket
+            assert proxy_client.get("/api/v1/health", headers={"X-Forwarded-For": "198.51.100.4, 10.0.0.9"}).status_code == 200
+            # Malformed X-Forwarded-For falls back to proxy peer IP rather than crashing
+            assert proxy_client.get("/api/v1/health", headers={"X-Forwarded-For": "bad-header"}).status_code == 200
+    finally:
+        security._RATE_LIMIT_BUCKETS.clear()
+        app.dependency_overrides.pop(get_settings, None)
+
+
+def test_gemini_coach_success_and_error_fallback(monkeypatch):
+    from google import genai
+    from app.core.config import Settings, get_settings
+
+    class _FakeResponse:
+        def __init__(self, text):
+            self.text = text
+
+    class _FakeModelsSuccess:
+        def generate_content(self, model, contents, config):
+            assert model == "gemini-2.5-flash"
+            return _FakeResponse("Keep your ribs stacked over your pelvis.")
+
+    class _FakeClientSuccess:
+        def __init__(self, api_key):
+            assert api_key == "test-secret-not-real"
+            self.models = _FakeModelsSuccess()
+
+    class _FakeClientFailure:
+        def __init__(self, api_key):
+            raise RuntimeError(f"upstream outage with {api_key}")
+
+    monkeypatch.setattr(genai, "Client", _FakeClientSuccess)
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        app_env="development",
+        gemini_api_key="test-secret-not-real",
+        gemini_model="gemini-2.5-flash",
+    )
+
+    try:
+        headers = make_bearer(uuid.uuid4())
+        with TestClient(app) as client:
+            ok_res = client.post("/api/v1/coach/chat", json={"message": "How do I brace for squat?"}, headers=headers)
+            assert ok_res.status_code == 200
+            ok_body = ok_res.json()
+            assert ok_body["source"] == "gemini"
+            assert ok_body["safety_flagged"] is False
+            assert "ribs stacked" in ok_body["reply"]
+
+            # Upstream exception degrades cleanly to deterministic fallback and never leaks credentials
+            monkeypatch.setattr(genai, "Client", _FakeClientFailure)
+            err_res = client.post("/api/v1/coach/chat", json={"message": "Summarize plank form"}, headers=headers)
+            assert err_res.status_code == 200
+            err_body = err_res.json()
+            assert err_body["source"] == "deterministic_fallback"
+            assert "test-secret-not-real" not in err_body["reply"]
+
+            # Safety guardrail still takes precedence even with an active Gemini key
+            pain_res = client.post("/api/v1/coach/chat", json={"message": "Sharp shoulder pain on press"}, headers=headers)
+            assert pain_res.status_code == 200
+            assert pain_res.json()["safety_flagged"] is True
+            assert pain_res.json()["source"] == "deterministic_fallback"
+    finally:
+        app.dependency_overrides.pop(get_settings, None)
+
+
+def test_database_url_normalization():
+    from app.core.config import Settings, normalize_database_url
+
+    assert normalize_database_url("postgres://u:p@host:5432/db") == "postgresql+psycopg://u:p@host:5432/db"
+    assert normalize_database_url("postgresql://u:p@host:5432/db") == "postgresql+psycopg://u:p@host:5432/db"
+    assert normalize_database_url("postgresql+psycopg://u:p@host:5432/db") == "postgresql+psycopg://u:p@host:5432/db"
+    assert normalize_database_url("sqlite:///./fitsim_dev.db") == "sqlite:///./fitsim_dev.db"
+    cfg = Settings(database_url="postgresql://user:pass@db.example.co:5432/postgres?sslmode=require")
+    assert cfg.database_url.startswith("postgresql+psycopg://")

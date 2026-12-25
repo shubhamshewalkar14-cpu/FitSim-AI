@@ -35,7 +35,6 @@ export function PoseBenchmarkPanel() {
           const input = event.target;
           const generation = ++request.current;
           const files = Array.from(input.files ?? []);
-          input.value = '';
           setReport(undefined);
           setBatch(undefined);
           setError('');
@@ -71,7 +70,10 @@ export function PoseBenchmarkPanel() {
               setError((index ? 'Recording ' + index + ': ' : '') + reason);
             }
           } finally {
-            if (generation === request.current) setProgress('');
+            if (generation === request.current) {
+              input.value = '';
+              setProgress('');
+            }
           }
         }}
       />

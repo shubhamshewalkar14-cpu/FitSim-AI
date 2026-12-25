@@ -3,7 +3,11 @@
 *.env
 *.env.*
 !config/backend.env.example
+!config/backend.staging.env.example
+!config/backend.production.env.example
 !config/frontend.env.example
+!config/frontend.staging.env.example
+!config/frontend.production.env.example
 !config/compose.env.example
 *.db
 *.db-*

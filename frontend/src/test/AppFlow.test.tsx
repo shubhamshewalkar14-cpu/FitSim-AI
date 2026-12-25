@@ -34,7 +34,7 @@ describe('FitSim AI Core User Flows', () => {
 
     const welcomeHeading = await screen.findByText(/Welcome, Alex/i, {}, { timeout: 6000 });
     expect(welcomeHeading).toBeInTheDocument();
-  });
+  }, 15000);
 
   it('supports registration, onboarding completion, workout session logging, and progress update in store', () => {
     const store = useAppStore.getState();

@@ -24,6 +24,8 @@ logger = logging.getLogger("fitsim")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     if settings.app_env == 'production':
+        if settings.allow_dev_fallback_auth:
+            raise RuntimeError('ALLOW_DEV_FALLBACK_AUTH must be false in production.')
         backend_root = Path(__file__).resolve().parents[1]
         config = Config(str(backend_root / 'alembic.ini'))
         config.set_main_option('script_location', str(backend_root / 'alembic'))
@@ -32,6 +34,12 @@ async def lifespan(_app: FastAPI):
             current = MigrationContext.configure(connection).get_current_revision()
         if current != expected:
             raise RuntimeError('Database migrations are required. Run alembic upgrade head before starting production.')
+        if not settings.supabase_url and not settings.supabase_jwt_secret:
+            raise RuntimeError('SUPABASE_URL or SUPABASE_JWT_SECRET must be configured in production.')
+        if '*' in settings.cors_origin_list:
+            raise RuntimeError('Wildcard CORS origin (*) is not permitted in production.')
+        if settings.database_url.startswith('sqlite'):
+            logger.warning('SQLite DATABASE_URL detected in production; configure PostgreSQL for persistent storage.')
     else:
         Base.metadata.create_all(bind=engine)
     db = SessionLocal()
@@ -44,11 +52,15 @@ async def lifespan(_app: FastAPI):
 
 
 settings = get_settings()
+is_prod = settings.app_env == "production"
 
 app = FastAPI(
     title=settings.app_name,
     version="1.0.0",
     lifespan=lifespan,
+    docs_url=None if is_prod else "/docs",
+    redoc_url=None if is_prod else "/redoc",
+    openapi_url=None if is_prod else "/openapi.json",
 )
 
 app.add_middleware(
@@ -56,10 +68,13 @@ app.add_middleware(
     allow_origins=settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Dev-User-Id"],
+    allow_headers=["Authorization", "Content-Type"] if is_prod else ["Authorization", "Content-Type", "X-Dev-User-Id"],
 )
 
 app.include_router(api_v1_router, prefix=settings.api_v1_prefix)
+
+_PUBLIC_CACHEABLE_PATHS = ("/api/v1/exercises", "/api/v1/muscles", "/api/v1/health", "/api/v1/ready")
+
 
 @app.middleware("http")
 async def monitor_requests(request: Request, call_next):
@@ -71,6 +86,11 @@ async def monitor_requests(request: Request, call_next):
         response = await call_next(request)
         status = response.status_code
         response.headers["X-Request-ID"] = request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        if not any(request.url.path.startswith(prefix) for prefix in _PUBLIC_CACHEABLE_PATHS):
+            response.headers["Cache-Control"] = "no-store"
         return response
     finally:
         elapsed = round((time.monotonic() - start) * 1000)

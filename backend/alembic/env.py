@@ -2,7 +2,7 @@ import os
 from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
-from app.core.config import get_settings
+from app.core.config import get_settings, normalize_database_url
 from app.db.session import Base
 from app.db import models  # noqa: F401
 
@@ -10,7 +10,8 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-db_url = os.getenv("DATABASE_URL") or get_settings().database_url
+raw_url = os.getenv("DATABASE_URL") or get_settings().database_url
+db_url = normalize_database_url(raw_url) if raw_url else raw_url
 if db_url:
     # ConfigParser treats percent escapes in URL-encoded passwords as interpolation.
     config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))

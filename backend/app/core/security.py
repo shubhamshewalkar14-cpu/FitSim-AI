@@ -1,3 +1,4 @@
+import ipaddress
 import time
 import uuid
 from collections import defaultdict, deque
@@ -17,8 +18,12 @@ def _jwks_client(project_url: str):
 
 def check_rate_limit(identifier: str, limit_per_minute: int) -> None:
     now = time.monotonic()
-    bucket = _RATE_LIMIT_BUCKETS[identifier]
     cutoff = now - 60.0
+    if len(_RATE_LIMIT_BUCKETS) > 1024:
+        stale_keys = [k for k, q in _RATE_LIMIT_BUCKETS.items() if not q or q[-1] < cutoff]
+        for k in stale_keys:
+            del _RATE_LIMIT_BUCKETS[k]
+    bucket = _RATE_LIMIT_BUCKETS[identifier]
     while bucket and bucket[0] < cutoff:
         bucket.popleft()
     if len(bucket) >= limit_per_minute:
@@ -29,9 +34,36 @@ def check_rate_limit(identifier: str, limit_per_minute: int) -> None:
     bucket.append(now)
 
 
+def resolve_client_ip(request: Request, settings: Settings) -> str:
+    peer_host = request.client.host if request.client else "unknown"
+    trusted_networks = settings.trusted_proxy_networks
+    if not trusted_networks:
+        return peer_host
+    try:
+        peer_ip = ipaddress.ip_address(peer_host)
+    except ValueError:
+        return peer_host
+    if not any(peer_ip in network for network in trusted_networks):
+        return peer_host
+
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if not forwarded:
+        return peer_host
+    for raw_hop in reversed(forwarded.split(",")):
+        hop = raw_hop.strip()
+        if not hop:
+            return peer_host
+        try:
+            hop_ip = ipaddress.ip_address(hop)
+        except ValueError:
+            return peer_host
+        if not any(hop_ip in network for network in trusted_networks):
+            return str(hop_ip)
+    return peer_host
+
+
 def rate_limit_dependency(request: Request, settings: Settings = Depends(get_settings)) -> None:
-    client_host = request.client.host if request.client else "unknown"
-    check_rate_limit(client_host, settings.rate_limit_per_minute)
+    check_rate_limit(resolve_client_ip(request, settings), settings.rate_limit_per_minute)
 
 
 def verify_supabase_jwt(
